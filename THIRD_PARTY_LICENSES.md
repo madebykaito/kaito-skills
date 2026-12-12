@@ -26,20 +26,20 @@ require. Everything else in this repository is covered by [`LICENSE`](LICENSE).
 | `ponytail/ponytail`, `ponytail/ponytail-review`, `ponytail/ponytail-audit`, `ponytail/ponytail-debt` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail), DietrichGebert | MIT |
 | `banner-design` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), Next Level Builder | MIT |
 | `acquire-sources`, `add-to-library`, `brainstorming-research`, `drafting-manuscript`, `drift-report`, `executing-research-plan`, `finishing-a-research-project`, `grant-finder`, `ingest-source`, `literature-review`, `requesting-peer-review`, `revising-manuscript`, `scaffold-research-project`, `semantic-wiki-review`, `wiki/wiki-graph`, `wiki/wiki-lint`, `writing-research-plan` | [leiverkus/research-superpowers](https://github.com/leiverkus/research-superpowers) v0.50.1, Patrick Leiverkus | MIT |
-| `analytics`, `competitors`, `content-strategy`, `copy-editing`, `copywriting`, `cro`, `programmatic-seo`, `schema`, `seo-audit` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `cold-email` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `prospecting` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `social` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `emails` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `launch` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `lead-magnets` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `referrals` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `ads` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `ad-creative` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `influencer-marketing` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `marketing-plan` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `ab-testing` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
-| `churn-prevention` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `8fd2fcade2fd6629026e9dfe6d133b55b36968b9`, Corey Haines | MIT |
+| `analytics`, `competitors`, `content-strategy`, `copy-editing`, `copywriting`, `cro`, `programmatic-seo`, `schema`, `seo-audit` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `cold-email` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `prospecting` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `social` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `emails` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `launch` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `lead-magnets` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `referrals` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `ads` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `ad-creative` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `influencer-marketing` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `marketing-plan` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `ab-testing` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
+| `churn-prevention` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT |
 | `app-store-screenshots` | [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots), Parth Jadhav | MIT |
 | `adversarial-review`, `ogilvy`, `tailwind-v4`, `visual-style-presets` | [boraoztunc/skills](https://github.com/boraoztunc/skills), Bora Öztunç | MIT, stated in its README; the repository ships no license file of its own |
 | `local-video/workflows/h3_t2v.json`, `h3_i2v.json` | Node graphs rebuilt from the MiniMax H3 recipe in [Bambushu/minimax-h3-mac](https://github.com/Bambushu/minimax-h3-mac) (MacMax, MAD IT), itself derived from the ComfyUI `video_minimax_h3_t2v` template (Comfy Org). The model weights are not bundled and keep their own licences, including the MiniMax H3 Community License. | MIT |
