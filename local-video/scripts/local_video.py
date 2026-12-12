@@ -809,7 +809,9 @@ def cmd_trim(a):
 
 # ---------------------------------------------------------------- lipsync
 
-def voice_slice(pr, shot, dst):
+def voice_slice(pr, shot, dst, cover_s=None):
+    """The shot's slice of voice.wav. cover_s pads it with silence: LTX rounds frames up to 8k+1 and
+    refuses audio shorter than the clip (a real a2v run on the M5 Max failed on 4.9 s for 121 frames)."""
     voice = os.path.join(pr.root, "voice", "voice.wav")
     if not os.path.isfile(voice):
         raise P.Refused("voice/voice.wav does not exist; run voiceover first")
@@ -817,7 +819,7 @@ def voice_slice(pr, shot, dst):
     length = P.shot_seconds(shot)
     if length <= 0:
         raise P.Refused(f"shot {shot.get('id')} has no duration_ms")
-    M.extract_wav(voice, dst, start, length, rate=48000)
+    M.extract_wav(voice, dst, start, length, rate=48000, pad_to=cover_s)
     return start, length
 
 
@@ -837,7 +839,10 @@ def cmd_lipsync(a):
     seed = a.seed if a.seed is not None else random.randint(1, 2 ** 31 - 1)
     with tempfile.TemporaryDirectory(prefix=".lipsync-", dir=d) as td:
         wav = os.path.join(td, "voice-slice.wav")
-        start, length = voice_slice(pr, shot, wav)
+        cover = None
+        if backend.name == "ltx-mlx":  # audio for every frame of the 8k+1 grid, plus a little slack
+            cover = B.ltx_frames(P.shot_seconds(shot)) / B.FPS + 0.2
+        start, length = voice_slice(pr, shot, wav, cover)
         if backend.name == "ltx-mlx":
             still = P.approved_still(pr, shot)
             prompt = P.build_prompt(shot, a.speed, a.energy)

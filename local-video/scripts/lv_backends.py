@@ -546,7 +546,7 @@ class MMAudio(Backend):
     name = "mmaudio"
     label = "MMAudio (sound for a silent clip)"
     env = ("MMAUDIO_DIR", "MMAUDIO_PYTHON")
-    need_gb = 10.0
+    need_gb = 20.0  # real run on the 48 GB M5 Max: 18.7 GB peak for 5 s (large_44k_v2 default, MPS)
     kind = "sound"
     verified = "demo.py at hkchengrex/MMAudio"
 

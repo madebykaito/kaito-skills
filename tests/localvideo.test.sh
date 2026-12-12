@@ -765,6 +765,19 @@ assert s["lipsync"]["start"] == 2.4 and s["lipsync"]["end"] == 6.0 and s["lipsyn
 d = json.load(open(sys.argv[2] + "/shots.json"))
 assert d["shots"][1]["status"]["takes"]["clip"] == ["takes/s02/clip-1.mp4"]
 E
+  # LTX refuses audio shorter than its 8k+1 frame grid (a real run failed on 4.9 s for 121 frames), so the
+  # 3.6 s slice is padded with silence to cover 89 frames (3.708 s) plus slack, and the speech is not stretched.
+  python3 - "$TESTS_DIR/../local-video/scripts" "$PROJ/voice/voice.wav" "$HOME/slice.wav" <<'E' || exit 1
+import subprocess, sys
+sys.path.insert(0, sys.argv[1]); import lv_media
+lv_media.extract_wav(sys.argv[2], sys.argv[3], 2.4, 3.6, pad_to=89 / 24 + 0.2)
+d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sys.argv[3]],
+                         capture_output=True, text=True).stdout)
+assert abs(d - (89 / 24 + 0.2)) < 0.02, d
+v = subprocess.run(["ffmpeg", "-v", "info", "-ss", "3.7", "-i", sys.argv[3], "-af", "volumedetect", "-f", "null", "-"],
+                   capture_output=True, text=True).stderr
+assert "max_volume: -91" in v or "max_volume: -inf" in v, v[-300:]  # the tail is silence
+E
   python3 - "$PROJ/shots.json" <<'E'
 import json, sys
 d = json.load(open(sys.argv[1])); d["shots"][0]["line_id"] = None

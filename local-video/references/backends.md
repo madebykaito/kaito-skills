@@ -12,7 +12,7 @@ Every flag below was read from the upstream source on 12 Dec 2026, at the commit
 - Pipeline: `LTX_MLX_MODE` or `--ltx-mode`: `distilled` (default, fastest), `two-stage` (upstream's production default), `two-stages-hq`, `one-stage`. Upstream labels pipelines Stable, Beta or Experimental; `a2v` is Beta, `a2v --distilled` is Experimental.
 - `LTX_MLX_LOW_RAM=1` adds `--low-ram` (block streaming) and lowers the need from 30 GB to 14 GB.
 - Call for a take: `ltx-2-mlx generate --prompt P --output O --model M --seed S --height H --width W --frames F --frame-rate 24 --distilled --image STILL 0 1.0 [--image LAST last 1.0 guide] [--no-audio]`. Frames sit on the 8k+1 grid (121 for 5 s). Width and height must be multiples of 64; the default is 512x896.
-- Lip sync: `ltx-2-mlx a2v ... --audio SLICE.wav --image STILL 0 1.0 [--distilled]`.
+- Lip sync: `ltx-2-mlx a2v ... --audio SLICE.wav --image STILL 0 1.0 [--distilled]`. a2v refuses audio shorter than the clip, and the frame count rounds up to 8k+1 (5 s is 121 frames, 5.04 s), so `lipsync` pads the shot's slice with silence to cover every frame. Real run on the 48 GB M5 Max: 121 frames at 512x896 with Bengali speech in 74 s, 30.3 GB peak.
 - Not wired: `retake`, `extend`, `ic-lora`, `lipdub`, prompt relay. `info` is not used by doctor because it downloads the model when the name is a Hugging Face repo.
 
 ## h3: MiniMax H3 FL2VA GGUF in ComfyUI
@@ -64,6 +64,7 @@ The same moves as the older `kenburns` command, at the project size. Seconds, no
 - Set `MUSETALK_BIN` and either `MUSETALK_MLX_DIR` (weights converted with `musetalk-mlx-convert`) or `MUSETALK_WEIGHTS` (the PyTorch layout). Whether `mlx-community/MuseTalk-1.5-fp16` loads as `--mlx-dir` is not verified.
 - Call: `musetalk-mlx-offline --mlx-dir D --audio SLICE.wav --video CLIP --out O --fps 24`. It loops the base video under the audio and muxes the audio in.
 - A young project (a handful of stars). Prefer `ltx-mlx` lip sync; use MuseTalk to dub a clip you already like.
+- Not working on 12 Dec 2026 (real run on the 48 GB M5 Max): `musetalk-mlx-download` returns 401; weights made with `musetalk-mlx-convert` fail to load (VAE key mismatch); the PyTorch layout (`MUSETALK_WEIGHTS`, needs torch in its venv) loads but also wants DWPose and face-parsing weights converted by hand, then `offline_infer.py` stops with `'tuple' object has no attribute 'shape'`. Use `ltx-mlx` lip sync until upstream fixes these.
 
 ## mmaudio: sound for a silent clip
 
@@ -81,7 +82,7 @@ The same moves as the older `kenburns` command, at the project size. Seconds, no
 | parallax | 3 | bench, 48 GB M5 Max: 2.1 GB first run, 0.5 GB warm |
 | seedvr2 | 24 (7B), 14 (3B) | estimate; bench, 48 GB M5 Max: 2x of a 3 s 480x864 clip took 393 s (7B) and 373 s (3B) |
 | musetalk | 6 | upstream targets 4 GB |
-| mmaudio | 10 | estimate |
+| mmaudio | 20 | real run, 48 GB M5 Max: 18.7 GB peak, 815 s for 5 s of sound (first run, weights downloaded) |
 
 Override any of them with `--need-gb` or `<BACKEND>_NEED_GB` (for example `H3_MLX_NEED_GB=16`). Replace the estimates with `bench` numbers from the 48 GB M5 Max.
 

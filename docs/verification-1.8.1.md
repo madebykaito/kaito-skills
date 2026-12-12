@@ -56,6 +56,7 @@ First pass on 2026-12-12, on the fixture project `tests/fixtures/reel` with real
 - `keyframes takes` wrote no stills. With more than one seed, mflux 0.24 appends `_seed_<n>` to the output name (`cli/parser/parsers.py`), so it saves `still-11_seed_11.png` while the script looked for `still-11.png`. The script now expects the mflux name, and the test fake names files the same way.
 - `h3-metal` stopped at once: `h3` compiles `h3_shaders.metal` from the current folder and has no flag for its path. The skill now runs it inside the folder that holds the binary, with absolute paths.
 - `h3-mlx` cannot make a first-frame clip on 48 GB. Argus `3fcc9f8` refuses `--low-memory` with `--image`, and the resident path keeps the 62 GB BF16 text encoder loaded. The skill now calls the resident path (`--no-low-memory`), its need is 80 GB (estimate) so it is refused before loading, and `--backend auto` skips any engine whose need is above the Mac's total memory.
+- `lipsync` with LTX cut the voice slice to the shot length, but LTX rounds frames up to 8k+1 and refuses audio shorter than the clip (a real a2v run failed on 4.9 s for 121 frames). The slice is now padded with silence to cover every frame.
 - A failing engine's error showed only the `/usr/bin/time -l` report. It now shows the engine's own last lines.
 - `voiceover --project --engine maya2` (and `rumik`) passed the brief's svara voice `Bengali (Female)`, which both engines refuse. A voice from the brief or `lines.json` now applies only to the engine it was planned for. Another engine uses its own table voice unless `--voice` is given. New test: `test_voiceover_planned_voice_stays_with_its_engine`.
 
@@ -77,6 +78,9 @@ First pass on 2026-12-12, on the fixture project `tests/fixtures/reel` with real
 | `local-video bench`, h3 (ComfyUI, GGUF Q5 + Turbo LoRA) | 551 s for 5 s at 480x864, with audio. ComfyUI RSS 11.5 GB (ps misses Metal memory), so the 26 GB need stays. |
 | `local-video bench`, h3-mlx | Refused: see the bug above. |
 | `local-video upscale`, SeedVR2 | A 3 s 480x864 clip to 960x1728: 7B 393 s, 3B 373 s, both clean. |
+| LTX a2v lip sync | 121 frames at 512x896 from a still and 5 s of Bengali speech: 74 s, 30.3 GB peak, mouth moves with the words. |
+| MMAudio (MPS) | 5 s of sound for the LTX clip: 815 s on the first run (weights downloaded), 18.7 GB peak. Need raised from 10 to 20 GB. |
+| MuseTalk | Not working upstream: the MLX weight download returns 401, converted weights fail to load, and the PyTorch path crashes in `offline_infer.py`. `ltx-mlx` lip sync is the working route. |
 | `scripts/depthflow_move.py` | push_in, pull_out, pan_left, pan_right, tilt_up, tilt_down and drift each render 72 frames at 540x960. |
 
 The table now holds these numbers: `memory_gb` for Z-Image Turbo, Qwen-Image-2.1 and FLUX.2 klein 4B in `keyframes.py`, and the parallax (3 GB), h3-metal (14 GB) and h3-mlx (80 GB) needs in `lv_backends.py` and `references/backends.md`.
@@ -84,5 +88,5 @@ The table now holds these numbers: `memory_gb` for Z-Image Turbo, Qwen-Image-2.1
 ### Still open
 
 - FLUX 3 Image Klein and Krea 2 Turbo: gated on Hugging Face, so the owner must accept their terms before the takes can run.
-- MuseTalk (PyTorch weights in the `MUSETALK_WEIGHTS` layout; the upstream MLX download returned 401) and MMAudio.
+- MuseTalk, once upstream fixes the failures above.
 - `shot-judge calibrate` on 30 or more labelled takes, the InsightFace identity check against a character sheet, the listening test, and the three reference Reels.

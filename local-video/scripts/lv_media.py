@@ -168,13 +168,16 @@ def cut(src, dst_tmp, start, length_s, keep_audio, fps=None):
     run_tool(cmd + [dst_tmp], "ffmpeg could not cut the take")
 
 
-def extract_wav(src, dst_tmp, start=None, length_s=None, rate=48000, mono=False):
+def extract_wav(src, dst_tmp, start=None, length_s=None, rate=48000, mono=False, pad_to=None):
+    """Cut src to length_s from start; pad_to pads the cut with silence up to that many seconds."""
     ff = need_tool("ffmpeg")
     cmd = [ff, "-v", "error", "-y"]
     if start is not None:
         cmd += ["-ss", f"{start:.3f}"]
     cmd += ["-i", src]
-    if length_s is not None:
+    if pad_to is not None and length_s is not None and pad_to > length_s:
+        cmd += ["-af", f"atrim=0:{length_s:.3f},apad=whole_dur={pad_to:.3f}"]
+    elif length_s is not None:
         cmd += ["-t", f"{length_s:.3f}"]
     cmd += ["-vn", "-ac", "1" if mono else "2", "-ar", str(rate), "-c:a", "pcm_s16le", "-f", "wav", dst_tmp]
     run_tool(cmd, "ffmpeg could not write the audio")
