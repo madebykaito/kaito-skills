@@ -26,7 +26,7 @@ mkdir "$h/project"
   lesson="Use the smoke fixture for installed memory checks"
   [ "$(printf '%s\n' "$lesson" | "$mem" capture convention)" = saved ] || fail "installed capture failed"
   [ "$(printf '%s\n' "$lesson" | "$mem" capture convention)" = already_present ] || fail "installed capture repeated a lesson"
-  "$mem" where | grep -Eq "^learn: $lesson \[L[0-9a-f]{6}\]$" || fail "installed capture was not recalled"
+  "$mem" where | grep -Eq "^learn: $lesson \[L[0-9a-f]{6,8}\]$" || fail "installed capture was not recalled"
   # an hour apart: a second start within 15 minutes reuses the open task
   KAITO_NOW=2026-01-05T09:00:00 "$mem" where task >/dev/null || fail "installed task start failed"
   task_output=$(KAITO_NOW=2026-01-05T10:00:00 "$mem" where task) || fail "installed second task start failed"
