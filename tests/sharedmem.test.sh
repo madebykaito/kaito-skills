@@ -27,7 +27,7 @@ test_identity_urls() {
   git -C "$P" remote set-url origin 'https://other.example/owner/repo.git'
   [ "$(runp slug)" != "$expected" ] || exit 1
   git -C "$P" remote set-url origin 'https://user:secret123@github.com/owner/repo.git/'
-  runp note project 'safe fact' || exit 1
+  runp note project 'a safe fact about this repo' || exit 1
   runp where > "$base/where"
   for file in "$base/where" "$M/MEMORY.md" "$f"; do
     if grep -F 'secret123' "$file"; then exit 1; fi
@@ -49,9 +49,9 @@ test_clones_and_worktree_share_memory() {
   fixture
   git -C "$P" -c user.name=Test -c user.email=test@example.com commit --allow-empty -qm initial
   git -C "$P" worktree add -q "$base/worktree" -b work
-  runp note project first || exit 1
-  runq note project second || exit 1
-  (cd "$base/worktree" && sh "$MEM" note project third) || exit 1
+  runp note project 'first fact, from clone one' || exit 1
+  runq note project 'second fact, from clone two' || exit 1
+  (cd "$base/worktree" && sh "$MEM" note project 'third fact, from the worktree') || exit 1
   assert_eq "$(cd "$base/worktree" && sh "$MEM" slug)" "$s" worktree
   for word in first second third; do runq where | grep -F "$word" >/dev/null || exit 1; done
   assert_eq "$(wc -l < "$M/MEMORY.md" | tr -d ' ')" 1 index
@@ -108,8 +108,8 @@ test_readonly_fallback() {
   out=$(runp where); rc=$?
   chmod 755 "$M" "$M/projects"
   assert_eq "$rc" 0 rc
-  printf '%s\n' "$out" | grep -qx 'rule: old' || exit 1
-  printf '%s\n' "$out" | grep -qx 'rule: new' || exit 1
+  printf '%s\n' "$out" | grep -q '^rule: old \[R' || exit 1
+  printf '%s\n' "$out" | grep -q '^rule: new \[R' || exit 1
   assert_file "$M/projects/$a.md"; runp slug >/dev/null; assert_no "$M/projects/$a.md"
   contains "$f" 'rule: old'; contains "$f" 'rule: new'
 }
@@ -218,4 +218,24 @@ test_merge_of_the_just_migrated_file_reports_it() {
   fixture; echo 'rule: old' > "$M/projects/$a.md"
   assert_eq "$(runp merge "$a")" "merged: $a -> $s" receipt
   contains "$f" 'rule: old'; assert_file "$M/projects/.migrated/$a.md"
+}
+
+test_first_remote_when_origin_is_missing() {
+  fixture
+  git -C "$P" remote rename origin upstream
+  assert_eq "$(runp slug)" "$s" upstream
+  git -C "$P" remote add zz https://other.example/x/y.git
+  assert_eq "$(runp slug)" "$s" "first remote in name order"
+  git -C "$P" remote add origin https://other.example/owner/repo.git
+  [ "$(runp slug)" != "$s" ] || exit 1
+}
+
+test_fold_ignores_dates_and_metadata() {
+  fixture
+  printf '%s\n' '- 2026-03-01 the api lives in server/ <!-- id=F000001 topic=layout -->' 'learn: correction 1 2026-03-01 use pnpm here <!-- id=L000001 help=2 -->' 'rule: keep it short' > "$f"
+  printf '%s\n' '- 2026-01-01 The api lives in server/' 'learn: correction 3 2026-01-01 use pnpm here' 'rule: Keep it short.' > "$M/projects/$a.md"
+  runp slug >/dev/null || exit 1
+  assert_eq "$(cat "$f")" '- 2026-03-01 the api lives in server/ <!-- id=F000001 topic=layout -->
+learn: correction 3 2026-03-01 use pnpm here <!-- id=L000001 help=2 -->
+rule: keep it short' merged
 }

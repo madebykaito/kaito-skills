@@ -6,6 +6,7 @@ CG="$REPO/helpmekaito/scripts/kaito-codegraph.sh"
 proj() { P="$(mktemp -d)/$1"; mkdir -p "$P"; P=$(cd "$P" && pwd -P); s=$(sh "$CG" slug "$P"); f="$KAITO_HOME/memory/projects/$s.md"; }
 mem() { (cd "$P" && sh "$MEM" "$@"); }
 on() { d=$1; shift; (cd "$P" && KAITO_TODAY=$d sh "$MEM" "$@"); }  # on <date> <command...>
+noid() { sed 's/ \[[FLR][0-9a-f]\{6\}\]//g'; }  # where and curate end each entry with its [id]
 
 test_learn_stores_a_line() {
   mk_home; proj app
@@ -20,7 +21,7 @@ test_learn_stores_a_line() {
 
 test_learn_twice_bumps_count_and_date() {
   mk_home; proj app
-  mem note project "uses pnpm"
+  mem note project "uses pnpm for every package" || exit 1
   on 2026-03-02 learn correction "Use pnpm, not npm" || exit 1
   on 2026-03-09 learn worked "  use PNPM not npm. " || exit 1
   assert_eq "$(grep -c '^learn:' "$f")" 1 "one line"
@@ -44,19 +45,20 @@ test_learn_usage_and_secrets() {
   assert_no "$KAITO_HOME/memory"
 }
 
-test_where_shows_learnings_capped_and_ordered() {
+test_where_shows_learnings_capped_and_ranked() {
   mk_home; proj app
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do on 2026-03-01 learn convention "old fact number $i is here" || exit 1; done
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do on 2026-03-01 learn convention "rule $i: item $i has its own lesson" || exit 1; done
   on 2026-03-05 learn correction "newest wins ties" || exit 1
   on 2026-03-02 learn preference "confirmed twice" global && on 2026-03-03 learn preference "confirmed twice" global || exit 1
-  mem set board "trello b1 Main"; mem note project "plain note"
-  out=$(mem where)
+  mem set board "trello b1 Main"; mem note project "a plain note about the project" || exit 1
+  out=$(on 2026-03-06 where | noid)
   assert_eq "$(echo "$out" | sed -n 4p)" "board: trello b1 Main" "board first"
-  assert_eq "$(echo "$out" | sed -n 5p)" "learn: preference 2 2026-03-03 confirmed twice" "most confirmed first"
-  assert_eq "$(echo "$out" | sed -n 6p)" "learn: correction 1 2026-03-05 newest wins ties" "then most recent"
+  assert_eq "$(echo "$out" | grep '^learn:' | sed -n 1p)" "learn: confirmed twice" "most confirmed first"
+  assert_eq "$(echo "$out" | grep '^learn:' | sed -n 2p)" "learn: newest wins ties" "then most recent"
   assert_eq "$(echo "$out" | grep -c '^learn:')" 10 cap
-  echo "$out" | grep -qx 'learn_more: 4 not shown; run kaito-mem.sh curate' || { echo "$out"; exit 1; }
-  echo "$out" | grep -q 'plain note' || exit 1
+  echo "$out" | grep -qx 'more: 4 entries not shown; kaito-mem.sh show \[--topic <t>\] lists them' || { echo "$out"; exit 1; }
+  ! echo "$out" | grep -q '^learn_more:' || exit 1
+  echo "$out" | grep -q 'a plain note about the project' || exit 1
 }
 
 test_curate_flags_duplicate_stale_and_promotion() {
@@ -70,7 +72,7 @@ nothing to curate" empty
   on 2026-05-25 learn preference "British spelling" global || exit 1
   printf '%s\n' "learn: worked 1 2026-05-30 british spelling" >> "$f"  # a hand edit: same text in two files
   before=$(cat "$f")
-  out=$(on 2026-06-01 curate)
+  out=$(on 2026-06-01 curate | noid)
   echo "$out" | grep -qx 'learnings: 6' || { echo "$out"; exit 1; }
   echo "$out" | grep -qx 'duplicate: convention 1x 2026-05-20 tests live in tests/ and run with sh tests/run.sh || convention 1x 2026-05-21 tests live in tests and run with tests/run.sh' || { echo "$out"; exit 1; }
   echo "$out" | grep -qx 'duplicate: worked 1x 2026-05-30 british spelling || preference 1x 2026-05-25 British spelling' || { echo "$out"; exit 1; }
@@ -88,7 +90,7 @@ test_forget_and_promote() {
   ! grep -q codex "$f" || exit 1
   mem promote "say the route before starting" || exit 1
   assert_eq "$(cat "$f")" "rule: say the route before starting" rule
-  assert_eq "$(mem where | sed -n 4p)" "rule: say the route before starting" "rule printed first"
+  assert_eq "$(mem where | sed -n 4p | noid)" "rule: say the route before starting" "rule printed first"
   mem promote "british spelling" || exit 1
   assert_eq "$(cat "$KAITO_HOME/memory/global.md")" "rule: British spelling" "global rule"
   (mem forget "never captured" 2>/dev/null); assert_eq "$?" 1 missing
@@ -117,7 +119,7 @@ test_learnings_stay_in_their_project() {
   proj two
   out=$(mem where)
   ! echo "$out" | grep -q 'only in project one' || { echo "$out"; exit 1; }
-  echo "$out" | grep -q '^learn: preference 1 .* everywhere$' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^learn: everywhere \[L' || { echo "$out"; exit 1; }
   assert_eq "$(mem curate | sed -n 1p)" "learnings: 1" curate
   (mem forget "only in project one" 2>/dev/null); assert_eq "$?" 1 "cannot forget another project's learning"
 }
@@ -126,7 +128,7 @@ test_failed_rewrite_changes_nothing() {
   skip_on_win "chmod cannot make a file unreadable" && return 0
   [ "$(id -u)" != 0 ] || { echo "skip: root reads any file"; return 0; }
   mk_home; proj app
-  mem note project "a fact" && mem learn worked "keep me" || exit 1
+  mem note project "a fact about this project" && mem learn worked "keep me" || exit 1
   before=$(cat "$f"); log=$(cat "$KAITO_HOME/memory/learning.log")
   chmod 000 "$f"
   (mem learn correction "new one" 2>/dev/null); a=$?
@@ -178,8 +180,8 @@ test_crlf_lines_still_match() {
   printf 'learn: correction 1 2026-03-01 use pnpm\r\nlearn: worked 1 2026-03-01 drop me\r\n' > "$f"
   on 2026-03-05 learn correction "use pnpm" || exit 1
   assert_eq "$(grep -c pnpm "$f")" 1 "bumped, not added"
-  assert_eq "$(mem where | grep pnpm)" "learn: correction 2 2026-03-05 use pnpm" "no CR shown"
-  assert_eq "$(mem where | grep -c 'drop me$')" 1 "CR line shown clean"
+  assert_eq "$(mem where | grep pnpm | noid)" "learn: use pnpm" "no CR shown"
+  assert_eq "$(mem where | noid | grep -c 'drop me$')" 1 "CR line shown clean"
   mem forget "drop me" || exit 1
   ! grep -q 'drop me' "$f" || exit 1
 }
@@ -196,30 +198,41 @@ test_last_line_without_newline() {
   mk_home; proj app; mkdir -p "$KAITO_HOME/memory/projects"
   printf 'learn: worked 1 2026-03-01 project last line' > "$f"
   printf 'learn: preference 1 2026-03-01 first global line\n' > "$KAITO_HOME/memory/global.md"
-  out=$(mem where)
-  echo "$out" | grep -qx 'learn: worked 1 2026-03-01 project last line' || { echo "$out"; exit 1; }
-  echo "$out" | grep -qx 'learn: preference 1 2026-03-01 first global line' || { echo "$out"; exit 1; }
+  out=$(mem where | noid)
+  echo "$out" | grep -qx 'learn: project last line' || { echo "$out"; exit 1; }
+  echo "$out" | grep -qx 'learn: first global line' || { echo "$out"; exit 1; }
   assert_eq "$(mem curate | sed -n 1p)" "learnings: 2" curate
 }
 
-test_capture_saves_once_without_confirming_an_existing_learning() {
+# D4: capture used to answer already_present forever, so counts never rose. Now a later day confirms it once.
+test_capture_confirms_once_per_day() {
   mk_home; proj app
   out=$(printf '%s\n' 'the staging deploy uses pnpm' | (cd "$P" && KAITO_TODAY=2026-06-28 sh "$MEM" capture convention)) || exit 1
   assert_eq "$out" saved first
   grep -qx 'learn: convention 1 2026-06-28 the staging deploy uses pnpm' "$f" || { cat "$f"; exit 1; }
-  out=$(printf '%s\n' 'the staging deploy uses pnpm' | (cd "$P" && KAITO_TODAY=2026-07-01 sh "$MEM" capture worked)) || exit 1
-  assert_eq "$out" already_present retry
+  out=$(printf '%s\n' 'the staging deploy uses pnpm' | (cd "$P" && KAITO_TODAY=2026-06-28 sh "$MEM" capture worked)) || exit 1
+  assert_eq "$out" already_present same_day
   grep -qx 'learn: convention 1 2026-06-28 the staging deploy uses pnpm' "$f" || { cat "$f"; exit 1; }
+  out=$(printf '%s\n' 'the staging deploy uses pnpm' | (cd "$P" && KAITO_TODAY=2026-07-01 sh "$MEM" capture worked)) || exit 1
+  assert_eq "$out" confirmed later_day
+  grep -qx 'learn: convention 2 2026-07-01 the staging deploy uses pnpm' "$f" || { cat "$f"; exit 1; }
+  out=$(printf '%s\n' 'The staging deploy uses pnpm.' | (cd "$P" && KAITO_TODAY=2026-07-01 sh "$MEM" capture worked)) || exit 1
+  assert_eq "$out" already_present retry
   assert_eq "$(grep -c '^learn:' "$f")" 1 one_line
-  assert_eq "$(cat "$KAITO_HOME/memory/learning.log")" "2026-06-28 $s convention" one_log
+  assert_eq "$(cat "$KAITO_HOME/memory/learning.log")" "2026-06-28 $s convention
+2026-07-01 $s worked" log
+  # stale, then captured again: curate stops calling it stale
+  on 2026-08-15 curate | grep -q '^stale: ' || exit 1
+  printf '%s\n' 'the staging deploy uses pnpm' | on 2026-08-15 capture convention >/dev/null || exit 1
+  ! on 2026-08-15 curate | grep -q '^stale: ' || exit 1
   assert_no "$KAITO_HOME/memory/.lock"
 }
 
 test_capture_scopes_and_rejects_bad_input() {
   mk_home; proj app
-  out=$(printf '%s\n' 'keep updates short' | (cd "$P" && KAITO_TODAY=2026-06-28 sh "$MEM" capture preference global)) || exit 1
+  out=$(printf '%s\n' 'keep status updates short' | (cd "$P" && KAITO_TODAY=2026-06-28 sh "$MEM" capture preference global)) || exit 1
   assert_eq "$out" saved global
-  grep -qx 'learn: preference 1 2026-06-28 keep updates short' "$KAITO_HOME/memory/global.md" || exit 1
+  grep -qx 'learn: preference 1 2026-06-28 keep status updates short' "$KAITO_HOME/memory/global.md" || exit 1
   (printf '%s\n' 'token: abc' | (cd "$P" && sh "$MEM" capture convention) >/dev/null 2>&1); assert_eq "$?" 2 secret
   (printf '\n' | (cd "$P" && sh "$MEM" capture convention) >/dev/null 2>&1); assert_eq "$?" 2 empty
   (printf '%s\n' x | (cd "$P" && sh "$MEM" capture bogus) >/dev/null 2>&1); assert_eq "$?" 2 kind
@@ -291,18 +304,247 @@ test_capture_reports_read_only_without_success() {
   assert_no "$f"
 }
 
-test_where_cap_keeps_rules_and_learn_more() {
+test_where_budget_keeps_rules_and_counts_the_rest() {
   mk_home; proj app
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do on 2026-03-01 learn convention "fact number $i stands alone" || exit 1; done
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do on 2026-03-01 learn convention "lesson $i: step $i stands alone" || exit 1; done
   mem learn worked "a project rule" && mem promote "a project rule" || exit 1
   mem learn worked "a global rule" global && mem promote "a global rule" || exit 1
   { i=0; while [ $i -lt 40 ]; do i=$((i + 1)); printf 's%s\tp%s\td\n' $i $i; done; } | mem local-skills || exit 1
-  mem note project "a plain note"
+  i=0; while [ $i -lt 80 ]; do i=$((i + 1)); printf -- '- 2026-02-%02d long fact %s %s\n' $((i % 28 + 1)) $i "$(printf 'x%.0s' $(seq 1 120))"; done >> "$f"
+  printf 'learn: worked 1 2026-03-02 %s\n' "$(printf 'long%.0s ' $(seq 1 150))" >> "$f"  # 750 characters, by hand
+  mem note project "a plain note that is the newest fact" || exit 1
   out=$(mem where)
-  echo "$out" | grep -qx 'rule: a project rule' || { echo "$out"; exit 1; }
-  echo "$out" | grep -qx 'rule: a global rule' || { echo "$out"; exit 1; }
+  assert_eq "$(printf '%s\n' "$out" | grep '^learn: long' | awk '{ print (length($0) <= 300) }')" 1 "long line cut"
+  [ "$(printf '%s\n' "$out" | wc -c)" -le 6000 ] || { echo "over budget: $(printf '%s\n' "$out" | wc -c)"; exit 1; }
+  echo "$out" | noid | grep -qx 'rule: a project rule' || { echo "$out"; exit 1; }
+  echo "$out" | noid | grep -qx 'rule: a global rule' || { echo "$out"; exit 1; }
   assert_eq "$(echo "$out" | grep -c '^learn:')" 10 learnings
-  echo "$out" | grep -qx 'learn_more: 2 not shown; run kaito-mem.sh curate' || { echo "$out"; exit 1; }
-  assert_eq "$(echo "$out" | tail -1)" "..." "the rest is cut"
-  ! echo "$out" | grep -q 'a plain note' || exit 1
+  assert_eq "$(echo "$out" | grep -c '^local_skill:')" 0 skills
+  echo "$out" | grep -q '^- a plain note that is the newest fact \[' || { echo "newest fact cut"; exit 1; }
+  echo "$out" | tail -n 1 | grep -q '^more: [0-9]* entries not shown' || { echo "$out"; exit 1; }
+  # a smaller budget in config cuts more, never the header or the rules
+  mkdir -p "$KAITO_HOME"; printf '{"memory":{"where_bytes":1500}}' > "$KAITO_HOME/config.json"
+  out=$(mem where)
+  [ "$(printf '%s\n' "$out" | wc -c)" -le 1500 ] || { echo "over the configured budget"; exit 1; }
+  echo "$out" | grep -q '^rule: a global rule' || exit 1
+}
+
+# ---- reconcile, gate, archive, vote, compact (1.8.0) ----
+cap() { d=$1; shift; t=$1; shift; printf '%s\n' "$t" | (cd "$P" && KAITO_TODAY=$d sh "$MEM" capture "$@"); }  # cap <date> "<text>" <kind> [args]
+idof() { grep -F -- "$1" "$f" | sed -n 's/.*id=\([FLR][0-9a-f]\{6\}\).*/\1/p' | head -n 1; }
+arch() { printf '%s\n' "$KAITO_HOME/memory/projects/.archive/$s.md"; }
+
+test_gate_rejects_and_force_overrides() {
+  mk_home; proj app
+  for t in 'too short' "$(printf 'long %.0s' $(seq 1 70))" 'see KAI-123 for why the build breaks' 'the fix landed in 3f9a2c1d on main' \
+      'the release work is done and shipped' 'merged into main after the review' 'PR #42 changes how the build runs' \
+      'the importer is currently broken on csv' 'we fixed the importer today for real' 'in this session the cache was cold' \
+      'the invoice was issued and filed for June' 'config sits in /Users/example/app/config.json'; do
+    out=$(cap 2026-06-01 "$t" convention); rc=$?
+    assert_eq "$rc" 65 "$t"
+    case "$out" in "rejected: "*) ;; *) echo "receipt for $t: $out"; exit 1 ;; esac
+    (mem note project "$t" >/dev/null); assert_eq "$?" 65 "note $t"
+  done
+  assert_no "$f"
+  # UTF-8 and the like are not tickets; --force passes the gate but never the secret check
+  assert_eq "$(cap 2026-06-01 'write every csv export as UTF-8' convention)" saved utf8
+  assert_eq "$(cap 2026-06-01 'merged branches need a rebase first' convention --force)" saved force
+  mem note project 'deploy is done by hand' --force || exit 1
+  grep -q 'deploy is done by hand' "$f" || exit 1
+  (cap 2026-06-01 'the api token: abc is in the vault' convention --force >/dev/null 2>&1); assert_eq "$?" 2 secret
+}
+
+test_topic_update_for_note_and_capture() {
+  mk_home; proj app
+  on 2026-06-01 note project 'tests run with npm test here' --topic test-command || exit 1
+  on 2026-06-02 note project 'tests run with pnpm test here' --topic test-command || exit 1
+  assert_eq "$(grep -c 'test here' "$f")" 1 "one fact per topic"
+  grep -q '^- 2026-06-02 tests run with pnpm test here <!-- id=F[0-9a-f]* topic=test-command supersedes=F' "$f" || { cat "$f"; exit 1; }
+  grep -q '^- 2026-06-01 tests run with npm test here <!-- .*why=superseded' "$(arch)" || exit 1
+  assert_eq "$(cap 2026-06-03 'release tags are cut from main' convention --topic release)" saved first
+  assert_eq "$(cap 2026-06-04 'release tags are cut from the release branch' convention --topic release)" updated update
+  assert_eq "$(grep -c 'release' "$f")" 1 "one learning per topic"
+  out=$(on 2026-06-04 where)
+  ! echo "$out" | grep -q 'with npm test\|from main' || { echo "$out"; exit 1; }
+  # another scope is another topic slot
+  assert_eq "$(cap 2026-06-04 'release notes go in docs/releases' convention --topic release --scope path:docs/**)" saved scoped
+}
+
+test_replaces_updates_in_one_step() {
+  mk_home; proj app
+  cap 2026-06-01 'deploys go out on Fridays after lunch' convention >/dev/null || exit 1
+  old=$(on 2026-06-01 where | sed -n 's/.*Fridays.* \[\(L[0-9a-f]*\)\]$/\1/p')
+  [ -n "$old" ] || exit 1
+  assert_eq "$(cap 2026-06-02 'deploys go out on Mondays before noon' correction --replaces "$old")" updated by_id
+  grep -q "Mondays before noon <!-- id=L[0-9a-f]* supersedes=$old" "$f" || { cat "$f"; exit 1; }
+  ! grep -q Fridays "$f" || exit 1
+  # by text, and a retry of the same update is idempotent
+  assert_eq "$(cap 2026-06-03 'deploys go out on Tuesdays at nine' correction --replaces 'Deploys go out on Mondays before noon.')" updated by_text
+  assert_eq "$(cap 2026-06-03 'deploys go out on Tuesdays at nine' correction --replaces 'Deploys go out on Mondays before noon.')" already_present retry
+  (cap 2026-06-03 'nothing like this was ever saved' correction --replaces Lffffff >/dev/null 2>&1); assert_eq "$?" 1 missing
+  assert_eq "$(grep -c '^learn:' "$f")" 1 one
+}
+
+test_forget_a_fact_and_restore_it() {
+  mk_home; proj app
+  on 2026-06-01 note project 'the docs site builds with mkdocs' || exit 1
+  id=$(on 2026-06-01 where | sed -n 's/^- the docs site.* \[\(F[0-9a-f]*\)\]$/\1/p')
+  [ -n "$id" ] || exit 1
+  assert_eq "$(on 2026-06-02 forget "$id")" "retired $id" forget_by_id
+  ! grep -q mkdocs "$f" || exit 1
+  on 2026-06-02 archive list | grep -q "^\[$id\] project fact .*why=retired: the docs site builds with mkdocs$" || { on 2026-06-02 archive list; exit 1; }
+  ! on 2026-06-02 where | grep -q mkdocs || exit 1
+  assert_eq "$(on 2026-06-03 archive restore "$id")" "restored $id" restore
+  grep -qx -- '- 2026-06-01 the docs site builds with mkdocs' "$f" || { cat "$f"; exit 1; }
+  ! grep -q mkdocs "$(arch)" || exit 1
+  mem forget 'The docs site builds with MkDocs.' >/dev/null || exit 1
+  ! grep -q mkdocs "$f" || exit 1
+  mem learn worked 'keep the rule around' && mem promote 'keep the rule around' && mem forget 'keep the rule around' >/dev/null || exit 1
+  ! grep -q 'keep the rule' "$f" || exit 1
+}
+
+test_confirm_counts_distinct_days_and_promote_eligibility() {
+  mk_home; proj app
+  cap 2026-06-01 'run the smoke test before every release' convention >/dev/null || exit 1
+  cap 2026-06-01 'run the smoke test before every release' convention >/dev/null || exit 1
+  ! on 2026-06-01 curate | grep -q '^promote:' || { echo "promotable after one day"; exit 1; }
+  # near the same words on another day confirms the saved text, it adds nothing
+  assert_eq "$(cap 2026-06-05 'Run the smoke test before every single release.' worked)" confirmed near
+  grep -qx 'learn: convention 2 2026-06-05 run the smoke test before every release' "$f" || { cat "$f"; exit 1; }
+  on 2026-06-05 curate | grep -q '^promote: convention 2x 2026-06-05 run the smoke test before every release \[L' || exit 1
+  mem promote 'run the smoke test before every release' >/dev/null || exit 1
+  grep -q '^rule: run the smoke test before every release <!-- id=R[0-9a-f]* seen=2 -->$' "$f" || { cat "$f"; exit 1; }
+}
+
+test_vote_and_retire_candidates() {
+  mk_home; proj app
+  cap 2026-06-01 'use the fast runner for unit tests' worked >/dev/null || exit 1
+  cap 2026-06-01 'ask before deleting generated files' preference >/dev/null || exit 1
+  a=$(on 2026-06-01 where | sed -n 's/^learn: use the fast.* \[\(L[0-9a-f]*\)\]$/\1/p')
+  b=$(on 2026-06-01 where | sed -n 's/^learn: ask before.* \[\(L[0-9a-f]*\)\]$/\1/p')
+  assert_eq "$(mem vote "$a" +)" "voted $a help=1 harm=0" plus
+  assert_eq "$(mem vote "$a" +)" "voted $a help=2 harm=0" plus2
+  before=$(cat "$f")
+  assert_eq "$(mem vote "$a" 0)" "voted $a help=2 harm=0" zero
+  assert_eq "$(cat "$f")" "$before" "0 changes nothing"
+  mem vote "$b" - >/dev/null && mem vote "$b" - >/dev/null || exit 1
+  grep -q "^learn: worked 1 2026-06-01 use the fast runner for unit tests <!-- id=$a help=2 -->$" "$f" || { cat "$f"; exit 1; }
+  out=$(on 2026-06-02 curate)
+  echo "$out" | grep -q "^promote: worked 1x .*\[$a\]$" || { echo "$out"; exit 1; }
+  echo "$out" | grep -q "^retire: preference 1x .*\[$b\]$" || { echo "$out"; exit 1; }
+  # help ranks first in where
+  assert_eq "$(on 2026-06-02 where | grep '^learn:' | sed -n 1p)" "learn: use the fast runner for unit tests [$a]" rank
+  (mem vote "$a" x 2>/dev/null); assert_eq "$?" 2 usage
+  (mem vote Lffffff + 2>/dev/null); assert_eq "$?" 1 missing
+}
+
+test_global_learnings_keep_their_slots() {
+  mk_home; proj app
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do on 2026-06-0$((i % 9 + 1)) learn convention "red$i green$i blue$i matter here" || exit 1; done
+  on 2026-05-01 learn preference 'keep answers short and plain' global || exit 1
+  out=$(on 2026-06-10 where)
+  echo "$out" | grep -q '^learn: keep answers short and plain \[' || { echo "$out"; exit 1; }
+  assert_eq "$(echo "$out" | grep -c '^learn:')" 10 cap
+}
+
+test_old_format_files_load_and_reconcile() {
+  mk_home; proj app; mkdir -p "$KAITO_HOME/memory/projects"
+  printf '%s\n' 'board: trello b1 Main' 'brief_fp: 0123abcd' 'codegraph: yes' 'rule: always say the route before starting work' \
+    'learn: correction 3 2026-01-01 use pnpm, not npm' '- 2026-01-02 the api lives in server/' > "$f"
+  out=$(on 2026-06-01 where)
+  echo "$out" | grep -q '^rule: always say the route before starting work \[R' && echo "$out" | grep -q '^learn: use pnpm, not npm \[L' &&
+    echo "$out" | grep -q '^- the api lives in server/ \[F' || { echo "$out"; exit 1; }
+  ! echo "$out" | grep -q 0123abcd || exit 1
+  assert_eq "$(cap 2026-06-01 'Use pnpm and not npm' worked)" confirmed old_line
+  grep -qx 'learn: correction 4 2026-06-01 use pnpm, not npm' "$f" || { cat "$f"; exit 1; }
+  assert_eq "$(cap 2026-06-01 'always say the route before starting work' convention)" confirmed rule
+  grep -q '^rule: always say the route before starting work <!-- id=R[0-9a-f]* seen=2 confirmed=2026-06-01 -->$' "$f" || { cat "$f"; exit 1; }
+  on 2026-06-01 note project 'the api lives in server/' || exit 1
+  assert_eq "$(grep -c 'api lives' "$f")" 1 "note confirms the old fact"
+}
+
+test_where_skill_and_path_scopes() {
+  mk_home; proj app
+  cap 2026-06-01 'run node tools/check-layout.mjs after moving files' convention --scope 'path:tools/**' >/dev/null || exit 1
+  cap 2026-06-01 'frontend work: ask for the brand colors first' preference global --scope 'skill:frontend-design,global' >/dev/null || exit 1
+  cap 2026-06-01 'the release script needs a clean tree' convention --scope tool:release >/dev/null || exit 1
+  out=$(on 2026-06-01 where)
+  ! echo "$out" | grep -q 'check-layout\|clean tree' || { echo "scoped entry in default where: $out"; exit 1; }
+  echo "$out" | grep -q 'brand colors' || { echo "global plus skill scope missing: $out"; exit 1; }
+  assert_eq "$(on 2026-06-01 where --path tools/a/b.mjs | sed 's/ \[.*//')" 'learn: run node tools/check-layout.mjs after moving files' path
+  assert_eq "$(on 2026-06-01 where --path "$P/tools/x.mjs" | grep -c check-layout)" 1 abs_path
+  assert_eq "$(on 2026-06-01 where --path src/x.mjs)" '' no_match
+  assert_eq "$(on 2026-06-01 where --skill frontend-design | sed 's/ \[.*//')" 'learn: frontend work: ask for the brand colors first' skill
+  assert_eq "$(on 2026-06-01 where --tool release | grep -c 'clean tree')" 1 tool
+  assert_eq "$(on 2026-06-01 where --skill nothing-here; echo "rc=$?")" 'rc=0' empty
+}
+
+test_propose_and_apply() {
+  mk_home; proj app
+  cap 2026-06-01 'build the docs with make docs before a release' convention --topic docs-build >/dev/null || exit 1
+  id=$(on 2026-06-01 where | sed -n 's/^learn: build the docs.* \[\(L[0-9a-f]*\)\]$/\1/p')
+  out=$(mem propose 'build the docs with make docs before release')
+  echo "$out" | grep -q "^match: \[$id\] project learn overlap=0.8" || { echo "$out"; exit 1; }
+  assert_eq "$(echo "$out" | tail -n 1)" "suggest: confirm $id" suggest
+  out=$(printf '%s' 'docs build with mkdocs now' | mem propose --topic docs-build)
+  assert_eq "$(echo "$out" | tail -n 1)" "suggest: update $id" suggest_topic
+  assert_eq "$(mem propose 'a completely different lesson about invoices')" 'suggest: add' add
+  r=$(printf '%s' 'docs build with mkdocs build now' | on 2026-06-02 apply update "$id")
+  case "$r" in "updated $id -> L"*) ;; *) echo "$r"; exit 1 ;; esac
+  new=${r##* }
+  assert_eq "$(on 2026-06-03 apply confirm "$new")" "confirmed $new" confirm
+  assert_eq "$(on 2026-06-03 apply confirm "$new")" "already_present $new" confirm_again
+  r=$(printf '%s' 'the changelog lists every user facing change' | on 2026-06-03 apply add convention)
+  case "$r" in "saved L"*) ;; *) echo "$r"; exit 1 ;; esac
+  assert_eq "$(on 2026-06-03 apply retire "${r##* }")" "retired ${r##* }" retire
+  ! grep -q changelog "$f" || exit 1
+  (printf '%s' 'x' | mem apply add bogus 2>/dev/null); assert_eq "$?" 2 usage
+}
+
+test_compact_dry_run_then_apply() {
+  mk_home; proj app; mkdir -p "$KAITO_HOME/memory/projects"
+  printf '%s\n' 'learn: convention 2 2026-05-01 run the linter before you push' 'learn: convention 1 2026-05-20 run the linter before you push code' \
+    'learn: worked 1 2026-01-01 an old single lesson nobody confirmed' 'learn: worked 1 2026-05-30 a recent single lesson' \
+    '- 2026-01-05 an old fact with no topic' '- 2026-05-01 build with make <!-- id=F000001 topic=build -->' \
+    '- 2026-05-02 build with make all <!-- id=F000002 topic=build -->' 'rule: keep this rule forever' > "$f"
+  printf '%s\n' "- projects/$s.md $P" "- projects/gone-1a2b3c4d.md github.com/example/gone" "- projects/orphan-1a2b3c4d.md $HOME/no-such-folder" > "$KAITO_HOME/memory/MEMORY.md"
+  echo 'rule: orphan rule' > "$KAITO_HOME/memory/projects/orphan-1a2b3c4d.md"
+  printf '%s\n' "2026-01-01 $s correction" "2026-05-30 $s worked" > "$KAITO_HOME/memory/learning.log"
+  : > "$KAITO_HOME/memory/projects/$s 2.md"
+  cp "$f" "$HOME/before"
+  out=$(on 2026-06-01 compact) || exit 1
+  cmp "$f" "$HOME/before" || { echo "dry run changed the file"; exit 1; }
+  for want in '^merge: keep \[L[0-9a-f]*\] project, archive \[L[0-9a-f]*\]: run the linter before you push$' \
+      '^topic: archive \[F000001\]' '^old: archive \[L[0-9a-f]*\], not confirmed since 2026-01-01' '^old: archive \[F[0-9a-f]*\], not confirmed since 2026-01-05' \
+      '^index: drop "- projects/gone-1a2b3c4d.md' '^orphan: projects/orphan-1a2b3c4d.md belongs to' '^log: drop 1 learning.log' '^conflict: projects/.* 2.md' \
+      '^compact: 6 changes; run kaito-mem.sh compact --apply'; do
+    echo "$out" | grep -q "$want" || { echo "missing $want"; echo "$out"; exit 1; }
+  done
+  ! echo "$out" | grep -q 'recent single\|keep this rule' || { echo "$out"; exit 1; }
+  assert_eq "$(on 2026-06-01 compact)" "$out" deterministic
+  on 2026-06-01 compact --apply > "$HOME/applied" || exit 1
+  grep -q '^compact: 6 changes made' "$HOME/applied" || { cat "$HOME/applied"; exit 1; }
+  cmp "$f.bak" "$HOME/before" || exit 1
+  grep -qx 'learn: convention 3 2026-05-20 run the linter before you push code' "$f" || { cat "$f"; exit 1; }
+  assert_eq "$(grep -c '^learn:' "$f")" 2 learnings
+  grep -q 'build with make all' "$f" && ! grep -q 'build with make <' "$f" && ! grep -q 'old fact' "$f" && grep -q 'keep this rule' "$f" || { cat "$f"; exit 1; }
+  assert_eq "$(cat "$KAITO_HOME/memory/MEMORY.md")" "- projects/$s.md $P
+- projects/orphan-1a2b3c4d.md $HOME/no-such-folder" index
+  assert_eq "$(cat "$KAITO_HOME/memory/learning.log")" "2026-05-30 $s worked" log
+  assert_file "$KAITO_HOME/memory/projects/orphan-1a2b3c4d.md"
+  on 2026-06-01 compact --apply --orphans | grep -q '^orphan: archive projects/orphan-1a2b3c4d.md' || exit 1
+  assert_no "$KAITO_HOME/memory/projects/orphan-1a2b3c4d.md"
+  grep -qx 'rule: orphan rule' "$KAITO_HOME/memory/projects/.archive/orphan-1a2b3c4d.md" || exit 1
+  ! ls "$KAITO_HOME/memory/projects" | grep -q '\.tmp$' || exit 1
+}
+
+test_curate_due_is_quiet_until_needed() {
+  mk_home; proj app
+  on 2026-06-01 learn convention 'use pnpm for installs everywhere' || exit 1
+  ! on 2026-06-02 where | grep -q '^curate_due:' || exit 1
+  on 2026-06-02 learn convention 'use pnpm for all installs everywhere' || exit 1
+  on 2026-06-02 where | grep -qx 'curate_due: 1 duplicate, 0 stale, 0 to retire; run kaito-mem.sh curate' || { on 2026-06-02 where; exit 1; }
+  on 2026-06-02 curate >/dev/null || exit 1
+  ! on 2026-06-05 where | grep -q '^curate_due:' || exit 1
+  on 2026-06-10 where | grep -q '^curate_due:' || exit 1
 }
