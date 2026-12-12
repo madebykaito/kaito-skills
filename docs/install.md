@@ -2,6 +2,8 @@
 
 You need `git`, `node` and `npm` (CI tests Node 22). [Bun](https://bun.sh) is needed only for `gstack`. Skip it with `--no-gstack`.
 
+The HyperFrames skills run HyperFrames CLI 0.10, which needs Node.js 22.19 or newer. Check with `node -v` and upgrade Node if it is older.
+
 Setup copies the skills into `~/.kaito/store` and links them into the folders Claude Code and Codex read. It never edits the repo, and `--uninstall` undoes every change it made.
 
 ## macOS
