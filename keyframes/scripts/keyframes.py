@@ -1307,12 +1307,16 @@ def hf_cache():
     return os.path.join(os.path.expanduser("~"), ".cache", "huggingface", "hub")
 
 
+WEIGHT_EXT = (".safetensors", ".gguf", ".bin", ".pth", ".npz")
+
+
 def weights_cached(repo):
+    """True when a snapshot holds a weight file. A refused gated download still leaves README.md there."""
     snap = os.path.join(hf_cache(), "models--" + repo.replace("/", "--"), "snapshots")
-    try:
-        return any(os.listdir(os.path.join(snap, s)) for s in os.listdir(snap))
-    except OSError:
-        return False
+    for root, _dirs, files in os.walk(snap):
+        if any(f.endswith(WEIGHT_EXT) for f in files):
+            return True
+    return False
 
 
 def flags_for(entry, edit):

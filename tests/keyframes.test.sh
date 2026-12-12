@@ -478,6 +478,8 @@ test_references_carry_roles() {
 test_doctor_output() {
   mk_home; mk_fakes || return 0
   mkdir -p "$HF_HUB_CACHE/models--Tongyi-MAI--Z-Image-Turbo/snapshots/abc"; printf w > "$HF_HUB_CACHE/models--Tongyi-MAI--Z-Image-Turbo/snapshots/abc/model.safetensors"
+  # a refused gated download leaves only README.md: that is not cached
+  mkdir -p "$HF_HUB_CACHE/models--Qwen--Qwen-Image-2.1/snapshots/def"; printf r > "$HF_HUB_CACHE/models--Qwen--Qwen-Image-2.1/snapshots/def/README.md"
   kf doctor > "$E/out" 2> "$E/err" || { cat "$E/out" "$E/err"; exit 1; }
   for l in mflux_pin=0.24.0 mflux_version=0.24.0 mflux_version_ok=yes bin.mflux-generate-flux3=found bin.mflux-train=found \
            flags.mflux-generate-z-image-turbo=ok flags.mflux-generate-flux3-edit=ok weights.Tongyi-MAI/Z-Image-Turbo=cached \
