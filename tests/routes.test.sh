@@ -56,9 +56,9 @@ test_path_hooks_codex_exit4() {
 test_check_routes_accepts_gstack_names() {
   mk_home; R="$HOME/kaito-skills"; H="$R/helpmekaito"
   mkdir -p "$H/scripts" "$H/references/domains"; cp "$REPO/helpmekaito/scripts/check-routes.sh" "$REPO/helpmekaito/scripts/kaito-catalog.mjs" "$H/scripts/"
-  skill "$H"; skill "$R/gstack"; skill "$R/gstack/qa"
+  skill "$H"; skill "$R/gstack"; skill "$R/gstack/qa"; skill "$R/gstack/ship"
   skill "$R/gstack/careful" 'hooks:'; skill "$R/gstack/land-and-deploy" 'disable-model-invocation: true'
-  printf '| `gstack` | r |\n| `qa` | q |\n| `careful` | c |\n| `land-and-deploy` | l |\n' > "$H/references/domains/eng.md"
+  printf '| `gstack` | r |\n| `qa` | q |\n| `gstack-ship` | s |\n| `careful` | c |\n| `land-and-deploy` | l |\n' > "$H/references/domains/eng.md"
   o=$(sh "$H/scripts/check-routes.sh") || { echo "$o"; exit 1; }
   echo "$o" | grep -qx 'routes ok' || { echo "$o"; exit 1; }
   echo "$o" | grep -qx 'user-only: land-and-deploy' || { echo "$o"; exit 1; }
@@ -109,4 +109,28 @@ test_path_and_detect_bundle_skill() {
   detected=$(node "$REPO/helpmekaito/scripts/kaito-detect.mjs" "$S" --skill demo-extra) || exit 1
   [ "$IS_WIN" = 0 ] || detected=$(cygpath -u "$detected")
   assert_eq "$detected" "$out" detected
+}
+
+# S10: the loader skips the gstack skills setup leaves out; the list is kept once, in kaito-path.sh
+test_path_honours_the_gstack_skip_list() {
+  mk_home; S="$KAITO_HOME/store"
+  skill "$S/_gstack-claude/port"; skill "$S/_gstack-claude/qa"; skill "$S/_gstack-codex/.agents/skills/gstack-port"
+  kp port; assert_eq "$rc" 1 skipped
+  kp gstack-port; assert_eq "$rc" 1 skipped_prefixed
+  kp port --host codex; assert_eq "$rc" 1 skipped_codex
+  kp qa; assert_eq "$rc" 0 others_load
+  case " $(sh "$KP" --gstack-skip) " in *" port "*) ;; *) echo "port not in the list"; exit 1 ;; esac
+  if grep -q '^GSTACK_SKIP="' "$REPO/setup"; then echo "setup keeps a second copy of the list"; exit 1; fi
+}
+
+# N1: only ship/ may be named gstack-<folder>
+test_only_ship_may_use_the_gstack_prefix() {
+  mk_home; R="$(mktemp -d)/repo"; mkdir -p "$R"
+  cp -R "$REPO/tools" "$R/"; mkdir -p "$R/helpmekaito/scripts"; cp "$REPO/helpmekaito/scripts/kaito-catalog.mjs" "$R/helpmekaito/scripts/"
+  mkdir -p "$R/gstack/ship" "$R/gstack/qa"
+  printf -- '---\nname: gstack-ship\ndescription: d\n---\n' > "$R/gstack/ship/SKILL.md"
+  printf -- '---\nname: gstack-qa\ndescription: d\n---\n' > "$R/gstack/qa/SKILL.md"
+  (cd "$R" && node tools/validate-skills.mjs . >/dev/null 2>"$HOME/err"); assert_eq "$?" 1 qa_refused
+  grep -q 'gstack/qa/SKILL.md' "$HOME/err" || { cat "$HOME/err"; exit 1; }
+  if grep -q 'gstack/ship/SKILL.md' "$HOME/err"; then cat "$HOME/err"; exit 1; fi
 }

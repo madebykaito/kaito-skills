@@ -28,6 +28,9 @@
  * or already contains it while the branch has commits its real base lacks is
  * refused (BASE_CONTAINS_HEAD, lib/default-base.ts): it would select nothing.
  * --run names the /ship invocation (its record's path) and is saved as run_id.
+ * An --out folder that does not exist yet (the run folder, not created) refuses
+ * before anything is read (DOCS_RUN_FOLDER_MISSING): no audit ran, so it spends
+ * no attempt. --run is only the run's name, so it is never checked on disk.
  * --pre <Prepare snapshot> marks a post snapshot: it must be this audit's
  * (same audit id, HEAD and run) and the record saves `edited`, each path whose
  * content the audit changed with its content before (the Prepare hash, else
@@ -48,7 +51,8 @@
  * attempt reads one audit child's output and says whether the launch counts
  * against Step 14.5's attempt budget. A launch the child's install check refused
  * (an `INSTALL: fail` row, its last GSTACK_RESULT line a document-release
- * refusal, and no audit JSON) never audited, so it is not counted, once per
+ * refusal, and no audit JSON beyond a blocked result that reviewed and updated
+ * no file, CAPY-1) never audited, so it is not counted, once per
  * invocation (--state, the invocation's record); a second refusal is counted
  * and stops for the install fix (GST-391, gbrain #8084).
  *
@@ -249,6 +253,7 @@ function main(argv: string[]): void {
     const known = new Set(['--out', '--audit-id', '--mode', '--base', '--select', '--docs', '--exception', '--run', '--pre', '--carry', '--carry-stopped']);
     for (let i = 0; i < args.length; i += 2) if (!known.has(args[i]!)) throw new Error(`unknown argument: ${args[i]}`);
     const out = path.resolve(one(args, '--out'));
+    if (!fs.statSync(path.dirname(out), { throwIfNoEntry: false })?.isDirectory()) throw new Error(resultLine('snapshot', 'DOCS_RUN_FOLDER_MISSING', `${path.dirname(out)} does not exist yet; this Prepare snapshot read nothing and launched no audit, so it spends no attempt`));
     const top = fs.realpathSync(git(['rev-parse', '--show-toplevel']).trim());
     if (out === top || out.startsWith(top + path.sep)) throw new Error('--out must be outside the repository');
     const mode = one(args, '--mode');
@@ -325,7 +330,8 @@ function main(argv: string[]): void {
     const lines = fs.readFileSync(file, 'utf8').split('\n').map(l => l.trim()).filter(Boolean);
     const last = lines.filter(l => l.startsWith('GSTACK_RESULT: ')).pop();
     const install = lines.find(l => /^INSTALL: fail\b/.test(l));
-    const audited = lines.some(l => { try { const v = JSON.parse(l); return !!v && typeof v === 'object' && 'schema_version' in v; } catch { return false; } });
+    const empty = (a: unknown) => Array.isArray(a) && a.length === 0;
+    const audited = lines.some(l => { try { const v = JSON.parse(l); return !!v && typeof v === 'object' && 'schema_version' in v && !(v.status === 'blocked' && empty(v.files_reviewed) && empty(v.files_updated)); } catch { return false; } });
     if (!last || !/^GSTACK_RESULT: skill=document-release status=refused\b/.test(last) || !install || audited) { console.log('ATTEMPT: counted'); return; }
     let seen = 0;
     try { seen = Number(JSON.parse(fs.readFileSync(state, 'utf8')).not_counted) || 0; } catch { seen = fs.existsSync(state) ? 1 : 0; }

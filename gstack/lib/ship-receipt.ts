@@ -13,19 +13,54 @@ import { approvalSummary } from './approval-citations';
 import { FRAGMENT_README } from './changelog-fragments';
 import { renderIssueLines } from './issue-links';
 import { matchesAny } from './ship-policy';
-import { ruledNoteText } from './ruled-notes';
+import { fingerprintAliases, INTERNAL_ID, ruledNoteText } from './ruled-notes';
 import { gateDispositionText } from './gate-dispositions';
 import { laneExceptionBodyLines } from './test-lane-exception';
 import { rerunMarker } from './run-evidence';
 import { stampFileKind, versionStampOnly } from './pregate/stamp-only';
 import { stampOnlyLine, type BranchSide } from './stamp-only';
+import { outsideVoiceProblem } from './outside-voice-record';
 
 export const RECEIPT_FENCE = 'gstack-ship-receipt';
+
+/**
+ * A /ship run id as receipts store and compare it: the run dir's name (GST-1955). Runs that passed `--run` the run dir's path put
+ * `/home/<user>/.capy/work/ship-<n>` in 20 of 60 merged public receipts, so write keeps the name, and every comparison reads both
+ * sides through runId, so an older entry that holds the path still names the same run.
+ */
+export const runId = (run: string) => run.replace(/[\\/]+$/, '').split(/[\\/]/).at(-1)!;
+export const sameRun = (a: unknown, b: unknown) => typeof a === 'string' && typeof b === 'string' && runId(a) === runId(b);
+/** A home directory at the start of a path or after a separator: `/home/<u>/`, `/Users/<u>/`, `/root/` or `C:\\Users\\`. */
+const HOME_PATH = /(?<![\w.~-])(?:\/(?:home|Users)\/[^\s/\\"']+\/|\/root\/|[A-Za-z]:[\\/]Users[\\/])/i;
+/** Replace any home-directory path in a pregate `receipt=<path>` token with its basename so public receipts never leak host paths. */
+export const sanitizePregateReceipt = (receipt: string) => receipt.replace(
+  /(^|\s)receipt=(.+?)(?=\s+(?:sha256|tree|tests|runs|profiles|heads|verified|accepted-for|stamp-only|gate_skipped)=|$)/gi,
+  (m, pre, val) => (HOME_PATH.test(val) || /^\/(?:home|Users)\//i.test(val.trim()) ? `${pre}receipt=${runId(val.trim()).replace(/\s+/g, '_')}` : m),
+);
+/**
+ * The receipt fields whose value or key holds a home path or a Capy thread or message id (INTERNAL_ID), by field path and never by
+ * value (a leaking key shows as `<key n>`). write and carry refuse a receipt that names any on a repository gh does not report private (GST-1955).
+ */
+export function publicReceiptLeaks(receipt: unknown): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, at: string): void => {
+    if (typeof v === 'string') for (const [re, what] of [[HOME_PATH, 'a home path'], [INTERNAL_ID, 'a Capy thread or message id']] as const) { if (re.test(v)) out.push(`${at} (${what})`); }
+    else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`));
+    else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x], i) => {
+      const leaky = HOME_PATH.test(k) || INTERNAL_ID.test(k), seg = leaky ? `<key ${i}>` : k, here = at ? `${at}.${seg}` : seg;
+      if (leaky) out.push(`${here} (a home path or Capy id in a key)`);
+      walk(x, here);
+    });
+  };
+  walk(receipt, '');
+  return out;
+}
+
 const KEY_ORDER: Array<keyof ShipReceipt | 'docs'> = [
   'schema_version', 'pr', 'head', 'version', 'base', 'gated_tree', 'predecessor', 'tree', 'gate_reuse', 'gate', 'ci', 'ci_carried', 'spend_usd', 'calls',
   'session_kind', 'artifacts_consumed', 'run', 'thread', 'policy', 'queue_mode', 'preregistration', 'history',
   'head_tree', 'product_patch_id', 'gstack_version', 'review_depth', 'pregate', 'requires_remote', 'issues', 'approval', 'docs', 'review_loop',
-  'review_loop_exception', 'review_round_grants', 'cleared_by_grant', 'cleared_by_trailer', 'ruled_notes', 'gate_dispositions', 'mechanical', 'review_targeted', 'design', 'review_exclude', 'review_exclude_fallback', 'docs_audit_read', 'carry', 'base_red', 'flaky_exception', 'no_stop',
+  'cleared_by_trailer', 'cleared_by_review', 'ruled_notes', 'gate_dispositions', 'mechanical', 'review_targeted', 'outside_voice', 'design', 'review_exclude', 'review_exclude_fallback', 'docs_audit_read', 'carry', 'base_red', 'flaky_exception', 'no_stop',
 ];
 
 /** Keys in the fixed order so identifiers lead; undefined values are dropped. */
@@ -39,6 +74,9 @@ export function orderReceipt(input: Partial<ShipReceipt> & { docs?: unknown }): 
 export function validateReceipt(receipt: unknown): ValidationError[] {
   const errors: ValidationError[] = [];
   checkSchema(receipt, ARTIFACT_SCHEMAS['ship-receipt'], '', errors, 'ship-receipt');
+  const voice = receipt && typeof receipt === 'object' ? (receipt as Record<string, unknown>).outside_voice : undefined;
+  const problem = voice === undefined || errors.some(e => e.path.includes('outside_voice')) ? undefined : outsideVoiceProblem(voice);
+  if (problem) errors.push({ code: 'RECEIPT_INVALID', path: 'ship-receipt.outside_voice', message: problem });
   return errors;
 }
 
@@ -115,8 +153,8 @@ export function bindReceipt(body: string, pr: string | undefined, accepted: read
     const [was, want] = [oneLine(r.base).slice(0, 120), branch(opts.base)];
     return { ok: false, code: 'QUEUE_RECEIPT_BASE_MISMATCH', message: `${subject} ship receipt was reviewed against ${was}, not ${want}, so it covers only the change since ${was}; land the parent (${was}) first, merge ${want} into this branch and push, then gstack-ship-receipt carry --pr ${pr ?? '<n>'} --base ${want} moves the receipt to ${want}`, line };
   }
-  if (recheckCarried(r)) return { ok: false, code: 'QUEUE_RECEIPT_STALE', message: `${subject} ship receipt reached ${oneLine(r.head.slice(0, 12))} through a scoped re-check (carry: ${oneLine(r.carry!.reason).slice(0, 160)}), which is advice only, so the product code it covered never got a full review; run /ship on that head for its full review (GST-2673, docs/review-policy.md#rounds-per-pull-request)`, line };
-  if (r.base_red && !opts.conditional) return { ok: false, code: 'QUEUE_RECEIPT_CONDITIONAL', message: `${subject} ship receipt is paused on a red base (${oneLine(r.base_red.cases.join(', ')).slice(0, 160)} fail at ${oneLine(r.base_red.base.slice(0, 12))}); /ship --resume rewrites it once the base passes them`, line };
+  if (recheckCarried(r)) return { ok: false, code: 'QUEUE_RECEIPT_STALE', message: `${subject} ship receipt reached ${oneLine(r.head.slice(0, 12))} through a scoped re-check (carry: ${oneLine(r.carry!.reason).slice(0, 160)}), which is advice only, so the product code it covered never got a full review; run /gstack-ship on that head for its full review (GST-2673, docs/review-policy.md#rounds-per-pull-request)`, line };
+  if (r.base_red && !opts.conditional) return { ok: false, code: 'QUEUE_RECEIPT_CONDITIONAL', message: `${subject} ship receipt is paused on a red base (${oneLine(r.base_red.cases.join(', ')).slice(0, 160)} fail at ${oneLine(r.base_red.base.slice(0, 12))}); /gstack-ship --resume rewrites it once the base passes them`, line };
   return { ok: true, receipt: r, head, line };
 }
 
@@ -133,11 +171,11 @@ export const RUNS_RE = /```gstack-receipt-runs[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]
  * carries), `carry` for any other hop. status: a /ship run that
  * started and wrote no receipt yet (`started`, its counters so far) or ended on an infrastructure failure (`voided`).
  */
-export type ReceiptRun = Pick<ShipReceipt, 'head' | 'version' | 'gstack_version' | 'run' | 'review_loop' | 'review_loop_exception'> & { depth?: string; carried_from?: string; carry_kind?: 'carry' | 'recheck'; status?: 'started' | 'voided'; mark?: 'stop' | 'grant' | 'abandoned'; tree?: string; grant?: string; by?: string; reason?: string; at?: string };
+export type ReceiptRun = Pick<ShipReceipt, 'head' | 'version' | 'gstack_version' | 'run' | 'review_loop'> & { depth?: string; carried_from?: string; carry_kind?: 'carry' | 'recheck'; status?: 'started' | 'voided'; mark?: 'stop' | 'grant' | 'abandoned'; tree?: string; grant?: string; by?: string; reason?: string; at?: string };
 /** The runs block keeps the newest RECEIPT_RUNS_KEPT run entries and every stop, grant or abandoned marker (lib/pr-review-history.ts), in order. */
 export function keptRuns(runs: readonly ReceiptRun[]): ReceiptRun[] {
   const keep = new Set(runs.filter(r => !r.mark).slice(-RECEIPT_RUNS_KEPT));
-  return runs.filter(r => r.mark || keep.has(r));
+  return runs.filter(r => r.mark || keep.has(r)).map(r => typeof r.run === 'string' && r.run !== runId(r.run) ? { ...r, run: runId(r.run) } : r);
 }
 export function receiptRuns(body: string): ReceiptRun[] {
   const m = RUNS_RE.exec(receiptSource(body));
@@ -146,10 +184,10 @@ export function receiptRuns(body: string): ReceiptRun[] {
 /** Whether any hop of the receipt's carry was a scoped re-check: gstack before GST-2673 let one carry a receipt across a product change, so the code it covered never got a full review, and no later carry or land takes that receipt (GST-2706). */
 export const recheckCarried = (r: ShipReceipt): boolean => !!r.carry?.reason.split(' + ').some(hop => hop.includes('scoped re-check by '));
 export function receiptRun(r: ShipReceipt): ReceiptRun {
-  const { head, version, gstack_version, run, review_loop, review_loop_exception } = r;
+  const { head, version, gstack_version, run, review_loop } = r;
   const hop = r.carry ? r.carry.reason.split(' + ').pop()! : undefined;
   const carry_kind = hop === undefined ? undefined : hop.includes('scoped re-check by ') ? 'recheck' : 'carry';
-  return JSON.parse(JSON.stringify({ head, version, gstack_version, run, review_loop, review_loop_exception, depth: r.review_depth?.depth, carried_from: r.carry?.from, carry_kind }));
+  return JSON.parse(JSON.stringify({ head, version, gstack_version, run, review_loop, depth: r.review_depth?.depth, carried_from: r.carry?.from, carry_kind }));
 }
 
 /** Every receipt and runs block with the blank lines after it. */
@@ -167,7 +205,7 @@ const STRIP_RE = /```gstack-(?:ship-receipt|receipt-runs)[ \t]*\r?\n[\s\S]*?\r?\
 export function placeReceipt(body: string, receipt: ShipReceipt): string {
   const ex = extractReceipt(body);
   const prior = ex.receipt;
-  const runs = receiptRuns(body).filter(r => !r.status || !!receipt.carry || receipt.run === undefined || r.run !== receipt.run);
+  const runs = receiptRuns(body).filter(r => !r.status || !!receipt.carry || receipt.run === undefined || !sameRun(r.run, receipt.run));
   if (prior && typeof prior.head === 'string' && JSON.stringify(prior) !== JSON.stringify(receipt)) runs.push(receiptRun(prior));
   const kept = keptRuns(runs);
   const block = renderReceiptBlock(receipt) + (kept.length ? '\n```' + RUNS_FENCE + '\n' + kept.map(r => JSON.stringify(r)).join('\n') + '\n```\n' : '');
@@ -226,27 +264,68 @@ export function receiptSummaryLine(r: ShipReceipt): string {
   return `SHIP_RECEIPT: ${oneLine(parts.join(' '))}`;
 }
 
-/** A risk-class PR (R51): the receipt's review depth has class gate or a risk class. Only these get the cross-family trail read. */
+const PLAIN_RECEIPT_LINE_RE = /^( {0,3}(?:[-*][ \t]+)?)(`?)SHIP_RECEIPT:[ \t]+(.*?)\2([ \t]*)$/;
+const PLAIN_FENCE_OPEN_RE = /^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}|~{3,})/;
+
+function closesFenceLine(fence: string, line: string): boolean {
+  const ch = fence[0] === '`' ? '`' : '~';
+  return new RegExp(`^[ \t]*(?:>[ \t]*)*${ch}{${fence.length},}\\s*$`).test(line);
+}
+
+/**
+ * Sync any plain-text `SHIP_RECEIPT: ... head=<old> ...` line outside fenced or 4-space indented code blocks
+ * with the carried receipt's canonical `receiptSummaryLine(receipt)` (keeping tree, version, base, depth,
+ * and carried_from in lockstep with the fenced receipt), leaving unrelated receipt lines untouched.
+ */
+export function syncPlainShipReceiptLine(body: string, receipt: ShipReceipt, priorHeads: readonly string[]): string {
+  const heads = priorHeads.map(h => h.toLowerCase()).filter(h => /^[0-9a-f]{7,64}$/.test(h));
+  if (!heads.length) return body;
+  const summary = receiptSummaryLine(receipt);
+  const rawLines = body.split(/(?<=\r\n|\n|\r)/);
+  let fence: string | null = null;
+  let changed = false;
+  for (let i = 0; i < rawLines.length; i++) {
+    const raw = rawLines[i]!;
+    const lm = /^([\s\S]*?)(\r\n|\n|\r)?$/.exec(raw)!;
+    const line = lm[1]!;
+    const eol = lm[2] ?? '';
+    if (fence !== null) {
+      if (closesFenceLine(fence, line)) fence = null;
+      continue;
+    }
+    const open = PLAIN_FENCE_OPEN_RE.exec(line);
+    if (open && !(open[1]![0] === '`' && line.slice(open[0].length).includes('`'))) { fence = open[1]!; continue; }
+    const m = PLAIN_RECEIPT_LINE_RE.exec(line);
+    if (!m) continue;
+    const [, prefix, tick, rest, suffix] = m;
+    const prMatch = /(?:^|[ \t])pr=([^\s]+)/.exec(rest!);
+    if (prMatch && receipt.pr !== undefined && prMatch[1] !== '-' && prMatch[1] !== String(receipt.pr)) continue;
+    const headMatch = /(?:^|[ \t])head=([0-9a-f]{7,64})(?=[ \t]|$)/i.exec(rest!);
+    if (!headMatch) continue;
+    const oldHead = headMatch[1]!.toLowerCase();
+    if (!heads.some(h => h === oldHead || h.startsWith(oldHead) || oldHead.startsWith(h))) continue;
+    const nextLine = `${prefix}${tick}${summary}${tick}${suffix}${eol}`;
+    if (nextLine !== raw) { rawLines[i] = nextLine; changed = true; }
+  }
+  return changed ? rawLines.join('') : body;
+}
+
+/** A risk-class PR (R51): the receipt's review depth has class gate or a risk class. */
 export const riskClassReceipt = (r: ShipReceipt | undefined) => r?.review_depth?.class === 'gate' || !!r?.review_depth?.risk?.length;
 
-/** What ready found for the READY tail: its TRIAL_MERGES lines and the decision trail's cross-family read, or why there is none. */
-export interface ReadyTail { trialMerges: string[]; trailRead: { row: number; reader: string; flags?: string } | { missing: string } }
+/** What ready found for the READY tail: its TRIAL_MERGES lines. */
+export interface ReadyTail { trialMerges: string[] }
 
 /**
  * The rest of the READY block (GSTA-258 E1: the ready output is the whole READY): the receipt's review loop, ready's trial
- * merges, and the Attention section, whose opening line follows the receipt's risk class and the trail's cross-family read
- * (docs/unattended.md): a risk-class PR with no trail-read row prints MISSING instead of a line to fill in. Its flags line is the
- * trail-read row's result, and with no such row there is none: the lane lists its own audit's flags, never a template line.
+ * merges, and the Attention section, which opens with the receipt's risk class; the lane lists what needs a decision under it.
  */
-export function readyTailLines(r: ShipReceipt | undefined, t: ReadyTail = { trialMerges: [], trailRead: { missing: 'ready did not look for one' } }): string[] {
+export function readyTailLines(r: ShipReceipt | undefined, t: ReadyTail = { trialMerges: [] }): string[] {
   const loop = parseReviewLoop(r?.review_loop);
   const opt = (k: keyof ReviewLoopReceipt) => (loop?.[k] ? ` ${k}=${loop[k]}` : '');
-  const risk = riskClassReceipt(r);
-  const legacy = !!r && !r.review_depth;
-  const cls = legacy ? 'risk class unknown: the receipt records no review_depth' : `risk class: ${oneLine([r?.review_depth?.class === 'gate' ? 'gate' : '', ...(r?.review_depth?.risk ?? [])].filter(Boolean).join(', '))}`;
-  const reviewer = !legacy && !risk ? 'self-audited (not a risk class: no cross-family trail read)'
-    : 'row' in t.trailRead ? `reviewed by ${oneLine(t.trailRead.reader)} (${cls}; rule 27 cross-family trail read, trail row ${t.trailRead.row})`
-    : `MISSING: cross-family trail read (${cls}; rule 27): ${oneLine(t.trailRead.missing)}; have a reader on another model family read the trail and transcript, record it with gstack-decision-trail <trail> trail-read "<reader model>" <why> <evidence> <flags>, then rerun ready with --trail <trail>`;
+  const cls = r && !r.review_depth ? 'risk class unknown: the receipt records no review_depth'
+    : riskClassReceipt(r) ? `risk class: ${oneLine([r?.review_depth?.class === 'gate' ? 'gate' : '', ...(r?.review_depth?.risk ?? [])].filter(Boolean).join(', '))}`
+    : 'not a risk class';
   return [
     loop ? `REVIEW_LOOP: passes=${loop.passes} blocking_found=${loop.blocking_found} deferred=${loop.deferred} noted=${loop.noted ?? 0} fixed=${loop.fixed ?? 0}${opt('unrecorded')}${opt('unbound')}${opt('fix_checks')}` : 'REVIEW_LOOP: none in the receipt',
     ...(r?.ruled_notes ?? []).map(n => `RULED_NOTE: ${oneLine(ruledNoteText(n))}`),
@@ -254,8 +333,7 @@ export function readyTailLines(r: ShipReceipt | undefined, t: ReadyTail = { tria
     ...laneExceptionBodyLines(r?.ci_carried).map(l => `TEST_LANE_EXCEPTION: ${oneLine(l.slice('Test-lane exception: '.length))}`),
     ...(t.trialMerges.length ? t.trialMerges : ['TRIAL_MERGES: MISSING: ready did not check the open PRs that share a file (rule 14)']),
     'Attention:',
-    reviewer,
-    ...((legacy || risk) && 'row' in t.trailRead ? [/^(none|no flags?)?\.?$/i.test(t.trailRead.flags?.trim() ?? '') ? `No flags (trail row ${t.trailRead.row})` : `Flags (trail row ${t.trailRead.row}): ${oneLine(t.trailRead.flags!)}`] : []),
+    cls,
   ];
 }
 
@@ -307,6 +385,8 @@ export interface CarryPlanInput {
   baseContext?: string[];
   /** Stamp files the branch changed as product whose only change since the reviewed head is a stamp on the branch's own rows, the base untouched, and without which the two product patches match (GST-980). */
   stampedRows?: string[];
+  /** Product paths whose change since the reviewed head is only branch hunks the base landed byte for byte (absorbedByBase, lib/ship-patch.ts, HARN-172): the reviewed change replayed onto the base, nothing unreviewed. */
+  absorbed?: string[];
 }
 export interface CarryRecord { from: string; reason: string; product_patch_id: string; changed_paths: string[]; merge_commits: number; range_diff: string; covers: string[]; reruns: string[]; trees?: string[]; ancestry?: 'linear' | 'rewritten' }
 export type CarryPlan = { ok: true; carry: CarryRecord } | { ok: false; code: 'RECEIPT_CARRY_PRODUCT_CHANGED' | 'RECEIPT_CARRY_REFUSED' | 'RECEIPT_CARRY_TREE_MISMATCH'; message: string };
@@ -375,7 +455,7 @@ export function classifyCarryPath(rel: string, extra: { metadata?: readonly stri
  * branch's own rows in a stamp file the branch also changed as product (`stampedRows`, GST-980).
  */
 export function planCarry(input: CarryPlanInput): CarryPlan {
-  if (input.productPatchId.from !== input.productPatchId.head && (input.changedProduct.length || (!input.scopedReview && !input.stampedRows?.length && !input.baseContext?.length))) {
+  if (input.productPatchId.from !== input.productPatchId.head && (input.changedProduct.length || (!input.scopedReview && !input.stampedRows?.length && !input.baseContext?.length && !input.absorbed?.length))) {
     const named = input.changedProduct.slice(0, CARRY_NAMED_PATHS);
     return { ok: false, code: 'RECEIPT_CARRY_PRODUCT_CHANGED', message: `product diff changed between ${input.from.slice(0, 12)} and ${input.head.slice(0, 12)}: ${named.join(', ') || 'patch-id differs'}${input.changedProduct.length > named.length ? ` (+${input.changedProduct.length - named.length} more)` : ''}` };
   }
@@ -384,6 +464,7 @@ export function planCarry(input: CarryPlanInput): CarryPlan {
   if (input.mergeCommits > 0) reasons.push(input.mergeCommits === 1 ? 'base merge' : `${input.mergeCommits} base merges`);
   if (input.baseContext?.length && input.productPatchId.from !== input.productPatchId.head) reasons.push(`base context moved next to unchanged own lines (${input.baseContext.slice(0, CARRY_NAMED_PATHS).join(', ')}${input.baseContext.length > CARRY_NAMED_PATHS ? ` (+${input.baseContext.length - CARRY_NAMED_PATHS} more)` : ''}; CI at head checks it)`);
   if (input.scopedReview && input.productPatchId.from !== input.productPatchId.head) reasons.push(input.scopedReview);
+  if (input.absorbed?.length && input.productPatchId.from !== input.productPatchId.head) reasons.push(`branch hunks the base landed identically (${input.absorbed.slice(0, CARRY_NAMED_PATHS).join(', ')}${input.absorbed.length > CARRY_NAMED_PATHS ? ` (+${input.absorbed.length - CARRY_NAMED_PATHS} more)` : ''}; the reviewed change replayed onto the base)`);
   if (input.stampedRows?.length && input.productPatchId.from !== input.productPatchId.head) reasons.push(`a stamp on the branch's own rows (${input.stampedRows.join(', ')})`);
   if (input.testPatchId.from !== input.testPatchId.head) reasons.push('test-only change');
   if (input.changed.some(c => c.class === 'metadata')) reasons.push('release metadata');
@@ -479,10 +560,10 @@ export interface TreeCarryInput {
  */
 export function planTreeCarry(input: TreeCarryInput): CarryPlan {
   if (!input.coveredTrees.includes(input.headTree)) {
-    return { ok: false, code: 'RECEIPT_CARRY_TREE_MISMATCH', message: `the receipt's head ${input.from.slice(0, 12)} is not an ancestor of HEAD ${input.head.slice(0, 12)} (rebased or force-pushed), and HEAD's tree ${input.headTree.slice(0, 12)} is not a tree the receipt covers (${input.coveredTrees.map(t => t.slice(0, 12)).join(', ') || 'none recorded'}); the receipt is unchanged: run /ship on ${input.head.slice(0, 12)}` };
+    return { ok: false, code: 'RECEIPT_CARRY_TREE_MISMATCH', message: `the receipt's head ${input.from.slice(0, 12)} is not an ancestor of HEAD ${input.head.slice(0, 12)} (rebased or force-pushed), and HEAD's tree ${input.headTree.slice(0, 12)} is not a tree the receipt covers (${input.coveredTrees.map(t => t.slice(0, 12)).join(', ') || 'none recorded'}); the receipt is unchanged: run /gstack-ship on ${input.head.slice(0, 12)}` };
   }
   if (input.productPatchId.recorded !== input.productPatchId.head) {
-    return { ok: false, code: 'RECEIPT_CARRY_PRODUCT_CHANGED', message: `HEAD ${input.head.slice(0, 12)} has the reviewed tree, but its product diff against the current base differs from the one reviewed at ${input.from.slice(0, 12)} (the base itself moved under it); the receipt is unchanged: run /ship on ${input.head.slice(0, 12)}` };
+    return { ok: false, code: 'RECEIPT_CARRY_PRODUCT_CHANGED', message: `HEAD ${input.head.slice(0, 12)} has the reviewed tree, but its product diff against the current base differs from the one reviewed at ${input.from.slice(0, 12)} (the base itself moved under it); the receipt is unchanged: run /gstack-ship on ${input.head.slice(0, 12)}` };
   }
   return {
     ok: true,
@@ -516,7 +597,7 @@ export function unruledOpenBlockers(loop: Record<string, unknown> | undefined, r
   const open = (Array.isArray(loop?.open) ? loop.open : []).flatMap((o: unknown) => typeof o === 'string' ? [{ id: o, names: [o] }]
     : o && typeof o === 'object' && typeof (o as any).id === 'string' ? [{ id: (o as any).id as string, names: [(o as any).id, (o as any).fingerprint].filter((n): n is string => typeof n === 'string') }] : []);
   const live = ruled.filter(n => !onHead || (typeof n.head === 'string' && onHead(n.head)));
-  return open.filter(o => !live.some(n => o.names.includes(n.finding))).map(o => o.id);
+  return open.filter(o => !live.some(n => fingerprintAliases(n.finding).some(alias => o.names.includes(alias)))).map(o => o.id);
 }
 
 /** The loop counters the factory scorecard reads (passes, blocking_found, deferred), as `write --review-loop` records them. */
@@ -584,8 +665,9 @@ export function computeCensus(repo: string, since: string, prs: CensusPr[], coho
     rows.push({ number: pr.number, session_kind: r.session_kind ?? null, artifacts_consumed: r.artifacts_consumed ?? null, run: r.run ?? null, thread: r.thread ?? null, valid: true });
     const kind = r.session_kind ?? 'unknown';
     byKind[kind] = (byKind[kind] ?? 0) + 1;
-    if (r.run && seenRuns.has(r.run)) continue;
-    if (r.run) { seenRuns.add(r.run); runs.add(r.run); }
+    const id = r.run ? runId(r.run) : undefined;
+    if (id && seenRuns.has(id)) continue;
+    if (id) { seenRuns.add(id); runs.add(id); }
     if (r.thread) threads.add(r.thread);
     if (kind === 'unattended') unattended += 1;
     if (consumedCount(r.artifacts_consumed) > 0) { consumed += 1; if (r.thread) consumedThreads.add(r.thread); }

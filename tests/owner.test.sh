@@ -8,7 +8,8 @@ ko() { out=$(node "$OW" "$@" 2> "$HOME/err"); rc=$?; err=$(cat "$HOME/err"); }
 dir() { d="$(mktemp -d)/$1"; mkdir -p "$d"; d=$(cd "$d" && pwd -P); }
 lumen() { node "$OW" add lumen-tea --name "Lumen Tea Co." --kind company --gstin 19ABCDE1234F1Z5 > /dev/null || exit 1; }
 ira() { node "$OW" add ira-das --name "Ira Das" --kind person > /dev/null || exit 1; }
-has() { printf '%s\n' "$1" | grep -qx -- "$2" || { echo "  missing line: $2"; printf '%s\n' "$1" | sed 's/^/    /'; exit 1; }; }
+# where ends each entry with its [id]; has compares without it
+has() { printf '%s\n' "$1" | sed 's/ \[[FLR][0-9a-f]\{6,\}\]$//' | grep -qx -- "$2" || { echo "  missing line: $2"; printf '%s\n' "$1" | sed 's/^/    /'; exit 1; }; }
 
 test_no_owner_exits_4() {
   mk_home
@@ -111,7 +112,7 @@ test_wrong_owner_facts_never_load() {
   mk_home; lumen; ira; dir app; git -C "$d" init -q
   printf '%s\n' "- Lumen Tea ships first-flush Darjeeling" "rule: Lumen Tea posts in Bengali and English" > "$KAITO_HOME/owners/lumen-tea/memory/owner.md"
   printf '%s\n' "- Ira Das takes illustration commissions" "rule: Ira Das signs every post" > "$KAITO_HOME/owners/ira-das/memory/owner.md"
-  (cd "$d" && sh "$MEM" note project "repo fact") || exit 1
+  (cd "$d" && sh "$MEM" note project "repo fact: the app builds with make") || exit 1
   out=$(cd "$d" && sh "$MEM" where task --owner ira-das) || exit 1
   has "$out" "owner=ira-das"; has "$out" "owner_file=$KAITO_HOME/owners/ira-das/memory/owner.md"
   has "$out" "rule: Ira Das signs every post"; has "$out" "- Ira Das takes illustration commissions"
@@ -137,7 +138,7 @@ test_owner_capture_lands_in_owner_memory() {
   r=$(cd "$d" && echo "Lumen Tea captions lead with the estate name" | KAITO_TODAY=2026-11-26 sh "$MEM" capture convention --owner lumen-tea) || exit 1
   assert_eq "$r" saved saved
   grep -qx 'learn: convention 1 2026-11-26 Lumen Tea captions lead with the estate name' "$lf" || { cat "$lf"; exit 1; }
-  r=$(cd "$d" && echo "Lumen Tea captions lead with the estate name" | sh "$MEM" capture convention --owner lumen-tea) || exit 1
+  r=$(cd "$d" && echo "Lumen Tea captions lead with the estate name" | KAITO_TODAY=2026-11-26 sh "$MEM" capture convention --owner lumen-tea) || exit 1
   assert_eq "$r" already_present again
   assert_no "$jf"
   ! grep -rq 'estate name' "$KAITO_HOME/memory/projects" 2>/dev/null || { echo "  landed in project memory"; exit 1; }
@@ -156,7 +157,7 @@ test_owner_capture_lands_in_owner_memory() {
   grep -q 'Ira Das invoices in INR' "$jf" && grep -q '^learn: preference 1 .* Ira Das prefers square crops' "$jf" || { cat "$jf"; exit 1; }
   (cd "$d" && sh "$MEM" note owner "no owner named" > /dev/null 2>&1); assert_eq "$?" 2 note-no-owner
   # a learning recalls only for its owner, and forget with --owner removes it from that owner's file
-  out=$(cd "$d" && sh "$MEM" where --owner lumen-tea); has "$out" "learn: convention 1 2026-11-26 Lumen Tea captions lead with the estate name"
+  out=$(cd "$d" && sh "$MEM" where --owner lumen-tea); has "$out" "learn: Lumen Tea captions lead with the estate name"
   printf '%s\n' "$out" | grep -q 'square crops' && exit 1
   (cd "$d" && sh "$MEM" forget "Ira Das prefers square crops" owner --owner ira-das) || exit 1
   ! grep -q 'square crops' "$jf" || exit 1
@@ -225,6 +226,6 @@ test_owner_forget_does_not_change_shared_memory() {
   (cd "$d" && sh "$MEM" learn worked 'shared lesson') || exit 1
   (cd "$d" && sh "$MEM" forget 'shared lesson' --owner lumen-tea > /dev/null 2>&1); assert_eq "$?" 1 no-owner-lesson
   (cd "$d" && sh "$MEM" promote 'shared lesson' project --owner lumen-tea > /dev/null 2>&1); assert_eq "$?" 2 shared-scope
-  (cd "$d" && sh "$MEM" where) | grep -q '^learn: worked .* shared lesson$' || exit 1
+  (cd "$d" && sh "$MEM" where) | grep -q '^learn: shared lesson \[L' || exit 1
   (cd "$d" && sh "$MEM" note owner 'sk-''abcdefghijklmnopqrstuv' --owner lumen-tea > /dev/null 2>&1); assert_eq "$?" 2 key-note
 }

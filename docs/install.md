@@ -2,6 +2,8 @@
 
 You need `git`, `node` and `npm` (CI tests Node 22). [Bun](https://bun.sh) is needed only for `gstack`. Skip it with `--no-gstack`.
 
+The HyperFrames skills run HyperFrames CLI 0.10, which needs Node.js 22.19 or newer. Check with `node -v` and upgrade Node if it is older.
+
 Setup copies the skills into `~/.kaito/store` and links them into the folders Claude Code and Codex read. It never edits the repo, and `--uninstall` undoes every change it made.
 
 ## macOS
@@ -75,14 +77,31 @@ Setup asks before each optional step. With no terminal, or with `--yes`, it take
 | Flag | Effect |
 |---|---|
 | `--yes` | Take the default without asking. |
-| `--upgrade` | Re-install without asking anything. Every earlier answer is kept and nothing new is turned on. |
+| `--upgrade` | Re-install without asking anything. Every earlier answer is kept and no optional step is turned on. |
 | `--duplicates` | Ask again about same-name skills and plugins you said no to. |
 | `--no-gstack` | Skip the gstack build and links. |
 | `--no-codegraph` | Skip the codegraph install. |
+| `--no-hooks` | Leave out the learning-loop hooks, now and on later runs. |
 | `--uninstall` | Remove the links, the store, and the settings edits setup made. Put back the skills and plugins setup replaced. |
 | `--purge` | `--uninstall`, and delete `~/.kaito` too. |
 
 `KAITO_HOME` moves the store and config (default `~/.kaito`). `KAITO_ANSWERS="perms=y,nudge=n"` answers prompts by key, which is handy for scripts.
+
+## Learning-loop hooks
+
+Setup adds a few hooks so `helpmekaito` does not depend on the model remembering its closeout ([learning loop](learning-loop.md#host-hooks)). They run `node ~/.kaito/store/helpmekaito/scripts/kaito-hook.mjs <event>`:
+
+| Event | What it does |
+|---|---|
+| SessionStart | Loads the memory for the folder into the session. |
+| UserPromptSubmit | Keeps a short, secret-free excerpt of a correction ("no, use pnpm") in a local inbox. |
+| Stop | Once per session, asks for the closeout when a routed task has none. |
+| PreCompact | Keeps the open task and the user's corrections in the summary. |
+| SessionEnd | Marks the session ended. |
+
+They go in `~/.claude/settings.json`, and in `~/.codex/hooks.json` when `~/.codex` exists. Codex runs a new hook only after you trust it: open `/hooks` in Codex once. Your own hooks and settings are kept, and a second run changes nothing. A hook never blocks a prompt or fails a session: on any error it exits quietly.
+
+To turn them off, run `./setup --no-hooks`. That writes `"hooks": false` to `~/.kaito/config.json`, removes them, and makes the hook script do nothing if it still runs. Upgrades keep them off. To turn them on again, set `"hooks": true` and run `./setup`. `./setup --uninstall` removes them with everything else.
 
 ## Skills and plugins with the same name
 
@@ -128,7 +147,7 @@ Run setup after every pull. It copies the new versions into the store and adds o
 ./setup --uninstall
 ```
 
-This removes only what setup added: its links, the store, its `skillOverrides` entries, and any optional edits you said yes to. Skills you had before are never touched. The ones setup moved to `~/.kaito/backup` are put back, and plugins it turned off are turned on again. `--purge` also deletes `~/.kaito`, which holds your config, memory and task credentials.
+This removes only what setup added: its links, the store, its `skillOverrides` entries, the learning-loop hooks, and any optional edits you said yes to. Skills you had before are never touched. The ones setup moved to `~/.kaito/backup` are put back, and plugins it turned off are turned on again. `--purge` also deletes `~/.kaito`, which holds your config, memory and task credentials.
 
 You can also say "uninstall kaito" in chat, or run the script yourself. With no `--yes` it only lists what it would remove and restore:
 

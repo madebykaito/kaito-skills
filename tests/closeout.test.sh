@@ -13,6 +13,7 @@ proj() {
 mem() { (cd "$P" && sh "$MEM" "$@"); }
 on() { d=$1; shift; (cd "$P" && KAITO_TODAY=$d sh "$MEM" "$@"); }
 miss_line() { printf '%s\n' "closeout_missed: a task started $1 has no recorded closeout and may still be running"; }
+BACKFILL='closeout_backfill: if this session did that task, capture its lessons now (kaito-mem.sh capture <kind>); this task still ends with its own closeout'
 stats_line() { printf '%s\n' "closeouts not recorded: $1 of $2 routed tasks started in the last 28 days"; }
 
 start_task() {
@@ -40,13 +41,24 @@ test_capture_saved_closes_task() {
 
 test_capture_already_present_closes_task() {
   mk_home; proj app
-  on 2026-06-26 learn convention 'the staging deploy uses pnpm' || exit 1
+  on 2026-06-27 learn convention 'the staging deploy uses pnpm' || exit 1
   start_task
+  cp "$f" "$P/before" || exit 1
   out=$(printf '%s\n' 'the staging deploy uses pnpm' | on 2026-06-27 capture worked 2>"$P/error") || exit 1
   assert_eq "$out" already_present receipt
   assert_eq "$(cat "$P/error")" '' stderr
-  assert_eq "$(cat "$f")" 'learn: convention 1 2026-06-26 the staging deploy uses pnpm' learning
-  assert_eq "$(cat "$M/learning.log")" "2026-06-26 $s convention" log
+  cmp "$P/before" "$f" || exit 1
+  assert_eq "$(cat "$M/learning.log")" "2026-06-27 $s convention" log
+  assert_closed_and_clean_restart
+}
+
+test_capture_rejected_by_the_gate_closes_task() {
+  mk_home; proj app; start_task
+  out=$(printf '%s\n' 'merged the fix for KAI-42 today' | on 2026-06-27 capture convention 2>"$P/error")
+  assert_eq "$?" 65 rejected
+  case "$out" in "rejected: "*) ;; *) echo "receipt: $out"; exit 1 ;; esac
+  assert_eq "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" 1 one_line
+  assert_no "$f"
   assert_closed_and_clean_restart
 }
 
@@ -128,7 +140,8 @@ project_file=$f
 indexed=n/a" headers
   assert_eq "$(printf '%s\n' "$out" | grep '^closeout_missed:')" "$(miss_line 2026-06-27)" warning_once
   assert_eq "$(printf '%s\n' "$out" | sed -n '4p')" "$(miss_line 2026-06-27)" fourth_line
-  printf '%s\n' "$out" | sed '4d' > "$P/without-warning" || exit 1
+  assert_eq "$(printf '%s\n' "$out" | sed -n '5p')" "$BACKFILL" backfill_line
+  printf '%s\n' "$out" | sed '4,5d' > "$P/without-warning" || exit 1
   cmp "$P/plain" "$P/without-warning" || exit 1
   assert_eq "$(cat "$state")" '2026-06-27 missed
 2026-06-28 open' second_start
@@ -149,11 +162,11 @@ test_capture_rejection_keeps_task_open_for_retry() {
   printf '\n' | on 2026-06-27 capture convention >/dev/null 2>&1
   assert_eq "$?" 2 empty
   cmp "$P/open" "$state" || exit 1
-  printf '%s\n' 'use pnpm' | on 2026-06-27 capture bogus >/dev/null 2>&1
+  printf '%s\n' 'use pnpm for every install' | on 2026-06-27 capture bogus >/dev/null 2>&1
   assert_eq "$?" 2 kind
   cmp "$P/open" "$state" || exit 1
   assert_no "$f"
-  out=$(printf '%s\n' 'use pnpm' | on 2026-06-27 capture convention) || exit 1
+  out=$(printf '%s\n' 'use pnpm for every install' | on 2026-06-27 capture convention) || exit 1
   assert_eq "$out" saved retry
   assert_closed_and_clean_restart
 }
@@ -176,10 +189,8 @@ test_plain_where_ignores_open_tasks_and_other_arguments() {
 test_non_routed_commands_leave_state_untouched() {
   mk_home; proj app
   for phase in before after; do
-    for cmd in note learn dir changed; do
+    for cmd in dir changed; do
       case "$cmd" in
-        note) on 2026-06-28 note project "note $phase" || exit 1 ;;
-        learn) on 2026-06-28 learn convention "lesson $phase" || exit 1 ;;
         dir) assert_eq "$(on 2026-06-28 dir)" "$M" dir ;;
         changed) assert_eq "$(KAITO_TODAY=2026-06-28 sh "$PROJECT" changed "$P")" new changed ;;
       esac
@@ -201,43 +212,30 @@ test_where_cap_preserves_miss_and_priority_order() {
   mem set board 'trello b1 Main' || exit 1
   { i=0; while [ "$i" -lt 40 ]; do i=$((i + 1)); printf 's%s\tp%s\td\n' "$i" "$i"; done; } > "$P/skills" || exit 1
   mem local-skills < "$P/skills" || exit 1
-  for i in 1 2 3 4 5 6 7 8 9 10; do on 2026-06-25 learn convention "fact number $i stands alone" || exit 1; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do on 2026-06-25 learn convention "red$i green$i blue$i stand alone" || exit 1; done
   on 2026-06-23 learn preference 'confirmed twice' global &&
     on 2026-06-24 learn preference 'confirmed twice' global &&
     on 2026-06-26 learn correction 'newest wins ties' &&
     on 2026-06-27 learn worked 'a project rule' && mem promote 'a project rule' &&
     on 2026-06-27 learn worked 'a global rule' global && mem promote 'a global rule' &&
-    mem note project 'a plain note' || exit 1
+    mem note project 'a plain note about the project' || exit 1
   start_task
   on 2026-06-28 where > "$P/plain" || exit 1
   on 2026-06-28 where task > "$P/routed" || exit 1
-  assert_eq "$(sed -n '4,6p' "$P/routed")" "$(miss_line 2026-06-27)
+  assert_eq "$(sed -n '4,7p' "$P/routed")" "$(miss_line 2026-06-27)
+$BACKFILL
 board: trello b1 Main
-local_skill: s1 p1 d" first_lines
-  assert_eq "$(grep -c '^local_skill:' "$P/routed")" 40 skills
-  assert_eq "$(sed -n '45,49p' "$P/routed")" 'local_skill: s40 p40 d
-rule: a project rule
+local_skills: 40; kaito-mem.sh where --skills lists them" first_lines
+  assert_eq "$(grep -c '^local_skill:' "$P/routed")" 0 skills
+  assert_eq "$(sed -n '8,11p' "$P/routed" | sed 's/ \[[FLR][0-9a-f]*\]$//')" 'rule: a project rule
 rule: a global rule
-learn: preference 2 2026-06-24 confirmed twice
-learn: correction 1 2026-06-26 newest wins ties' priority
+learn: confirmed twice
+learn: newest wins ties' priority
   assert_eq "$(grep -c '^learn:' "$P/routed")" 10 learnings
-  assert_eq "$(tail -n 2 "$P/routed")" 'learn_more: 2 not shown; run kaito-mem.sh curate
-...' end
-  sed '4d' "$P/routed" > "$P/without-warning" || exit 1
+  assert_eq "$(tail -n 2 "$P/routed" | sed 's/ \[[FLR][0-9a-f]*\]$//')" '- a plain note about the project
+more: 2 entries not shown; kaito-mem.sh show [--topic <t>] lists them' end
+  sed '4,5d' "$P/routed" > "$P/without-warning" || exit 1
   cmp "$P/plain" "$P/without-warning" || exit 1
-
-  head -n 21 "$P/skills" | mem local-skills || exit 1
-  mem note project 'another plain note' || exit 1
-  on 2026-06-29 where > "$P/plain" || exit 1
-  on 2026-06-29 where task > "$P/routed" || exit 1
-  assert_eq "$(wc -l < "$P/plain" | tr -d ' ')" 40 plain_cap
-  assert_eq "$(wc -l < "$P/routed" | tr -d ' ')" 40 routed_cap
-  assert_eq "$(sed -n '4p' "$P/routed")" "$(miss_line 2026-06-28)" warning_at_cap
-  assert_eq "$(sed -n '39s/^- [^ ]* //p' "$P/plain")" 'a plain note' last_note
-  assert_eq "$(tail -n 1 "$P/routed")" '...' routed_tail
-  head -n 38 "$P/plain" > "$P/plain-top" || exit 1
-  sed '4d;40d' "$P/routed" > "$P/routed-top" || exit 1
-  cmp "$P/plain-top" "$P/routed-top" || exit 1
 }
 
 test_projects_keep_separate_state_including_spaces() {
@@ -269,7 +267,7 @@ test_closeout_rejects_missing_and_unknown_words() {
     on 2026-06-27 "$@" >"$P/receipt" 2>"$P/error"
     assert_eq "$?" 2 "$word"
     cmp /dev/null "$P/receipt" || exit 1
-    assert_eq "$(cat "$P/error")" 'usage: kaito-mem.sh closeout nothing_to_save|skipped' usage
+    assert_eq "$(cat "$P/error")" 'usage: kaito-mem.sh closeout saved|nothing_to_save|skipped|status' usage
     cmp "$P/open" "$state" || exit 1
   done
 }
@@ -388,4 +386,143 @@ test_closeout_rejects_an_extra_argument() {
   out=$(mem closeout skipped extra 2>/dev/null) && exit 1
   assert_eq "$out" "" stdout
   assert_eq "$(cat "$state")" '2026-06-27 open' still_open
+}
+
+# The ledger: $state.task keeps the start time, the session and the ids where printed.
+at() { t=$1; shift; (cd "$P" && KAITO_NOW=$t sh "$MEM" "$@"); }
+# jget <field>: from the newest task in $state.task (one task per session since 1.8.0)
+jget() { node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const t = j.v === 2 ? Object.values(j.tasks).sort((a, b) => (b.seq || 0) - (a.seq || 0))[0] : j; const v = t[process.argv[2]]; console.log(Array.isArray(v) ? v.join(" ") : v)' "$state.task" "$1"; }
+tag() { printf 's%s' "$(printf %s "$1" | { shasum 2>/dev/null || sha1sum; } | cut -c1-8)"; }  # a session's line tag
+lesson_id() { mem show | sed -n "s/^\[\(L[0-9a-f]*\)\] .*: $1\$/\1/p"; }
+
+test_ledger_records_loaded_ids_and_session() {
+  mk_home; proj app
+  on 2026-06-27 learn convention 'use pnpm for every install here' || exit 1
+  id=$(lesson_id 'use pnpm for every install here'); [ -n "$id" ] || exit 1
+  at 2026-06-27T10:00:00 where task --session s-1 >/dev/null || exit 1
+  assert_eq "$(jget sid)" s-1 sid
+  assert_eq "$(jget ids)" "$id" ids
+  assert_eq "$(mem closeout status)" "open=yes
+routed=yes
+session=s-1
+start=2026-06-27 10:00
+loaded=$id
+unvoted=$id
+inbox=0" status
+}
+
+test_second_start_in_the_same_session_reuses_the_task() {
+  mk_home; proj app
+  at 2026-06-27T10:00:00 where task --session s-1 >/dev/null || exit 1
+  out=$(at 2026-06-27T13:00:00 where task --session s-1) || exit 1
+  if printf '%s\n' "$out" | grep -q '^closeout_missed:'; then exit 1; fi
+  assert_eq "$(cat "$state")" "2026-06-27 $(tag s-1) open" one_task
+}
+
+test_second_start_within_the_window_reuses_the_task() {
+  mk_home; proj app
+  at 2026-06-27T10:00:00 where task --session s-1 >/dev/null || exit 1
+  out=$(at 2026-06-27T10:14:00 where task) || exit 1  # a skill or subagent that ran where task again
+  if printf '%s\n' "$out" | grep -q '^closeout_missed:'; then exit 1; fi
+  assert_eq "$(cat "$state")" "2026-06-27 $(tag s-1) open" one_task
+  assert_eq "$(jget sid)" s-1 session_kept
+}
+
+test_second_start_outside_the_window_or_session_misses() {
+  mk_home; proj app
+  at 2026-06-27T10:00:00 where task >/dev/null || exit 1
+  out=$(at 2026-06-27T10:16:00 where task) || exit 1
+  assert_eq "$(printf '%s\n' "$out" | grep '^closeout_missed:')" "$(miss_line 2026-06-27)" outside_window
+  at 2026-06-27T10:17:00 where task --session s-1 >/dev/null || exit 1  # within the window, but this one had no session
+  assert_eq "$(cat "$state")" '2026-06-27 missed
+2026-06-27 open' reused_sessionless
+  out=$(at 2026-06-27T10:18:00 where task --session s-2) || exit 1
+  assert_eq "$(printf '%s\n' "$out" | grep -c '^closeout_missed:')" 0 other_session  # another session's task is not missed
+  assert_eq "$(cat "$state")" "2026-06-27 missed
+2026-06-27 open
+2026-06-27 $(tag s-2) open" two_open
+}
+
+test_reuse_window_is_configurable() {
+  mk_home; proj app
+  mkdir -p "$KAITO_HOME" && printf '%s\n' '{"closeout":{"window_minutes":0}}' > "$KAITO_HOME/config.json" || exit 1
+  at 2026-06-27T10:00:00 where task >/dev/null || exit 1
+  out=$(at 2026-06-27T10:01:00 where task) || exit 1
+  printf '%s\n' "$out" | grep -q '^closeout_missed:' || exit 1
+}
+
+test_hook_start_opens_a_session_not_a_routed_task() {
+  mk_home; proj app
+  at 2026-06-27T10:00:00 where task --hook --session s-1 >/dev/null || exit 1
+  assert_no "$state"
+  assert_eq "$(jget routed)" false not_routed
+  out=$(at 2026-06-27T11:00:00 where task --hook --session s-2) || exit 1
+  if printf '%s\n' "$out" | grep -q '^closeout_missed:'; then exit 1; fi
+  at 2026-06-27T11:05:00 where --skill better-ui >/dev/null || exit 1
+  assert_eq "$(cat "$state")" "2026-06-27 $(tag s-2) open" routed_by_skill
+  assert_eq "$(jget sid)" s-2 session
+  at 2026-06-27T11:06:00 where --path src/a.ts >/dev/null || exit 1
+  assert_eq "$(cat "$state")" "2026-06-27 $(tag s-2) open" path_only_marks
+}
+
+test_learn_and_note_close_the_task() {
+  mk_home; proj app
+  on 2026-06-27 learn convention 'a lesson with no task open' && on 2026-06-27 note project 'a note with no task open' || exit 1
+  assert_no "$KAITO_HOME/closeout"
+  start_task
+  on 2026-06-27 learn convention 'the staging deploy uses pnpm' || exit 1
+  assert_eq "$(cat "$state")" '2026-06-27 closed' learn_closed
+  on 2026-06-28 where task >/dev/null || exit 1
+  on 2026-06-28 note project 'the docs site builds with astro' || exit 1
+  assert_eq "$(cat "$state")" '2026-06-27 closed
+2026-06-28 closed' note_closed
+}
+
+test_closeout_lists_unvoted_lessons_and_vote_clears_them() {
+  mk_home; proj app
+  on 2026-06-27 learn convention 'use pnpm for every install here' &&
+    on 2026-06-27 learn preference 'keep the route line short and plain' || exit 1
+  a=$(lesson_id 'use pnpm for every install here'); b=$(lesson_id 'keep the route line short and plain')
+  on 2026-06-27 where task >/dev/null || exit 1
+  out=$(on 2026-06-27 closeout saved) || exit 1
+  assert_eq "$(printf '%s\n' "$out" | sed -n 1p)" saved receipt
+  printf '%s\n' "$out" | grep -q '^vote: ' || { echo "$out"; exit 1; }
+  printf '%s\n' "$out" | grep -qxF "  [$a] use pnpm for every install here" &&
+    printf '%s\n' "$out" | grep -qxF "  [$b] keep the route line short and plain" || { echo "$out"; exit 1; }
+  assert_eq "$(mem vote "$a" +)" "voted $a help=1 harm=0" vote
+  mem closeout status | grep -qx "unvoted=$b" || exit 1
+  out=$(on 2026-06-27 closeout nothing_to_save) || exit 1
+  if printf '%s\n' "$out" | grep -qF "[$a]"; then exit 1; fi
+  printf '%s\n' "$out" | grep -qF "[$b]" || exit 1
+  mem vote "$b" 0 >/dev/null || exit 1
+  assert_eq "$(on 2026-06-27 closeout nothing_to_save)" nothing_to_save all_voted
+}
+
+test_old_date_only_state_still_works() {
+  mk_home; proj app
+  mkdir -p "$KAITO_HOME/closeout" && printf '%s\n' '2026-06-20 closed' '2026-06-26 open' > "$state" || exit 1
+  out=$(at 2026-06-27T10:00:00 where task) || exit 1
+  assert_eq "$(printf '%s\n' "$out" | grep '^closeout_missed:')" "$(miss_line 2026-06-26)" old_open_line
+  assert_eq "$(cat "$state")" '2026-06-20 closed
+2026-06-26 missed
+2026-06-27 open' converted
+  out=$(on 2026-06-27 closeout skipped) || exit 1
+  assert_eq "$(tail -n 1 "$state")" '2026-06-27 closed' closed
+  assert_eq "$(on 2026-06-27 stats | tail -n 1)" "$(stats_line 1 3)" stats
+}
+
+# S5: a vote is recorded in the ledger only after its memory write; a second vote in a task replaces the first
+test_vote_counts_once_per_task_and_after_the_write() {
+  mk_home; proj app
+  on 2026-06-27 learn convention 'use pnpm for every install here' || exit 1
+  id=$(lesson_id 'use pnpm for every install here'); [ -n "$id" ] || exit 1
+  on 2026-06-27 where task >/dev/null || exit 1
+  mv_shim "$HOME/fail"
+  (PATH="$HOME/fail:$PATH"; KAITO_MV_FAIL_TO="*/projects/$s.md"; export PATH KAITO_MV_FAIL_TO; mem vote "$id" + >/dev/null 2>&1); assert_eq "$?" 1 failed_write
+  mem closeout status | grep -qx "unvoted=$id" || { mem closeout status; exit 1; }
+  assert_eq "$(mem vote "$id" +)" "voted $id help=1 harm=0" first
+  assert_eq "$(mem vote "$id" +)" "voted $id help=1 harm=0" repeated
+  assert_eq "$(mem vote "$id" -)" "voted $id help=0 harm=1" replaced
+  mem closeout status | grep -qx 'unvoted=' || exit 1
+  grep -q "use pnpm for every install here <!-- id=$id harm=1 -->" "$f" || { cat "$f"; exit 1; }
 }

@@ -68,7 +68,7 @@ case "$cmd" in
   record)
     out=$(scan)
     cd "$root"
-    sh "$here/kaito-mem.sh" set brief_fp "$(printf "%s\n" "$out" | sed -n 's/^fp=//p')"
-    printf "%s\n" "$out" | sed -n 's/^local_skill: //p' | sh "$here/kaito-mem.sh" local-skills
+    # fingerprint and local skills in one write: a failed write keeps neither, so changed never says same too early
+    printf "%s\n" "$out" | sed -n 's/^local_skill: //p' | sh "$here/kaito-mem.sh" brief "$(printf "%s\n" "$out" | sed -n 's/^fp=//p')"
     ;;
 esac

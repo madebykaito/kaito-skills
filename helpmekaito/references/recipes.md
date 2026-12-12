@@ -74,7 +74,7 @@ For a video of an existing site, replace steps 1 and 2 with `website-to-hyperfra
 
 1. `adversarial-review`: try to break the diff. Hard tier, with a second opinion from a different vendor when one is available.
 2. `interface-review`: only if the change touches UI. User-invoked: suggest it.
-3. `gstack` `/qa`, then `/ship`.
+3. `gstack` `/qa`, then `/gstack-ship`.
 
 ## Monday brief
 

@@ -22,6 +22,7 @@ for n in $({ printf '%s\n' "$rows"; cat "$here/references/recipes.md" 2>/dev/nul
     grep -o '`/\{0,1\}[a-z][a-z0-9-]*`' | tr -d '`/' | sort -u); do
   case " $not_skills " in *" $n "*) continue ;; esac
   f="$store/gstack/$n/SKILL.md"
+  [ -f "$f" ] || [ "$n" != gstack-ship ] || f="$store/gstack/ship/SKILL.md"  # ship/ is the gstack-ship skill, the one renamed folder
   for rel in $catalog; do
     if [ "${rel##*/}" = "$n" ]; then f="$store/$rel/SKILL.md"; break; fi
   done

@@ -28,11 +28,11 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { PregateFile } from './headless-artifacts';
-import { CHECKS, pregateMirrorPath, readPregateFile, verifyPregate, PREGATE_OUT_REL } from './pregate/index';
+import { mirrorGap, pregateMirrorPath, readPregateFile, verifyPregate, PREGATE_OUT_REL } from './pregate/index';
 import { exceptionConsumerProblem, flakyExceptionLines } from './pregate/flaky-exception';
 import { ensureTmpExcluded, restamp, versionAtRef } from './restamp';
 import type { ResultCodeName } from './result-codes';
-import { extractReceipt, readyTailLines, type ReadyTail } from './ship-receipt';
+import { extractReceipt, readyTailLines } from './ship-receipt';
 import { bindShippedReceipt } from './ship-receipt-depth';
 import { isUnavailable, loadPolicyFromBase, type LoadedPolicy } from './ship-policy';
 import { finishPlanLine, readyPlan } from './plan-record';
@@ -161,6 +161,21 @@ const suiteOf = (r: Record<string, unknown>) => String((r.check_suite as { id?: 
 const PASSING = ['success', 'skipped', 'neutral'];
 
 /**
+ * The cancelled runs latestRunPerName judges by a newer run of the same app and check name that passed or is still
+ * running, such as a pull_request run that concurrency: cancel-in-progress cancelled when the next run on the same head
+ * started (#4807). gstack-pr-wait leaves these out before keeping the worst bucket per name, so the check reads as that
+ * newer run (pass or pending), as ready reads it; every other older run still gates there.
+ */
+export function replacedCancels<T extends CheckRun & { conclusion?: unknown }>(runs: T[]): Set<T> {
+  const winners = new Map(latestRunPerName(runs).map(r => [checkKey(r), r] as const).filter(([k]) => k !== null));
+  return new Set(runs.filter(r => {
+    const key = checkKey(r);
+    const by = key === null ? undefined : winners.get(key);
+    return r.status === 'completed' && r.conclusion === 'cancelled' && !!by && by !== r && (by.status !== 'completed' || PASSING.includes(String(by.conclusion)));
+  }));
+}
+
+/**
  * A CI_SUPERSEDED line for each red run whose check counts by a passing newer run from another check suite, such as a
  * branch-only dispatch that replaced a red pull_request run, which tested the merge with the base (reports/GSTA-461.md
  * item 7). It only warns: the verdict is latestRunPerName's. A rerun in the same suite prints nothing.
@@ -260,22 +275,6 @@ function gateEvidence(ctx: QueueContext, pr: string, head: string, attempt: Atte
   return { ok: false, line: `gate-evidence: missing for ${head.slice(0, 12)} (gate-ahead --record, or --gate-exit 0 --gate-log <file>)` };
 }
 
-/**
- * Why a by-tree pregate mirror cannot stand in for this checkout's own
- * record, or null. The mirror is keyed by tree alone, so any pregate run
- * anywhere mints one; what the lane case needs from it is the test tier that
- * `gstack-pregate --stage tests --remote` ran in the clone, so the mirror
- * must hold every tests-stage check (a `--only timing` or preflight-only run
- * is not evidence), be recorded against the same base, and not come from
- * `--policy-from head`.
- */
-function mirrorGap(file: PregateFile, base: string): string | null {
-  if (!(file.base ?? '').startsWith(`origin/${base}@`)) return `recorded against ${file.base ?? 'no base'}, not origin/${base}`;
-  if (file.policy?.startsWith('head ')) return 'recorded under the unreviewed head policy';
-  const missing = CHECKS.filter(c => c.stage === 'tests' && !file.checks.some(k => k.id === c.id)).map(c => c.id);
-  return missing.length ? `a run without the tests stage (${missing.join(', ')})` : null;
-}
-
 function gateLine(policy: LoadedPolicy, attempt: AttemptRecord | null): string {
   const p = policy.policy;
   const rec = attempt ? `attempt=${attempt.attempt} gated_tree=${attempt.gated_tree.slice(0, 12)} ${attempt.result ? `exit=${attempt.result.exit}` : 'not recorded'}` : 'none';
@@ -340,18 +339,7 @@ export function trialMergeLines(ctx: QueueContext, pr: string, head: string, cha
   });
 }
 
-/** The newest row of a decision trail (gstack-decision-trail) whose phase is trail-read: its row number, the reader it names and its result, the reader's flags. */
-export function trailReadRow(file: string | undefined): ReadyTail['trailRead'] {
-  if (!file) return { missing: 'ready got no --trail <decisions.tsv>' };
-  let text: string;
-  try { text = fs.readFileSync(file, 'utf8'); } catch (e: any) { return { missing: `cannot read --trail ${file} (${e?.code ?? 'unreadable'})` }; }
-  const rows = text.split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
-  for (let i = rows.length - 1; i >= 0; i--) if (rows[i]![1]?.trim().toLowerCase() === 'trail-read' && rows[i]![2]?.trim()) return { row: i + 1, reader: rows[i]![2]!.trim(), flags: rows[i]![5]?.trim() ?? '' };
-  return { missing: `${file} has no trail-read row` };
-}
-
-/** READY: one block, identifiers first, about the exact pushed PR head. */
-export function ready(ctx: QueueContext, o: { pr: string; pregate?: string; gateExit?: number; gateLog?: string; trail?: string }): StepOutput {
+export function ready(ctx: QueueContext, o: { pr: string; pregate?: string; gateExit?: number; gateLog?: string }): StepOutput {
   const run = PREGATE_OUT_REL;
   const unfetched = refreshBase(ctx);
   if (unfetched) return fail(unfetched, [], run);
@@ -426,7 +414,7 @@ export function ready(ctx: QueueContext, o: { pr: string; pregate?: string; gate
     ...(receipt.depthLine ? [receipt.depthLine] : []),
     ...(receipt.targetedLine ? [receipt.targetedLine] : []),
     ...(gates?.lines ?? []),
-    ...readyTailLines(receipt.ok ? { ...receipt.receipt, gate_dispositions: undefined } : undefined, { trialMerges: trials, trailRead: trailReadRow(o.trail) }),
+    ...readyTailLines(receipt.ok ? { ...receipt.receipt, gate_dispositions: undefined } : undefined, { trialMerges: trials }),
   ];
   const gate = policy.policy.full_e2e ? gateEvidence(ctx, o.pr, head, attempt, o.gateExit, o.gateLog) : null;
   if (gate) lines.push(gate.line);

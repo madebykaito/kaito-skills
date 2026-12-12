@@ -29,6 +29,23 @@ fixture_approve() {
   KAITO_TEST_APPROVAL=1 node "$REPO/business/scripts/kaito-approve.mjs" "$1" --digest "$2"
 }
 
+# mv_shim <dir>: put an mv in <dir> that fails on purpose, for rename-failure tests. Put <dir> first on PATH for the
+# command under test. KAITO_MV_FAIL_NTH=<n> fails only the nth call (counted in <dir>/count); KAITO_MV_FAIL_TO=<glob>
+# fails every rename whose target matches; with neither set every rename fails. Other calls run the real mv.
+mv_shim() {
+  mkdir -p "$1" || exit 1
+  cat > "$1/mv" <<EOF
+#!/bin/sh
+for t; do :; done
+n=\$(( \$(cat "$1/count" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$1/count"
+if [ -n "\${KAITO_MV_FAIL_NTH:-}" ]; then [ "\$n" != "\$KAITO_MV_FAIL_NTH" ] || exit 1
+elif [ -n "\${KAITO_MV_FAIL_TO:-}" ]; then case "\$t" in \$KAITO_MV_FAIL_TO) exit 1 ;; esac
+else exit 1; fi
+exec $(command -v mv) "\$@"
+EOF
+  chmod +x "$1/mv"
+}
+
 assert_eq() { [ "$1" = "$2" ] || { echo "  not equal: '$1' vs '$2' ($3)"; exit 1; }; }
 assert_file() { [ -e "$1" ] || { echo "  missing: $1"; exit 1; }; }
 assert_no() { [ ! -e "$1" ] && [ ! -L "$1" ] || { echo "  should not exist: $1"; exit 1; }; }

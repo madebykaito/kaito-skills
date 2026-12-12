@@ -32,21 +32,22 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { collectLive } from './review-collect';
+import { gitDiffInParts } from './diff-parts';
+import { collectLive, tokenShebangAt } from './review-collect';
 import { classifyPath as gateFloor, parseGateIntegrityBlock } from './gate-diff/classify';
-import { readClaudeMd, splitDiffGitLine } from './gate-diff/git';
+import { readClaudeMd, splitDiffGitLine, unquoteGitPath } from './gate-diff/git';
 import { lineTags, swallowsAcrossLines, tagHunk } from './gate-diff/tags';
 import { DATA_PATH, classifyPath, isAgentProse, isDataConfig, isGatePath, type PathLines } from './review-depth';
 import { scan } from './redact-engine';
 import { shannonEntropy } from './redact-patterns';
-import { KEY_NAME, RESULTS_TREE, SECRET_LINE, hashManifest, secretPath } from './review-risk';
+import { KEY_NAME, RESULTS_TREE, SECRET_LINE, TOKEN_PATH, TOKEN_SOURCE, hashManifest, secretPath } from './review-risk';
 import { secretExcerpt } from './review-secret-excerpt';
 import { cmpVersion, parseVersion } from './version-source';
-import { REVIEW_EXCLUDE_KEY_VERSION, SHIP_POLICY_PATH, isUnavailable, policyUnavailableLine } from './ship-policy';
+import { REVIEW_EXCLUDE_KEY_VERSION, SHIP_POLICY_PATH, excludeListTooLarge, isUnavailable, policyUnavailableLine } from './ship-policy';
+import { fixedIndex, select, type Matched } from './review-exclude-match';
 import { loadPolicyAt } from './ship-policy-at';
 import { resolveStateRoot } from './state-root';
-import { vendoredCacheRoot, vendoredPolicy, vendoredSelection, type VendoredSelection } from './review-vendored';
-
+import { vendoredCacheRoot, vendoredPolicy, vendoredSelection, type VendoredSelection } from './review-vendored'; import { builtCacheRoot, builtDisclosure, builtExcludeLines, builtPolicy, builtProtectedPaths, builtSelection, type BuiltSelection } from './review-built';
 /** The most diff bytes one reader is handed (about 500K tokens); above it the pass stops instead of truncating. */
 export const REVIEW_DIFF_MAX_BYTES = 2_000_000;
 /** The most argument bytes one git command, or the kept-file command a reader runs, may carry (under Windows' 32,767-character command line). */
@@ -63,16 +64,16 @@ export type KeptReason = (typeof KEPT_REASONS)[number];
 export interface ExcludeRecord {
   source: string; patterns: string[]; applied: string[]; unmatched: string[];
   excluded: number; excluded_bytes: number; kept: number; gate_tagged: string[]; patterns_sha256: string; list_sha256: string; digest: string;
-  /** Excluded files that are verified vendored upstream files (docs/vendored-code.md); absent when none are. */
-  vendored?: number;
+  /** Excluded files that are verified vendored upstream files (docs/vendored-code.md) or deterministic built outputs (docs/ship-policy.md#review-built); absent when none are. */
+  vendored?: number; built?: number;
 }
 export interface ActiveExclusion {
   state: 'active'; record: ExcludeRecord; excluded: Set<string>; specs: string[]; keep: string[];
   /** The kept files (a subset of keep, as `:(top,literal)` items) whose only reason is a secret line, or gate tags on data lines: pass readers get an excerpt. */
   excerpt: string[];
   kept: Array<{ path: string; reason: KeptReason }>; content: Record<ContentKind, number>; references: Array<{ prefix: string; files: string[] }>;
-  /** The base policy's review_vendored check over the matched files; absent when the base declares none. */
-  vendored?: VendoredSelection | { error: string };
+  /** The base policy's review_vendored and review_built checks over the matched files; absent when the base declares none. */
+  vendored?: VendoredSelection | { error: string }; built?: BuiltSelection | { error: string };
 }
 export type Exclusion =
   | { state: 'none' }
@@ -87,16 +88,16 @@ export interface ExcludeInput {
   baseSha: string; ref: string;
   /** The merge base, and the head commit; no head reads the working tree with untracked files. */
   mergeBase: string; head?: string;
-  /** The collector's per-path lines (binary flags) and added lines (lib/review-collect.ts). */
-  perPath: readonly PathLines[]; added: Record<string, readonly string[]>;
+  /** The collector's per-path lines (binary flags), diff lines, and executables (lib/review-collect.ts). */
+  perPath: readonly PathLines[]; added: Record<string, readonly string[]>; removed?: Record<string, readonly string[]>; executables?: readonly string[];
   /** Skill directory names (commit mode) or the repository root (live): markdown in a skill directory is code. */
   classRoot: string | readonly string[];
   /** Paths whose hunks the gate scan tagged; null when unknown. */
   gateTagged?: ReadonlySet<string> | null;
   /** The command name the refusal lines start with. */
   context: string;
-  /** Fetch review_vendored upstreams into the cache first (gstack-review-plan); every other caller reads the cache offline. */
-  vendoredFetch?: boolean;
+  /** Fetch review_vendored upstreams into the cache first (gstack-review-plan); builtExec runs base-declared review_built commands only when explicitly authorized. */
+  vendoredFetch?: boolean; builtExec?: boolean;
 }
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -161,7 +162,7 @@ function renamedPaths(i: ExcludeInput): Set<string> | null {
 }
 
 /** `paths` in order, split so each chunk's literal pathspecs (`size` bytes each) stay within KEEP_ARG_MAX_BYTES (one path past it is its own chunk). */
-function argChunks(paths: readonly string[], size = (p: string) => argBytes([p])): string[][] {
+export function argChunks(paths: readonly string[], size = (p: string) => argBytes([p])): string[][] {
   const chunks: string[][] = [];
   let bytes = Infinity;
   for (const p of paths) {
@@ -193,31 +194,6 @@ export function literalPrefix(pattern: string): string {
   const at = pattern.search(/[*?[]/);
   const head = at < 0 ? pattern : pattern.slice(0, at);
   return head.slice(0, head.lastIndexOf('/') + 1);
-}
-
-interface Matched { oldMode: string; newMode: string; oldSha: string; newSha: string }
-
-/** Every changed path each pattern matches, with its modes, from git's raw diff; untracked files are never part of it, since no reader's git diff shows them and the receipt reads the committed head. */
-function select(i: ExcludeInput, patterns: readonly string[]): { byPattern: Map<string, string[]>; files: Map<string, Matched> } | { error: string } {
-  const byPattern = new Map<string, string[]>();
-  const files = new Map<string, Matched>();
-  const range = i.head ? [i.mergeBase, i.head] : [i.mergeBase];
-  for (const p of patterns) {
-    const spec = `:(top,glob)${p}`;
-    const raw = git(i.root, ['diff', '--raw', '-z', '--no-abbrev', '--no-renames', ...range, '--', spec]);
-    if (!raw.ok) return { error: `git diff --raw ${range.join(' ')} -- ${spec}: ${raw.err.split('\n')[0] || `exit ${raw.status}`}` };
-    const parts = raw.out.split('\0');
-    const hit: string[] = [];
-    for (let k = 0; k + 1 < parts.length; k += 2) {
-      const [oldMode, newMode, oldSha, newSha] = parts[k]!.slice(1).split(' ');
-      const f = parts[k + 1]!;
-      if (!f) continue;
-      hit.push(f);
-      if (!files.has(f)) files.set(f, { oldMode: oldMode ?? '', newMode: newMode ?? '', oldSha: oldSha ?? '', newSha: newSha ?? '' });
-    }
-    byPattern.set(p, hit);
-  }
-  return { byPattern, files };
 }
 
 /** Executable image magic: ELF, Mach-O (thin, universal and 64-bit universal; 0xcafebabe is also a Java class), PE, WebAssembly and a script's #!. */
@@ -294,27 +270,28 @@ function binaryContent(i: ExcludeInput, files: ReadonlyMap<string, Matched>, cla
  * git prints one section per path in byte order, so a chunk whose sections do not line up with its sorted paths, or a
  * git failure, puts every path of that chunk in `unread`.
  */
-function attributeBinaryLines(i: ExcludeInput, paths: readonly string[], unread: Set<string>): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
+function attributeBinaryLines(i: ExcludeInput, paths: readonly string[], unread: Set<string>): { added: Record<string, string[]>; removed: Record<string, string[]> } {
+  const added: Record<string, string[]> = {}, removed: Record<string, string[]> = {};
   const range = i.head ? [i.mergeBase, i.head] : [i.mergeBase];
   for (const chunk of argChunks([...paths].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))) {
-    const r = git(i.root, ['diff', '--text', '--no-textconv', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', '-U0', ...range, '--', ...chunk.map(literal)]);
-    const sections = r.ok ? r.out.split(/^(?=diff --git )/m).filter(s => s.startsWith('diff --git ')) : [];
+    const sections: string[] = [];
+    const r = gitDiffInParts(['-c', 'core.quotePath=false', 'diff', '--text', '--no-textconv', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', '-U0', ...range, '--', ...chunk.map(literal)], { cwd: i.root, timeout: 120_000 }, part => { for (const s of part.split(/^(?=diff --git )/m)) if (s.startsWith('diff --git ')) sections.push(s); });
+    if (!r.ok) sections.length = 0;
     const aligned = sections.length === chunk.length && chunk.every((p, k) => /["\\\x00-\x1f\x7f]/.test(p) || sections[k]!.startsWith(`diff --git a/${p} b/${p}\n`));
     if (!aligned) { for (const p of chunk) unread.add(p); continue; }
-    chunk.forEach((p, k) => { let hunk = false; out[p] = sections[k]!.split('\n').filter(l => (hunk ||= l.startsWith('@@')) && l.startsWith('+')).map(l => l.slice(1)); });
+    chunk.forEach((p, k) => { let hunk = false; const ls = sections[k]!.split('\n').filter(l => (hunk ||= l.startsWith('@@')) && (l.startsWith('+') || l.startsWith('-'))); added[p] = ls.filter(l => l.startsWith('+')).map(l => l.slice(1)); removed[p] = ls.filter(l => l.startsWith('-')).map(l => l.slice(1)); });
   }
-  return out;
+  return { added, removed };
 }
 
 /** The kind of content a path holds when the policy may exclude it, or null for code (tests included). */
-export type ContentKind = 'binary' | 'data' | 'docs' | 'log' | 'declared' | 'vendored';
+export type ContentKind = 'binary' | 'data' | 'docs' | 'log' | 'declared' | 'vendored' | 'built';
 /**
  * One range's input with the matched files a pattern names by their file name (its last segment, with no glob character): a
  * config name there is data; and the files a review_exclude_paths and a review_content_patterns pattern both match, which
  * the base policy declares content.
  */
-type Scope = ExcludeInput & { named?: ReadonlySet<string>; declared?: ReadonlySet<string>; keptDeclared?: ReadonlySet<string>; vendored?: ReadonlySet<string> };
+type Scope = ExcludeInput & { named?: ReadonlySet<string>; declared?: ReadonlySet<string>; keptDeclared?: ReadonlySet<string>; vendored?: ReadonlySet<string>; built?: ReadonlySet<string>; builtProtected?: ReadonlySet<string> };
 const config = (i: Scope, p: string) => isDataConfig(p) && !i.named?.has(p);
 /** Source code by its name, in any letter case: a program extension, or a build or task file name. A declared file with one stays code. */
 const SOURCE = /(?:\.(?:[cm]?[jt]sx?|py[iw]?|pyx|rb|erb|rake|sh|bash|zsh|fish|ksh|csh|ps1|psm1|psd1|bat|cmd|vbs|go|rs|dart|java|kt|kts|scala|sc|groovy|gradle|clj[sc]?|swift|m|mm|c|h|cc|cpp|cxx|hpp|hh|hxx|ino|cs|fs|fsx|vb|php|phtml|pl|pm|lua|r|jl|ex|exs|erl|hrl|hs|ml|mli|elm|zig|nim|v|sol|sql|vue|svelte|astro|html?|xhtml|css|scss|sass|less|wasm|wat|tf|hcl|nix|mk|cmake|bzl|star|awk|sed|asm|s|applescript|jsonnet|tmpl|ejs|hbs|jinja2?|j2|mdx)|(?:^|\/)(?:Makefile|GNUmakefile|Dockerfile|Containerfile|Rakefile|Gemfile|Brewfile|Justfile|Procfile|Vagrantfile|Jenkinsfile|Earthfile|Tiltfile|BUILD|WORKSPACE|CMakeLists\.txt|meson\.build)(?:\.[^/]*)?)$/i;
@@ -325,7 +302,7 @@ function contentKind(i: Scope, p: string, binary: ReadonlySet<string>): ContentK
   if (DATA_PATH.test(p) && !config(i, p)) return 'data';
   if (/\.log$/i.test(p)) return 'log';
   if (classifyPath(p, i.classRoot) === 'docs' && !SOURCE.test(p)) return 'docs';
-  if (i.vendored?.has(p)) return 'vendored';
+  if (i.vendored?.has(p)) return 'vendored'; if (i.built?.has(p)) return 'built';
   return declaredData(i, p) ? 'declared' : null;
 }
 
@@ -359,13 +336,13 @@ function declaredContent(i: ExcludeInput, patterns: readonly string[], content: 
  */
 const BINARY_CONTENT_EXT = /\.(?:png|jpe?g|gif|webp|bmp|ico|avif|tiff?|heic|heif|woff2?|ttf|otf|eot|mp3|mp4|m4a|wav|ogg|oga|ogv|webm|mov|avi|mkv|flac|aac|opus|pdf|docx|xlsx|pptx|odt|ods|odp|gz|tgz|zip|tar|bz2|xz|zst|7z|bin|dat|parquet|arrow|feather|avro|orc|npy|npz|h5|hdf5|sqlite3?|db|safetensors)$/i;
 
-/** Why a matched file is kept by its path, mode and lines alone; null for content the policy may exclude. A binary file readers would only see as "Binary files differ" is content unless its directory, mode, gate tags, extension or magic keep it. */
 function pathReason(i: Scope, p: string, m: Matched, binary: ReadonlySet<string>, native: ReadonlySet<string>): KeptReason | null {
   if (/^\.(gstack|github)\//.test(p)) return 'policy-dir';
-  if (isGatePath(p) || secretPath(p, i.added[p] ?? [])) return 'gate-path';
-  if (m.oldMode === '100755' || m.newMode === '100755') return 'executable';
-  if ([m.oldMode, m.newMode].some(x => x === '120000' || x === '160000')) return 'link';
-  if (i.gateTagged?.has(p)) return 'gate-tagged';
+  const execMode = m.oldMode === '100755' || m.newMode === '100755', linkMode = [m.oldMode, m.newMode].some(x => x === '120000' || x === '160000'), shebang = i.executables ? i.executables.includes(p) : (TOKEN_PATH.test(p) && TOKEN_SOURCE.test(p) && tokenShebangAt(i.root, p, [i.head, i.mergeBase]));
+  if (isGatePath(p) || secretPath(p, execMode || linkMode || shebang || (m.oldMode !== '000000' && !i.removed) || (m.newMode === '000000' && !(i.removed?.[p]?.length)) ? [] : [...(i.added[p] ?? []), ...(i.removed?.[p] ?? [])])) return 'gate-path';
+  if (execMode || (!linkMode && shebang)) return 'executable';
+  if (linkMode) return 'link';
+  if (i.gateTagged?.has(p)) return 'gate-tagged'; if (i.builtProtected?.has(p)) return 'code';
   if (binary.has(p)) return (BINARY_CONTENT_EXT.test(p) || declaredData(i, p)) && !native.has(p) ? null : 'code';
   if (isAgentProse(p)) return 'agent-prose';
   if (config(i, p)) return 'config';
@@ -382,7 +359,7 @@ function pathReason(i: Scope, p: string, m: Matched, binary: ReadonlySet<string>
 const consumer = (i: Scope, f: string, candidates: ReadonlySet<string>, mode?: string) => {
   if (f.startsWith('.gstack/tmp/')) return false;
   const kind = contentKind(i, f, new Set());
-  if (kind === 'vendored' && !declaredData(i, f)) return true;
+  if ((kind === 'vendored' || kind === 'built') && !declaredData(i, f)) return true;
   return !candidates.has(f) && (kind === null || (!!i.declared?.has(f) && (!!i.keptDeclared?.has(f) || mode === '100755' || mode === '120000')));
 };
 
@@ -433,8 +410,9 @@ function contractExample(patterns: ReadonlySet<string>, s: string, file: string,
  * the scratch index or grep it (a timeout included). Each tree's file list is filtered to consumers first, so the data under
  * the patterns is never read (GST-1435: a whole-tree grep for 4,354 candidate paths through 30 MB of receipts ran 278 s), and
  * the consumers go into a scratch index that one git grep reads, so the git calls stay fixed however many files there are
- * (GST-1442: 363 chunked greps over a 192k-file tree ran 132 s). `git grep -l` lists the consumers holding any string, and
- * only those are read and searched here: git's -o grew with the number of strings (HARN-64: 2,140 candidate paths in one
+ * (GST-1442: 363 chunked greps over a 192k-file tree ran 132 s). `git grep -l` lists the consumers holding any string's
+ * token (fixedIndex: its extension or last segment, since git's -l also grew with the number of strings: 16,165 paths took 37 s on
+ * harness-evals#616, GST-4003), and only those are read and searched here: git's -o grew with the number of strings (HARN-64: 2,140 candidate paths in one
  * 464 KB pins.sha256 ran past git's 120 s bound, so every candidate stayed in review). A consumer that is a hash or pin
  * manifest (every line a digest and a path, lib/review-risk.ts) names files without reading them, so it keeps none. On a live tree, an entry git reads from its blob
  * (skip-worktree or assume-unchanged) goes into a second index grepped with --cached, as git grep itself would read it.
@@ -445,7 +423,8 @@ function grepFixed(i: Scope, strings: readonly string[], candidates: ReadonlySet
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gstack-exclude-'));
   try {
     const list = path.join(dir, 'patterns');
-    fs.writeFileSync(list, strings.join('\n') + '\n');
+    const index = fixedIndex(strings);
+    fs.writeFileSync(list, index.tokens.join('\n') + '\n');
     let n = 0;
     for (const at of [i.head ?? '', ...revs]) {
       const ls = git(i.root, at ? ['ls-tree', '-r', '-z', at] : ['ls-files', '-s', '-v', '-z']);
@@ -469,25 +448,34 @@ function grepFixed(i: Scope, strings: readonly string[], candidates: ReadonlySet
         const hits = git(i.root, ['grep', ...flags, '-I', '-F', '-l', '-z', '--no-color', '-f', list], undefined, env);
         if (hits.status !== 0 && hits.status !== 1) return null;
         const files = hits.out.split('\0').filter(Boolean);
-        const bodies = new Map<string, string>();
-        if (flags.length && files.length) {
-          const shas = new Map(entries.map(e => [e.slice(e.indexOf('\t') + 1), e.slice(0, e.indexOf('\t')).split(' ')[1]!]));
-          const want = files.map(f => shas.get(f));
-          if (want.some(s => !s)) return null;
-          const b = spawnSync('git', ['cat-file', '--batch'], { cwd: i.root, input: want.join('\n') + '\n', timeout: 120_000, maxBuffer: MAX_BUFFER });
+        const scan = (file: string, body: string) => {
+          if (hashManifest(body.split('\n'))) return;
+          for (const s of index.holds(body)) if (!skip?.(s, file, body)) (found.get(s) ?? found.set(s, new Set()).get(s)!).add(file);
+        };
+        if (!flags.length) {
+          for (const f of files) { let body: string; try { body = fs.readFileSync(path.join(i.root, f), 'utf8'); } catch { return null; } scan(f, body); }
+          continue;
+        }
+        if (!files.length) continue;
+        const shas = new Map(entries.map(e => [e.slice(e.indexOf('\t') + 1), e.slice(0, e.indexOf('\t')).split(' ')[1]!]));
+        const want = files.map(f => shas.get(f));
+        if (want.some(s => !s)) return null;
+        const sized = git(i.root, ['cat-file', '--batch-check'], want.join('\n') + '\n');
+        const sizes = sized.out.split('\n').slice(0, want.length).map(l => Number(l.split(' ')[2]));
+        if (!sized.ok || sizes.length !== want.length || sizes.some(n => !Number.isInteger(n))) return null;
+        for (let k = 0, end = 0; k < files.length; k = end) {
+          let bytes = 0;
+          for (end = k; end < files.length && (end === k || bytes + sizes[end]! <= BLOB_BATCH_BYTES); end++) bytes += sizes[end]!;
+          const b = spawnSync('git', ['cat-file', '--batch'], { cwd: i.root, input: want.slice(k, end).join('\n') + '\n', timeout: 120_000, maxBuffer: bytes + (end - k) * 128 + 1024 });
           if (b.status !== 0 || !b.stdout) return null;
           let at = 0;
-          for (const f of files) {
+          for (const f of files.slice(k, end)) {
             const nl = b.stdout.indexOf(10, at);
             const size = Number(b.stdout.subarray(at, nl).toString().split(' ')[2]);
             if (nl < 0 || !Number.isInteger(size)) return null;
-            bodies.set(f, b.stdout.subarray(nl + 1, nl + 1 + size).toString('utf8'));
+            scan(f, b.stdout.subarray(nl + 1, nl + 1 + size).toString('utf8'));
             at = nl + 2 + size;
           }
-        } else for (const f of files) try { bodies.set(f, fs.readFileSync(path.join(i.root, f), 'utf8')); } catch { return null; }
-        for (const [file, body] of bodies) {
-          if (hashManifest(body.split('\n'))) continue;
-          for (const s of strings) if (body.includes(s) && !skip?.(s, file, body)) (found.get(s) ?? found.set(s, new Set()).get(s)!).add(file);
         }
       }
     }
@@ -529,9 +517,12 @@ export function reviewExclude(i: ExcludeInput): Exclusion {
   const hiddenManifest = vpol?.manifests.find(m => sel.files.has(m));
   const vsel = hiddenManifest ? { error: `${hiddenManifest} matches review_exclude_paths, so readers would not see its pins` } : vpol ? vendoredSelection({ root: i.root, policy: vpol, head: i.head, mergeBase: i.mergeBase, changed: new Set(sel.files.keys()), fetch: !!i.vendoredFetch, cacheRoot: vendoredCacheRoot(resolveStateRoot()) }) : undefined;
   const vendored = vsel && !('error' in vsel) ? new Set(vsel.verified) : undefined;
-  const fileName = (s: string) => s.slice(s.lastIndexOf('/') + 1);
-  const x: Scope = { ...i, declared, vendored, named: new Set(patterns.flatMap(q => /[*?[\\]/.test(fileName(q)) ? [] : (sel.byPattern.get(q) ?? []).filter(f => fileName(f) === fileName(q)))) };
-  const text = { ...x, added: { ...i.added, ...attributeBinaryLines(i, claimed.filter(p => !binary.has(p) && !unread.has(p)), unread) } };
+  const bpol = builtPolicy(load.policy), bsel = bpol ? builtSelection({ root: i.root, policy: bpol, patterns, head: i.head, mergeBase: i.mergeBase, changed: new Set(sel.files.keys()), exec: !!i.builtExec, cacheRoot: builtCacheRoot(resolveStateRoot()) }) : undefined;
+  if (bsel && 'busy' in bsel && bsel.busy) return { state: 'refused', code: 'REVIEW_DIFF_UNREADABLE', lines: [`${i.context}: ${bsel.error}; nothing was planned (REVIEW_DIFF_UNREADABLE)`] };
+  const built = bsel && !('error' in bsel) ? new Set(bsel.verified) : undefined, builtProtected = bpol ? builtProtectedPaths(bpol, sel.files.keys(), built ?? new Set()) : undefined, fileName = (s: string) => s.slice(s.lastIndexOf('/') + 1);
+  const x: Scope = { ...i, declared, vendored, built, builtProtected, named: new Set(patterns.flatMap(q => /[*?[\\]/.test(fileName(q)) ? [] : (sel.byPattern.get(q) ?? []).filter(f => fileName(f) === fileName(q)))) };
+  const attr = attributeBinaryLines(i, claimed.filter(p => !binary.has(p) && !unread.has(p)), unread);
+  const text = { ...x, added: { ...i.added, ...attr.added }, removed: i.removed ? { ...i.removed, ...attr.removed } : undefined };
   const collected = new Map(i.perPath.map(e => [e.path, e]));
   const unseen = (p: string) => { const e = collected.get(p); return !e || (!e.binary && e.lines > 0 && !(p in text.added)); };
   const reasons = new Map<string, KeptReason | null>();
@@ -549,7 +540,7 @@ export function reviewExclude(i: ExcludeInput): Exclusion {
   for (const p of candidates) {
     if (i.gateTagged === null) reasons.set(p, 'gate-scan-unavailable');
     else if (named === null || p.includes('\n')) reasons.set(p, 'consumer-scan-unavailable');
-    else if (named.has(p)) reasons.set(p, 'named-by-code');
+    else if (named.has(p) && !built?.has(p)) reasons.set(p, 'named-by-code');
   }
   const secretExcerptable = new Set(i.gateTagged === null || named === null ? [] : secretOnly.filter(p => !named.has(p)));
   const excerptable = new Set(i.gateTagged === null || named === null || gateNamed === null ? [...secretExcerptable] : [...secretExcerptable, ...gateData.filter(p => !gateNamed.has(p))]);
@@ -576,21 +567,19 @@ export function reviewExclude(i: ExcludeInput): Exclusion {
   const excerpt = [...excerptable].filter(p => keep.has(p)).sort();
   const keptList = [...reasons].filter(([, r]) => r !== null).map(([p, r]) => ({ path: p, reason: r! })).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const sortedExcluded = [...excluded].sort();
-  const content: Record<ContentKind, number> = { binary: 0, data: 0, docs: 0, log: 0, declared: 0, vendored: 0 };
+  const content: Record<ContentKind, number> = { binary: 0, data: 0, docs: 0, log: 0, declared: 0, vendored: 0, built: 0 };
   for (const p of sortedExcluded) content[contentKind(x, p, binary)!]++;
-  const prefixes = [...new Set(applied.map(literalPrefix).filter(Boolean))];
-  const refs = grepFixed(y, prefixes, excluded, []) ?? new Map<string, Set<string>>();
-  const patterns_sha256 = sha256(JSON.stringify(patterns));
-  const list_sha256 = sha256(JSON.stringify({ applied, excluded: sortedExcluded, kept: keptList.map(k => [k.path, k.reason]), ...(vendored?.size ? { vendored: (vsel as VendoredSelection).digest } : {}) }));
+  const prefixes = [...new Set(applied.map(literalPrefix).filter(Boolean))], refs = grepFixed(y, prefixes, excluded, []) ?? new Map<string, Set<string>>(), patterns_sha256 = sha256(JSON.stringify(patterns));
+  const list_sha256 = sha256(JSON.stringify({ applied, excluded: sortedExcluded, kept: keptList.map(k => [k.path, k.reason]), ...(vendored?.size ? { vendored: (vsel as VendoredSelection).digest } : {}), ...(built?.size ? { built: (bsel as BuiltSelection).digest } : {}) }));
   const record: ExcludeRecord = {
     source, patterns: [...patterns], applied, unmatched: patterns.filter(p => !(sel.byPattern.get(p) ?? []).length),
     excluded: excluded.size, excluded_bytes: excludedBytes(i, sortedExcluded, sel.files), kept: keptList.length,
     gate_tagged: keptList.filter(k => k.reason === 'gate-tagged').map(k => k.path), patterns_sha256, list_sha256, digest: sha256(`${patterns_sha256}\n${list_sha256}`),
-    ...(content.vendored ? { vendored: content.vendored } : {}),
+    ...(content.vendored ? { vendored: content.vendored } : {}), ...(content.built ? { built: content.built } : {}),
   };
   return {
     state: 'active', record, excluded, specs: applied.map(p => `:(top,exclude,glob)${p}`), keep: [...keep].sort().map(literal), excerpt: excerpt.map(literal), kept: keptList, content,
-    references: prefixes.filter(p => refs.has(p)).map(p => ({ prefix: p, files: [...refs.get(p)!].sort() })), ...(vsel ? { vendored: vsel } : {}),
+    references: prefixes.filter(p => refs.has(p)).map(p => ({ prefix: p, files: [...refs.get(p)!].sort() })), ...(vsel ? { vendored: vsel } : {}), ...(bsel ? { built: bsel } : {}),
   };
 }
 
@@ -623,6 +612,7 @@ export function excludeLines(x: Exclusion, base: string): string[] {
     for (const f of v.failed.slice(0, 20)) out.push(`REVIEW_VENDORED_KEPT: ${f.verdict} ${f.path}${f.detail ? ` (${f.detail})` : ''}`);
     if (v.failed.length > 20) out.push(`REVIEW_VENDORED_KEPT: +${v.failed.length - 20} more (gstack-vendored-verify --base ${base} --json lists every one)`);
   }
+  out.push(...builtExcludeLines(x.built, base));
   for (const k of x.kept.slice(0, 20)) out.push(`REVIEW_EXCLUDE_KEPT: ${k.reason} ${k.path}`);
   if (x.kept.length > 20) out.push(`REVIEW_EXCLUDE_KEPT: +${x.kept.length - 20} more (gstack-review-plan --json lists every kept file)`);
   const gated = x.excerpt.filter(s => x.kept.some(k => k.reason === 'gate-tagged' && literal(k.path) === s)).length;
@@ -632,8 +622,8 @@ export function excludeLines(x: Exclusion, base: string): string[] {
 }
 
 /** The one line every brief gets under an active exclusion; it names the selection digest the receipt binds (verify's REVIEW_EXCLUDE_RECORD). */
-export function disclosureLine(r: Pick<ExcludeRecord, 'source' | 'excluded' | 'excluded_bytes' | 'applied' | 'kept' | 'digest' | 'vendored'>): string {
-  return `Excluded by base policy ${r.source} (selection ${r.digest}): ${r.excluded} files, ${r.excluded_bytes} bytes on this branch matching ${r.applied.join(' ') || 'no applied pattern'}. They are not in your diff; do not report on their absence. Kept despite a match: ${r.kept} files (listed in the plan).${r.vendored ? ` ${r.vendored} of the excluded files are vendored upstream files gstack verified byte for byte against the pins the base allowlists, each one new on this branch or already vendored at the merge base; the plan's REVIEW_VENDORED_PIN lines name the pins.` : ''}`;
+export function disclosureLine(r: Pick<ExcludeRecord, 'source' | 'excluded' | 'excluded_bytes' | 'applied' | 'kept' | 'digest' | 'vendored' | 'built'>): string {
+  return `Excluded by base policy ${r.source} (selection ${r.digest}): ${r.excluded} files, ${r.excluded_bytes} bytes on this branch matching ${r.applied.join(' ') || 'no applied pattern'}. They are not in your diff; do not report on their absence. Kept despite a match: ${r.kept} files (listed in the plan).${r.vendored ? ` ${r.vendored} of the excluded files are vendored upstream files gstack verified byte for byte against the pins the base allowlists, each one new on this branch or already vendored at the merge base; the plan's REVIEW_VENDORED_PIN lines name the pins.` : ''}${builtDisclosure(r.built)}`;
 }
 /** The selection digest a disclosure line names, or undefined. */
 export const disclosureDigest = (line: string | undefined) => line?.match(/^Excluded by base policy \S+ \(selection ([0-9a-f]{64})\)/)?.[1];
@@ -646,7 +636,7 @@ export function parseTail(tail: string | undefined): string[] {
 }
 
 export type ReaderDiff =
-  | { ok: true; text: string; bytes: number; byDir: Array<[string, number]>; byFile: Array<[string, number]>; excerpt?: string; whole?: string[] }
+  | { ok: true; text: string; bytes: number; byDir: Array<[string, number]>; byFile: Array<[string, number]>; excerpt?: string; whole?: string[]; units?: DiffUnit[] }
   | { ok: false; reason: 'timeout' | 'git-exit'; exit: number | null; stderr: string; timeoutMs: number };
 
 /** The excerpt of one `git diff --text` over the excerpt files; any throw sends every file whole (fail closed). */
@@ -666,7 +656,7 @@ function excerptOf(out: string, specs: readonly string[]): { text: string; whole
  * excerpt, appended to `text` and returned as `excerpt`; a file the excerpt could not be built for counts whole, its
  * section joins `text` and its item is listed in `whole` for the caller's keep command.
  */
-export function readSelection(root: string, diffBase: string, pathspecs: readonly string[], keep: readonly string[] = [], excerpt: readonly string[] = [], timeoutMs = REVIEW_DIFF_TIMEOUT_MS): ReaderDiff {
+export function readSelection(root: string, diffBase: string, pathspecs: readonly string[], keep: readonly string[] = [], excerpt: readonly string[] = [], timeoutMs = REVIEW_DIFF_TIMEOUT_MS, head?: string): ReaderDiff {
   let text = '';
   let raw = '';
   let full = false;
@@ -676,7 +666,7 @@ export function readSelection(root: string, diffBase: string, pathspecs: readonl
     ...argChunks(excerpt, size).map(c => [c, textFlags] as [readonly string[], string[]])];
   for (const [specs, flags] of reads) {
     const tail = specs.length ? (specs[0] === '--' ? specs : ['--', ...specs]) : [];
-    const r = spawnSync('git', ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', ...flags, diffBase, ...tail], { cwd: root, encoding: 'utf8', timeout: timeoutMs, maxBuffer: MAX_BUFFER });
+    const r = spawnSync('git', ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', ...flags, diffBase, ...(head ? [head] : []), ...tail], { cwd: root, encoding: 'utf8', timeout: timeoutMs, maxBuffer: MAX_BUFFER });
     const code = (r.error as NodeJS.ErrnoException | undefined)?.code;
     if (code === 'ENOBUFS') { text += raw + (r.stdout ?? ''); full = true; break; }
     if (code === 'ETIMEDOUT' || (r.signal && r.status === null)) return { ok: false, reason: 'timeout', exit: null, stderr: r.stderr ?? '', timeoutMs };
@@ -692,7 +682,18 @@ export function readSelection(root: string, diffBase: string, pathspecs: readonl
   starts.forEach((m, k) => add(splitDiffGitLine(m[1]!)[1], Buffer.byteLength(text.slice(m.index!, k + 1 < starts.length ? starts[k + 1]!.index! : text.length))));
   for (const f of ex?.files ?? []) add(f.path, Buffer.byteLength(f.text));
   const all = ex?.text ? `${text}${text && !text.endsWith('\n') ? '\n' : ''}${ex.text}` : text;
-  return { ok: true, text: all, bytes: Buffer.byteLength(all), byDir: [...byDir].sort((a, b) => b[1] - a[1]), byFile: [...byFile].sort((a, b) => b[1] - a[1]), ...(ex ? { excerpt: ex.text, whole: ex.whole } : {}) };
+  const bytes = Buffer.byteLength(all);
+  const units = bytes > REVIEW_DIFF_MAX_BYTES ? [...starts.map((m, k) => sectionUnit(text.slice(m.index!, k + 1 < starts.length ? starts[k + 1]!.index! : text.length), m[1]!)), ...(ex?.files ?? []).map(f => ({ paths: [f.path], bytes: Buffer.byteLength(f.text) }))] : undefined;
+  return { ok: true, text: all, bytes, byDir: [...byDir].sort((a, b) => b[1] - a[1]), byFile: [...byFile].sort((a, b) => b[1] - a[1]), ...(ex ? { excerpt: ex.text, whole: ex.whole } : {}), ...(units ? { units } : {}) };
+}
+
+/** One `diff --git` section of an over-ceiling selection (lib/review-slices.ts): the paths it shows (both sides of a rename) and its bytes. */
+export interface DiffUnit { paths: string[]; bytes: number }
+function sectionUnit(section: string, header: string): DiffUnit {
+  const head = section.slice(0, (/^(?:--- |@@ |Binary files )/m.exec(section)?.index) ?? section.length);
+  const from = /^rename from (.*)$/m.exec(head)?.[1], to = /^rename to (.*)$/m.exec(head)?.[1];
+  const [a, b] = from !== undefined && to !== undefined ? [unquoteGitPath(from), unquoteGitPath(to)] : splitDiffGitLine(header);
+  return { paths: a === b ? [a] : [a, b], bytes: Buffer.byteLength(section) };
 }
 
 /** Credential-bearing remote URLs and scp-style remotes out of git's stderr. */
@@ -711,15 +712,16 @@ function policyJson(patterns: readonly string[], floor?: string | null): string 
 const excludableByPath = (p: string) => !SOURCE.test(p) && (DATA_PATH.test(p) || /\.log$/i.test(p) || BINARY_CONTENT_EXT.test(p) || classifyPath(p) === 'docs');
 
 /**
- * Folders to suggest: the top directories holding the most bytes the policy could exclude (whole folders when only folder
- * sizes are known), until what is left would fit; none when they cannot get the reader under the ceiling (#4369).
+ * Folders to suggest: the top directories holding the most data, log and binary bytes the policy could exclude (whole folders
+ * when only folder sizes are known), until what is left would fit; none when they cannot get the reader under the ceiling
+ * (#4369). Docs never count and docs/ is never suggested: a results report is what the reviewer is there to read (GST-4003).
  */
 function suggest(d: { bytes: number; byDir: ReadonlyArray<[string, number]>; byFile?: ReadonlyArray<[string, number]> }): string[] {
   let byDir = d.byDir;
   if (d.byFile?.length) {
     const excludable = new Map<string, number>();
     for (const [file, n] of d.byFile) {
-      if (!excludableByPath(file)) continue;
+      if (!excludableByPath(file) || classifyPath(file) === 'docs') continue;
       const dir = file.includes('/') ? file.split('/')[0]! : '(root)';
       excludable.set(dir, (excludable.get(dir) ?? 0) + n);
     }
@@ -729,7 +731,7 @@ function suggest(d: { bytes: number; byDir: ReadonlyArray<[string, number]>; byF
   let left = d.bytes;
   for (const [dir, n] of byDir) {
     if (left <= REVIEW_DIFF_MAX_BYTES || out.length >= 3) break;
-    if (dir === '(root)') continue;
+    if (dir === '(root)' || dir === 'docs') continue;
     out.push(`${dir}/**`);
     left -= n;
   }
@@ -737,20 +739,26 @@ function suggest(d: { bytes: number; byDir: ReadonlyArray<[string, number]>; byF
 }
 
 /** The REVIEW_DIFF_TOO_LARGE line and object: the reader's bytes, the largest folders and files, and a fix chosen by where the policy stands. */
-export function tooLargeLine(context: string, reader: string, d: { bytes: number; byDir: ReadonlyArray<[string, number]>; byFile?: ReadonlyArray<[string, number]> }, c: CeilingContext): { line: string; json: Record<string, unknown> } {
+export function tooLargeLine(context: string, reader: string, d: { bytes: number; byDir: ReadonlyArray<[string, number]>; byFile?: ReadonlyArray<[string, number]> }, c: CeilingContext, slices?: SliceNote): { line: string; json: Record<string, unknown> } {
   const named = (name: string) => (/[\x00-\x1f\x7f]/.test(name) ? JSON.stringify(name) : name);
   const top = d.byDir.slice(0, 5).map(([dir, n]) => `${named(dir)}:${n}`).join(',') || 'none';
   const largest = (d.byFile ?? []).slice(0, 5);
   const split = largest.length ? `split the PR (largest files: ${largest.map(([f, n]) => `${named(f)} (${n} bytes)`).join(', ')})` : 'split the PR';
-  const land = (patterns: readonly string[]) => `ask the repo owner to land ${policyJson(patterns, c.floor)} in ${SHIP_POLICY_PATH} on ${c.base} as its own PR (docs/ship-policy.md#review-exclude-paths), then bring ${c.base} into this branch and rerun once; if it is still over, ${split}`;
+  const land = (patterns: readonly string[]) => excludeListTooLarge(patterns) ? `the base policy cannot take these folders as well: with them its review_exclude_paths fails validation (${excludeListTooLarge(patterns)}), so ask the repo owner to merge its patterns under fewer shared folder globs on ${c.base} as its own PR, or ${split}`
+    : `ask the repo owner to land ${policyJson(patterns, c.floor)} in ${SHIP_POLICY_PATH} on ${c.base} as its own PR (docs/ship-policy.md#review-exclude-paths), then bring ${c.base} into this branch and rerun once; if it is still over, ${split}`;
   const dirs = suggest(d);
   const fresh = dirs.filter(p => !c.record?.patterns.includes(p));
   const fix = c.state === 'head-only' ? `this branch declares review_exclude_paths, but only the copy on ${c.base} applies: ${land(c.headPatterns ?? [])}`
     : c.state === 'active' ? `still over after excluding ${c.record?.excluded ?? 0} files; ${fresh.length ? land([...(c.record?.patterns ?? []), ...fresh]) : split}`
     : dirs.length ? land(dirs) : split;
   const files = largest.length ? ` files=${largest.map(([f, n]) => `${/[\s,:"]/.test(f) ? JSON.stringify(f) : f}:${n}`).join(',')}` : '';
-  const line = `${context}: the reader's diff is over the review ceiling (reader=${reader} bytes=${d.bytes} max=${REVIEW_DIFF_MAX_BYTES} top=${top}${files} policy=${c.source}); fix: ${fix}; nothing was written (REVIEW_DIFF_TOO_LARGE)`;
-  return { line, json: { code: 'REVIEW_DIFF_TOO_LARGE', reader, bytes: d.bytes, max: REVIEW_DIFF_MAX_BYTES, top: d.byDir.slice(0, 5).map(([dir, bytes]) => ({ dir, bytes })), files: largest.map(([file, bytes]) => ({ file, bytes })), policy: c.source, state: c.state, fix, side_effects: 'none' } };
+  const said = slices ? slices.fix ?? `${slices.lead}: ${fix}` : fix;
+  const line = `${context}: the reader's diff is over the review ceiling (reader=${reader} bytes=${d.bytes} max=${REVIEW_DIFF_MAX_BYTES} top=${top}${files} policy=${c.source}${slices ? ` slices=${slices.field}` : ''}); fix: ${said}; nothing was written (REVIEW_DIFF_TOO_LARGE)`;
+  return { line, json: { code: 'REVIEW_DIFF_TOO_LARGE', reader, bytes: d.bytes, max: REVIEW_DIFF_MAX_BYTES, top: d.byDir.slice(0, 5).map(([dir, bytes]) => ({ dir, bytes })), files: largest.map(([file, bytes]) => ({ file, bytes })), policy: c.source, state: c.state, fix: said, ...(slices ? { slices: slices.field } : {}), side_effects: 'none' } };
+}
+
+/** Why an over-ceiling reader was not split into slices (lib/review-slices.ts): the line's `slices=` field, and the sentence that leads its fix, or a fix of its own. */
+export interface SliceNote { field: string; lead?: string; fix?: string
 }
 
 /** The REVIEW_DIFF_UNREADABLE line: timeout or git exit, the timeout, the base, a redacted first stderr line, and the whole (redacted) stderr written under `logDir`. */
@@ -780,8 +788,8 @@ export function ceilingContext(root: string, base: string, known?: PlanExclude):
   const source = sha ? `${ref}@${sha.slice(0, 12)}${read && !read.present ? ` (no ${SHIP_POLICY_PATH})` : ''}` : ref;
   let x = known;
   if (x === undefined) {
-    const c = sha ? collectLive(root, b) : null;
-    const live = c?.mergeBase ? reviewExclude({ root, baseSha: sha, ref, mergeBase: c.mergeBase, perPath: c.perPath, added: c.added, classRoot: root, context: 'ceiling' }) : { state: 'none' as const };
+    const c = sha ? collectLive(root, b, { deferExcludedDeletes: true }) : null;
+    const live = c?.mergeBase ? reviewExclude({ root, baseSha: sha, ref, mergeBase: c.mergeBase, perPath: c.perPath, added: c.added, removed: c.removed, executables: c.executables, classRoot: root, context: 'ceiling' }) : { state: 'none' as const };
     x = live.state === 'active' ? { state: 'active', ...live.record } : live.state === 'head-only' ? live : null;
   }
   const floor = read?.policy.min_gstack_version ?? null;
