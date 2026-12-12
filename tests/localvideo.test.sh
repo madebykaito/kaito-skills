@@ -4,7 +4,7 @@
 . "$TESTS_DIR/stubs/fake-comfy.sh"
 LV="$REPO/local-video/scripts/local_video.py"
 WF="$REPO/local-video/workflows"
-H3_TEMPLATES="$WF/h3_t2v.json,$WF/h3_i2v.json,$WF/seedvr2_upscale.json"
+H3_TEMPLATES="$WF/h3_t2v.json,$WF/h3_i2v.json,$WF/seedvr2_upscale.json,$WF/seedvr2_3b_upscale.json"
 
 test_lv_templates_are_valid() {
   have_py || return 0
@@ -843,14 +843,14 @@ import json, sys
 p = [json.loads(l) for l in open(sys.argv[1]) if '"/prompt"' in l]
 assert len(p) == 1
 g = p[0]["prompt"]
-assert g["unet"]["inputs"]["unet_name"] == "seedvr2_7b_int8_convrot.safetensors"
+assert g["unet"]["inputs"]["unet_name"] == "seedvr2_3b_int8_convrot.safetensors"  # 3B is the default
 assert g["post"]["inputs"]["color_correction_method"] == "lab"
 c = g["chunk"]["inputs"]["chunking_mode.frames_per_chunk"]; assert c >= 5 and (c - 1) % 4 == 0, c
 d = json.load(open(sys.argv[2] + "/shots.json"))
 assert d["shots"][0]["status"]["clip"] == "takes/s01/up-1.mp4" and d["shots"][0]["status"]["stage"] == "judged"
 assert d["shots"][1]["status"]["clip"] == "takes/s02/kept-1.mp4"
 s = json.load(open(sys.argv[2] + "/takes/s01/up-1.json"))
-assert s["upscale"]["model"] == "seedvr2-7b" and s["source"] == "takes/s01/kept-1.mp4" and s["trim"]["start"] == 1
+assert s["upscale"]["model"] == "seedvr2-3b" and s["source"] == "takes/s01/kept-1.mp4" and s["trim"]["start"] == 1
 E
   python3 "$LV" upscale --video "$PROJ/takes/s01/kept-1.mp4" --chunk 8 --dry-run > /dev/null 2>&1; assert_eq "$?" 2 "chunk rule, one clip"
   python3 "$LV" upscale --video "$PROJ/takes/s01/kept-1.mp4" --model 3b --color wavelet --dry-run > "$HOME/plan" || exit 1

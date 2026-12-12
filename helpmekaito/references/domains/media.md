@@ -32,7 +32,7 @@ A Reel made on this Mac from one project folder. The chain is the Local Reel rec
 
 | Skill | Use when |
 |---|---|
-| `keyframes` | Stills made locally on this Mac. In a Reel project: still takes per shot with a contact sheet, then `keyframes finish` on the judged take, with the model picked per shot (Z-Image Turbo, FLUX 3 Image Klein, Qwen-Image-2.1, Krea 2) and a character LoRA when the face drifts. Alone: a styled still or a same-face still. Needs mflux 0.24.0 and the weights; run `keyframes doctor` first; heavy, one model at a time. |
+| `keyframes` | Stills made locally on this Mac. In a Reel project: still takes per shot with a contact sheet, then `keyframes finish` on the judged take, with the model picked per shot (Z-Image Turbo or FLUX.2 klein 4B; FLUX 3, Qwen-Image-2.1 and Krea 2 by override) and a character LoRA when the face drifts. Alone: a styled still or a same-face still. Needs mflux 0.24.0 and the weights; run `keyframes doctor` first; heavy, one model at a time. |
 
 For cloud images use the Higgsfield skills above. `keyframes` is the route when the user wants local, free, or a seed that repeats.
 

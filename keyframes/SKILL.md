@@ -1,6 +1,6 @@
 ---
 name: keyframes
-description: "Make stills on this Mac with local mflux models. For a Reel project it drafts several takes per shot from shots.json and look.json, writes a contact sheet, and finishes the take the judge picked at the project size. It routes each shot to the right model (Z-Image Turbo for people, FLUX 3 Image Klein for hero and multi-reference same-face or product stills, Qwen-Image-2.1 for layout, Krea 2 Turbo for editorial looks), writes the prompt in that model's style, strips words that give the AI look, trains a character LoRA, upscales with SeedVR2 and checks the install with doctor. Single stills, same-face stills and a likeness score still work on their own. Not for Higgsfield or Gemini images."
+description: "Make stills on this Mac with local mflux models. For a Reel project it drafts several takes per shot from shots.json and look.json, writes a contact sheet, and finishes the take the judge picked at the project size. It routes each shot to one of two kept models (Z-Image Turbo for people and editorial looks, FLUX.2 klein 4B for hero, layout and multi-reference same-face, product or edit stills), writes the prompt in that model's style, strips words that give the AI look, trains a character LoRA, upscales with SeedVR2 and checks the install with doctor. Single stills, same-face stills and a likeness score still work on their own. Not for Higgsfield or Gemini images."
 ---
 
 # keyframes
@@ -46,12 +46,14 @@ Shots route by job. `--job` or `--model` forces one. Without them, a shot's `vis
 | Job | When it is picked | Model | Engine |
 |---|---|---|---|
 | `people` | A person and no reference sheet | Z-Image Turbo | `mflux-generate-z-image-turbo` |
-| `hero` | No person, no reference | FLUX 3 Image Klein | `mflux-generate-flux3` |
-| `same-face` | `characters` with sheets | FLUX 3 Image Klein, multi-reference | `mflux-generate-flux3-edit` |
-| `product` | `product` with a sheet | FLUX 3 Image Klein, multi-reference | `mflux-generate-flux3-edit` |
-| `edit` | Other references | FLUX 3 Image Klein, multi-reference | `mflux-generate-flux3-edit` |
-| `layout` | `visual.job` or forced: text and layout heavy | Qwen-Image-2.1 | `mflux-generate-qwen-2.1` |
-| `editorial` | `visual.job` or forced: editorial ad looks | Krea 2 Turbo | `mflux-generate-krea2` |
+| `hero` | No person, no reference | FLUX.2 klein 4B | `mflux-generate-flux2` |
+| `same-face` | `characters` with sheets | FLUX.2 klein 4B, multi-reference | `mflux-generate-flux2-edit` |
+| `product` | `product` with a sheet | FLUX.2 klein 4B, multi-reference | `mflux-generate-flux2-edit` |
+| `edit` | Other references | FLUX.2 klein 4B, multi-reference | `mflux-generate-flux2-edit` |
+| `layout` | `visual.job` or forced: text and layout heavy | FLUX.2 klein 4B | `mflux-generate-flux2` |
+| `editorial` | `visual.job` or forced: editorial ad looks | Z-Image Turbo | `mflux-generate-z-image-turbo` |
+
+The owner keeps only Z-Image Turbo and FLUX.2 klein 4B on the Mac (12 Dec 2026). The FLUX 3 Image Klein, Qwen-Image-2.1 and Krea 2 Turbo rows stay in the table, and `--model` or the override file can pick them, but their first run downloads 16 to 33 GB and FLUX 3 and Krea are gated on Hugging Face.
 
 A missing sheet stops the shot. `--allow-missing-refs` goes on without it and warns that the face or product will not match.
 
@@ -126,7 +128,7 @@ keyframes.py edit --ref face.png "the woman's face and hair" --ref scarf.png "th
   --prompt "She ties the scarf at a bus stop in the rain" --out-dir ./frames
 ```
 
-- `still` defaults to Z-Image Turbo. `same-face` defaults to FLUX.2 klein 4B (4 steps) and adds "The same person as in the reference image." (`--no-prefix` removes it). `edit` defaults to FLUX 3 Image Klein and labels each reference with its role.
+- `still` defaults to Z-Image Turbo. `same-face` defaults to FLUX.2 klein 4B (4 steps) and adds "The same person as in the reference image." (`--no-prefix` removes it). `edit` defaults to FLUX.2 klein 4B and labels each reference with its role.
 - `--size`: `reel` (1080x1920), `square`, `portrait` (1080x1350), `landscape` (1920x1080) or `WIDTHxHEIGHT`. The model draws at its own size and ffmpeg scales and crops; the model-size copy stays as `<name>.native.png`. `--native` skips ffmpeg.
 - `--style-file` appends the first section whose heading names image, visual, photo or style, capped at 900 characters.
 - Optional engine flags on every generating command: `--quantize`, `--compute-precision`, `--low-ram`, `--vae-tiling`, `--lora PATH [SCALE]`, `--lock-timeout`.

@@ -8,7 +8,7 @@ Project flow (the folder layout is video-script/references/contract.md):
   local_video.py trim     --project DIR --shot s01 --take N (--start S [--end E] | --auto)
   local_video.py lipsync  --project DIR --shot s01 [--engine ltx-mlx|musetalk]
   local_video.py sound    --project DIR [--shot s01] [--mmaudio]
-  local_video.py upscale  --project DIR [--shot s01] [--model 7b|3b] [--color lab|wavelet]
+  local_video.py upscale  --project DIR [--shot s01] [--model 3b|7b] [--color lab|wavelet]
   local_video.py bench    [--still PATH] [--backends a,b] [--out FILE]
 
 Single clips (older commands, still supported):
@@ -116,7 +116,7 @@ def build_parser():
     sp.add_argument("--shot")
     sp.add_argument("--mult", type=float, help="scale factor (default 2 for --video; for --project, up to the project size)")
     sp.add_argument("--chunk", type=int, help="frames per chunk: 4n+1, at least 5 (lower uses less memory)")
-    sp.add_argument("--model", choices=("7b", "3b"), default="7b", help="SeedVR2 size (7B on 48 GB)")
+    sp.add_argument("--model", choices=("7b", "3b"), default="3b", help="SeedVR2 size: 3B is the one kept on the owner's Mac; 7B if installed")
     sp.add_argument("--color", choices=("lab", "wavelet", "adain", "none"), default="lab", help="colour correction")
 
     sp = sub.add_parser("kenburns")

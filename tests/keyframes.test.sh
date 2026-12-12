@@ -272,10 +272,9 @@ test_models_routing_and_override() {
   mk_home; mk_fakes || return 0
   kf models --json > "$E/m.json" || exit 1
   assert_eq "$(json "$E/m.json" jobs.people)" z-image-turbo people
-  assert_eq "$(json "$E/m.json" jobs.hero)" flux3-image-klein hero
-  assert_eq "$(json "$E/m.json" jobs.layout)" qwen-image-2.1 layout
-  assert_eq "$(json "$E/m.json" jobs.editorial)" krea-2 editorial
-  assert_eq "$(json "$E/m.json" jobs.same-face)" flux3-image-klein same-face
+  # the owner keeps Z-Image Turbo and FLUX.2 klein 4B; nothing routes to FLUX 3, Qwen-Image-2.1 or Krea 2
+  for j in hero layout same-face product edit; do assert_eq "$(json "$E/m.json" jobs.$j)" flux2-klein-4b $j; done
+  assert_eq "$(json "$E/m.json" jobs.editorial)" z-image-turbo editorial
   assert_eq "$(json "$E/m.json" models.flux3-image-klein.edit_bin)" mflux-generate-flux3-edit "edit bin"
   assert_eq "$(json "$E/m.json" models.z-image-turbo.negative)" False negative
   assert_eq "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['models']['qwen-image-2.1']['sizes']['9:16'])" "$E/m.json")" "[928, 1664]" "qwen size"
@@ -286,6 +285,8 @@ test_models_routing_and_override() {
   assert_eq "$(json "$E/m2.json" jobs.hero)" krea-2 "override job"
   kf takes --project "$P" --shot s02 --n 1 --seed 5 --job people --no-contact >/dev/null 2>&1 || exit 1
   has "$(calls mflux-generate-z-image-turbo)" "[--steps] [7] [--quantize] [4]"
+  kf takes --project "$P" --shot s02 --n 1 --seed 5 --job layout --no-contact >/dev/null 2>&1 || exit 1
+  has "$(calls mflux-generate-flux2)" "[--model] [flux2-klein-4b]"; has "$(calls mflux-generate-flux2)" "[--steps] [4] [--quantize] [8]"
   printf '{"models": {"z-image-turbo": {"colour": 1}}}\n' > "$KAITO_HOME/keyframes/models.json"
   kf models > /dev/null 2>&1; assert_eq "$?" 1 "bad override"
 }
@@ -295,7 +296,7 @@ test_takes_honour_visual_job() {
   # visual.job routes a shot without references; --job still wins
   set_shot "$P/shots.json" "d['shots'][1]['visual']['job']='layout'"
   kf takes --project "$P" --shot s02 --n 1 --seed 5 --no-contact > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
-  grep -q "^shot=s02 takes=1 model=qwen-image-2.1 job=layout" "$E/out" || { cat "$E/out"; exit 1; }
+  grep -q "^shot=s02 takes=1 model=flux2-klein-4b job=layout" "$E/out" || { cat "$E/out"; exit 1; }
   assert_eq "$(json "$P/takes/s02/still-1.json" job)" layout job
   kf takes --project "$P" --shot s02 --n 1 --seed 6 --job editorial --no-contact > "$E/out" 2>&1 || exit 1
   grep -q "job=editorial" "$E/out" || { cat "$E/out"; exit 1; }
@@ -307,8 +308,9 @@ test_takes_honour_visual_job() {
 
 test_takes_argument_lists_per_model() {
   mk_home; mk_fakes || return 0
-  for j in people hero layout editorial; do
-    kf takes --project "$P" --shot s02 --n 2 --seed 100 --job $j --no-contact > "$E/log" 2>&1 || { cat "$E/log"; exit 1; }
+  # rows nothing routes to still build the right call when an override or --model picks them
+  for m in z-image-turbo flux3-image-klein qwen-image-2.1 krea-2; do
+    kf takes --project "$P" --shot s02 --n 2 --seed 100 --model $m --no-contact > "$E/log" 2>&1 || { cat "$E/log"; exit 1; }
   done
   c=$(calls mflux-generate-z-image-turbo)
   has "$c" "[--model] [z-image-turbo] [--prompt=Top-down shot in a vertical 9:16 frame"
@@ -330,7 +332,7 @@ test_takes_argument_lists_per_model() {
 test_prompt_builder_order_and_lint() {
   mk_home; mk_fakes || return 0
   pos() { python3 -c "import sys; t=sys.argv[1]; print(*[t.find(x) for x in sys.argv[2:]])" "$@"; }
-  kf prompt --json --job hero --subject "a woman pours tea into a steel cup" --place "at a cluttered office desk" \
+  kf prompt --json --model flux3-image-klein --subject "a woman pours tea into a steel cup" --place "at a cluttered office desk" \
     --light "hard side light from the left with a cast shadow" --camera "35mm lens, Kodak Portra 400" \
     --style "muted greens" --shot-size medium --position left_third --text-zone top > "$E/h.json" || exit 1
   p=$(json "$E/h.json" prompt)
@@ -346,7 +348,7 @@ test_prompt_builder_order_and_lint() {
   grep -q "^prompt=.*Soft window light, coming from the left.*Shot on 50mm lens" "$E/out" || { cat "$E/out"; exit 1; }
   grep -i "^prompt=.*\(stunning\|glossy\)" "$E/out" && { echo "banned word kept"; exit 1; }
   kf prompt --job people --look "$E/look.json" --subject "a stunning woman" --strict > /dev/null 2>&1; assert_eq "$?" 3 strict
-  kf prompt --job editorial --subject "a teapot" > "$E/out" || exit 1
+  kf prompt --model krea-2 --subject "a teapot" > "$E/out" || exit 1
   grep -q "^warning=no-light" "$E/out" && grep -q "^warning=no-action" "$E/out" && grep -q "^style=krea" "$E/out" || { cat "$E/out"; exit 1; }
   kf prompt --job people --subject "a man reading at a desk" --ref a.png "his face" > "$E/out" || exit 1
   grep -q "^warning=refs-ignored" "$E/out" || { cat "$E/out"; exit 1; }
@@ -366,13 +368,13 @@ test_takes_write_files_and_only_their_status_fields() {
   assert_file "$P/takes/s01/contact-3.png"
   grep -q "^contact=takes/s01/contact-3.png" "$E/out" || { cat "$E/out"; exit 1; }
   grep -q "tile=3x1" "$E/calls.log" || exit 1
-  [ "$(calls mflux-generate-flux3-edit | wc -l | tr -d ' ')" = 1 ] || { echo "one engine call for all seeds"; exit 1; }
+  [ "$(calls mflux-generate-flux2-edit | wc -l | tr -d ' ')" = 1 ] || { echo "one engine call for all seeds"; exit 1; }
   python3 - "$REPO/tests/fixtures/reel/shots.json" "$P/shots.json" "$P/takes/s01/still-2.json" <<'PY' || exit 1
 import json, sys
 a = json.load(open(sys.argv[1], encoding="utf-8")); b = json.load(open(sys.argv[2], encoding="utf-8"))
 side = json.load(open(sys.argv[3], encoding="utf-8"))
 s = b["shots"][0]
-assert s["visual"]["model"] == "flux3-image-klein", s["visual"]["model"]
+assert s["visual"]["model"] == "flux2-klein-4b", s["visual"]["model"]
 assert s["visual"]["prompt"] == side["prompt"] and "Image 1 is the same person (c1)" in side["prompt"]
 assert s["status"]["takes"]["still"] == ["takes/s01/still-1.png", "takes/s01/still-2.png", "takes/s01/still-3.png"]
 assert s["status"]["stage"] == "still"
@@ -406,7 +408,7 @@ test_takes_never_overwrite() {
     '["takes/s02/still-1.png","takes/s02/still-2.png","takes/s02/still-3.png","takes/s02/still-4.png","takes/s02/still-6.png"]' takes
   # a failed engine run leaves no take and no status change
   before=$(cat "$P/shots.json")
-  printf '#!/bin/sh\nexit 7\n' > "$MFLUX_BIN_DIR/mflux-generate-flux3"
+  printf '#!/bin/sh\nexit 7\n' > "$MFLUX_BIN_DIR/mflux-generate-flux2"
   kf takes --project "$P" --shot s02 --n 1 --no-contact >/dev/null 2>&1; assert_eq "$?" 1 "engine failed"
   assert_no "$P/takes/s02/still-7.png"; assert_eq "$(cat "$P/shots.json")" "$before" unchanged
 }
@@ -415,8 +417,8 @@ test_finish_reuses_seed_and_sets_status() {
   mk_home; mk_fakes || return 0
   kf takes --project "$P" --shot s02 --n 2 --seed 500 --no-contact >/dev/null 2>&1 || exit 1
   kf finish --project "$P" --shot s02 --take 2 --rerender > "$E/out" 2>&1 || { cat "$E/out"; exit 1; }
-  c=$(calls mflux-generate-flux3 | tail -n 1)
-  has "$c" "[--width] [864] [--height] [1536] [--seed] [501] [--steps] [16] [--output]"
+  c=$(calls mflux-generate-flux2 | tail -n 1)
+  has "$c" "[--width] [864] [--height] [1536] [--seed] [501] [--steps] [4] [--output]"
   p=$(json "$P/takes/s02/still-2.json" prompt); has "$c" "[--prompt=$p]"
   grep -q "^ffmpeg .*scale=1080:1920:force_original_aspect_ratio=increase" "$E/calls.log" || exit 1
   grep -q "curves=" "$E/calls.log" && { echo "grade must be off by default"; exit 1; }
@@ -455,8 +457,8 @@ test_finish_upscale_and_grade() {
 test_references_carry_roles() {
   mk_home; mk_fakes || return 0
   kf takes --project "$P" --shot s03 --n 1 --no-contact >/dev/null 2>&1 || exit 1
-  c=$(calls mflux-generate-flux3-edit)
-  has "$c" "[--model] [flux3-image-klein] [--image-paths] [$P/sheets/packshot.png] [--prompt="
+  c=$(calls mflux-generate-flux2-edit)
+  has "$c" "[--model] [flux2-klein-4b] [--image-paths] [$P/sheets/packshot.png] [--prompt="
   has "$c" "Image 1 is the product (packshot): keep its shape, label, printed text and colours."
   assert_eq "$(json "$P/takes/s03/still-1.json" refs.0.role)" "the product (packshot): keep its shape, label, printed text and colours" role
   mv "$P/sheets/c1.png" "$E/c1-moved.png"
@@ -468,7 +470,7 @@ test_references_carry_roles() {
   printf a > "$E/face.png"; printf b > "$E/scarf.png"
   kf edit --ref "$E/face.png" "the woman's face and hair" --ref "$E/scarf.png" "the green scarf she wears" \
     --prompt "She ties the scarf at a bus stop" --seed 3 --native --out-dir "$E/o" --name e >/dev/null || exit 1
-  has "$(calls mflux-generate-flux3-edit | tail -n 1)" "[--image-paths] [$E/face.png] [$E/scarf.png] [--prompt=She ties the scarf at a bus stop Image 1 is the woman's face and hair. Image 2 is the green scarf she wears.]"
+  has "$(calls mflux-generate-flux2-edit | tail -n 1)" "[--image-paths] [$E/face.png] [$E/scarf.png] [--prompt=She ties the scarf at a bus stop Image 1 is the woman's face and hair. Image 2 is the green scarf she wears.]"
   assert_eq "$(json "$E/o/e.json" refs.1.role)" "the green scarf she wears" role
   kf same-face --model flux3-image-klein --ref "$E/face.png" --ref-role "her face" --prompt "reading" --seed 4 --native --out-dir "$E/o" --name sf >/dev/null || exit 1
   has "$(calls mflux-generate-flux3-edit | tail -n 1)" "[--prompt=The same person as in the reference image. reading Image 1 is her face.] [--width] [864] [--height] [1536] [--seed] [4] [--steps] [16]"
@@ -493,9 +495,13 @@ test_doctor_output() {
   grep -qx "mflux_version_ok=no" "$E/out" && grep -q "pinned to 0.24.0" "$E/err" || { cat "$E/out" "$E/err"; exit 1; }
   grep -qx "flags.mflux-generate-krea2=missing:--quantize" "$E/out" || { cat "$E/out"; exit 1; }
   mkdir "$KAITO_HEAVY_LOCK"; kf doctor | grep -qx "lock=held" || exit 1; rmdir "$KAITO_HEAVY_LOCK"
+  # a missing engine that no job uses is reported but not fatal; one a job needs is exit 4
   mv "$MFLUX_BIN_DIR/mflux-generate-krea2" "$E/krea2-moved"
-  kf doctor > "$E/out" 2>&1; assert_eq "$?" 4 "missing engine"
+  kf doctor > "$E/out" 2>&1; assert_eq "$?" 0 "unrouted engine missing"
   grep -qx "bin.mflux-generate-krea2=missing" "$E/out" || exit 1
+  mv "$MFLUX_BIN_DIR/mflux-generate-flux2" "$E/flux2-moved"
+  kf doctor > "$E/out" 2>&1; assert_eq "$?" 4 "missing engine"
+  grep -qx "bin.mflux-generate-flux2=missing" "$E/out" || exit 1
 }
 
 test_lock_wait_times_out() {

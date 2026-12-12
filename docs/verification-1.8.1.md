@@ -85,6 +85,21 @@ First pass on 2026-12-12, on the fixture project `tests/fixtures/reel` with real
 
 The table now holds these numbers: `memory_gb` for Z-Image Turbo, Qwen-Image-2.1 and FLUX.2 klein 4B in `keyframes.py`, and the parallax (3 GB), h3-metal (14 GB) and h3-mlx (80 GB) needs in `lv_backends.py` and `references/backends.md`.
 
+### Owner's decision: the kept engine set
+
+On 12 Dec 2026 the owner chose the models already on the Mac over the new ones and asked for the space back. Deleted, 314 GB in all (disk use went from 714 GB to 400 GB):
+
+- The MiniMax-H3 FL2VA snapshot and Turbo LoRA (`h3-metal`, `h3-mlx`), LTX-2.3 q8 (`ltx-mlx`, LTX lip sync), Qwen-Image-2.1, SeedVR2 7B, the maya2, rumik and Chatterbox voices, MMAudio, MuseTalk, and the engine checkouts.
+- Rebuildable caches (npm, Brave, SwiftPM, Gradle, Homebrew, Puppeteer, Playwright and others), Wan 2.2 and its encoders, moshiko, orpheus and snac, and unused Docker images. `uv cache prune` was skipped: running MCP servers hold the uv lock.
+
+Kept: Z-Image Turbo, FLUX.2 klein 4B, svara, H3 in ComfyUI (GGUF Q5 and Turbo LoRA), SeedVR2 3B (ComfyUI and mflux), ACE-Step, DepthFlow, the Qwen3-VL judge, whisper.cpp and InsightFace.
+
+Script changes for the kept set:
+
+- `keyframes`: every job routes to Z-Image Turbo (people, editorial) or FLUX.2 klein 4B (hero, layout, same-face, product, edit). FLUX.2 klein 4B now also makes plain stills. The FLUX 3, Qwen-Image-2.1 and Krea 2 rows stay for `--model` or the override file. A real run on the new routes made same-face takes that hold the reference face, and product takes from a packshot sheet.
+- `local-video`: `upscale` defaults to SeedVR2 3B, and doctor checks the 3B template. `--backend auto` finds only `h3` among the video engines now. The removed engines' code stays and works again if they are reinstalled.
+- With LTX and MuseTalk gone, no lip sync engine is installed: Reels have no talking-head shots until one is added.
+
 ### Still open
 
 - FLUX 3 Image Klein and Krea 2 Turbo: gated on Hugging Face, so the owner must accept their terms before the takes can run.

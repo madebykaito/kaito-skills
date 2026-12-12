@@ -500,10 +500,10 @@ class SeedVR2(Backend):
         d = Backend.doctor(self)
         if d["found"]:
             try:
-                meta, graph = comfy.load_template(os.path.join(WORKFLOWS, "seedvr2_upscale.json"))
+                meta, graph = comfy.load_template(os.path.join(WORKFLOWS, "seedvr2_3b_upscale.json"))
                 p = comfy.coerce(meta, {})
                 comfy.resolve_models(comfy.Comfy(d["path"]), meta, p, comfy.fill(graph, {**p, "video": "x"}))
-                d["note"] = "ComfyUI answers and SeedVR2 7B is there"
+                d["note"] = "ComfyUI answers and SeedVR2 3B (the default) is there"
             except comfy.ComfyError as e:
                 d["found"] = False
                 d["note"] = str(e)

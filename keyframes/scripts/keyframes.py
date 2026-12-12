@@ -167,7 +167,7 @@ TABLE = {
         "lora": True,
         "train": True,
         "memory_gb": [13, "measured, M5 Max 48 GB, -q 8, 864x1536, 2 seeds"],
-        "kinds": ["same-face", "edit"],
+        "kinds": ["still", "same-face", "edit"],
         "license": "apache-2.0",
         "commercial": True,
         "card": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
@@ -197,18 +197,20 @@ TABLE = {
         "card": "https://huggingface.co/black-forest-labs/FLUX.2-klein-9B",
     },
 }
+# Routes use the two models kept on the owner's Mac (owner's decision, 2026-12-12): Z-Image Turbo for people
+# and editorial looks, FLUX.2 klein 4B for everything that needs references or a clean hero or layout. The
+# FLUX 3, Qwen-Image-2.1 and Krea 2 rows stay in the table for an override file, but nothing routes to them.
 JOBS = {
     "people": "z-image-turbo",
-    "hero": "flux3-image-klein",
-    "layout": "qwen-image-2.1",
-    "editorial": "krea-2",
-    "edit": "flux3-image-klein",
-    "same-face": "flux3-image-klein",
-    "product": "flux3-image-klein",
+    "hero": "flux2-klein-4b",
+    "layout": "flux2-klein-4b",
+    "editorial": "z-image-turbo",
+    "edit": "flux2-klein-4b",
+    "same-face": "flux2-klein-4b",
+    "product": "flux2-klein-4b",
 }
 UPSCALE = {"bin": "mflux-upscale-seedvr2", "model": "seedvr2-3b", "repo": "numz/SeedVR2_comfyUI", "quantize": None, "softness": 0.0}
-DEFAULT_MODEL = {"still": "z-image-turbo", "same-face": "flux2-klein-4b", "edit": "flux3-image-klein"}
-LEGACY_MODELS = {"z-image-turbo", "flux2-klein-4b", "flux2-klein-9b"}
+DEFAULT_MODEL = {"still": "z-image-turbo", "same-face": "flux2-klein-4b", "edit": "flux2-klein-4b"}
 ENTRY_KEYS = set(TABLE["z-image-turbo"])
 REQUIRED_NEW_KEYS = {"bin", "repo", "mflux_model", "sizes", "prompt_style"}
 
@@ -1733,7 +1735,7 @@ def generate(a, kind):
             steps = m["steps"]
         cmd = build_cmd(m, engine, prompt, gw, gh, [seed], stage_native, refs=refs, steps=steps,
                         quantize=a.quantize, precision=a.compute_precision, low_ram=a.low_ram,
-                        vae_tiling=a.vae_tiling, loras=loras, include_model=kind != "still" or key not in LEGACY_MODELS)
+                        vae_tiling=a.vae_tiling, loras=loras, include_model=kind != "still" or key != "z-image-turbo")
         log(f"generating {gw}x{gh} with {key}, seed {seed}")
         out, gen_s = run_heavy(cmd, 1790, lock_timeout(a.lock_timeout))
         if not os.path.isfile(stage_native):

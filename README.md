@@ -240,7 +240,7 @@ Images made on this Mac with mflux. No account or credits.
 
 | Skill | What it does |
 |---|---|
-| [`keyframes`](keyframes/) | Still takes per Reel shot with a contact sheet, then the judged take finished at the project size. Routes each shot to Z-Image Turbo, FLUX 3 Image Klein, Qwen-Image-2.1 or Krea 2, writes the prompt in that model's style, trains a character LoRA and checks the install with `doctor`. Single and same-face stills still work alone. |
+| [`keyframes`](keyframes/) | Still takes per Reel shot with a contact sheet, then the judged take finished at the project size. Routes each shot to Z-Image Turbo or FLUX.2 klein 4B (FLUX 3, Qwen-Image-2.1 and Krea 2 by override), writes the prompt in that model's style, trains a character LoRA and checks the install with `doctor`. Single and same-face stills still work alone. |
 
 ### Media (this Mac, local)
 

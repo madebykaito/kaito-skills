@@ -62,7 +62,7 @@ H3 and LTX can output audio with the clip. When the shot says `audio.keep_clip_a
 
 ## Upscale
 
-`upscale --project` runs SeedVR2 7B through ComfyUI on clips whose `status.verdict` is `ship`, scaled to the project size, in uniform chunks of 4n+1 frames (at least 5), with LAB colour correction (`--color wavelet` is the other good choice). `--model 3b` is the lighter model. The older `upscale --video clip.mp4` still works.
+`upscale --project` runs SeedVR2 3B through ComfyUI on clips whose `status.verdict` is `ship`, scaled to the project size, in uniform chunks of 4n+1 frames (at least 5), with LAB colour correction (`--color wavelet` is the other good choice). `--model 7b` uses the larger model when it is installed (the owner removed it on 12 Dec 2026: on a 3 s clip it took 393 s against 373 s for 3B, with little visible gain). The older `upscale --video clip.mp4` still works.
 
 ## Doctor and bench
 
@@ -70,10 +70,10 @@ H3 and LTX can output audio with the clip. When the shot says `audio.keep_clip_a
 
 | Job | Time on the 48 GB M5 Max |
 |---|---|
-| H3 clip, 480x864, 5 s, 8 steps | Not measured yet. Run `bench`. |
-| LTX-2.3 q8 distilled, 512x896, 5 s | Not measured yet. Run `bench`. |
-| Parallax, 1080x1920, 3 s | Not measured yet. Run `bench`. |
-| SeedVR2 7B upscale of a 3 s shot | Not measured yet. |
+| H3 clip in ComfyUI, 480x864, 5 s, 8 steps | 551 s. |
+| LTX-2.3 q8 distilled, 512x896, 5 s | 386 s, 28.2 GB peak (LTX removed from this Mac on 12 Dec 2026). |
+| Parallax, 1080x1920, 5 s | 1.5 s warm, 0.5 GB. |
+| SeedVR2 upscale of a 3 s shot, 2x | 373 s (3B), 393 s (7B). |
 | Ken Burns | Seconds. |
 
 ## Rules for this Mac
