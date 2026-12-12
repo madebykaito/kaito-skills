@@ -46,11 +46,11 @@ Every flag below was read from the upstream source on 12 Dec 2026, at the commit
 - DepthFlow 1.0 has no built-in animation presets: a scene with no `update` method renders a still. So the skill ships `scripts/depthflow_move.py`, a small driver run by DepthFlow's own Python that animates one move (push in, pull out, pan, tilt, drift), the way DepthFlow's `examples/presets.py` does.
 - Install: `uv tool install depthflow` or `pipx install depthflow`. The skill reads the interpreter from the `depthflow` script's first line, or uses `DEPTHFLOW_PYTHON`.
 - Call: `PYTHON depthflow_move.py --move push_in --intensity 1 -- input --image STILL main --output O --width 1080 --height 1920 --fps 24 --time 3.6 --ssaa 1.5`.
-- Need: 6 GB (estimate). Missing DepthFlow means Ken Burns, noted in the sidecar as `fallback`.
+- Need: 3 GB (bench on the 48 GB M5 Max: 2.1 GB peak on the first run, 0.5 GB warm). Missing DepthFlow means Ken Burns, noted in the sidecar as `fallback`.
 
 ## kenburns: ffmpeg zoompan
 
-The same moves as the older `kenburns` command, at the project size. Seconds, no lock.
+The same moves as the older `kenburns` command, at the project size. Seconds, no lock (bench on the 48 GB M5 Max: 0.8 s and 1.05 GB for 5 s at 1080x1920).
 
 ## seedvr2: SeedVR2 in ComfyUI
 
@@ -78,7 +78,7 @@ The same moves as the older `kenburns` command, at the project size. Seconds, no
 | h3 | 26 | the template, from the earlier ComfyUI runs |
 | h3-mlx | 18 | upstream measurement on a 24 GB M4 Pro, plus headroom |
 | h3-metal | 20 with SSD streaming, 44 without | upstream M5 Max numbers, plus headroom |
-| parallax | 6 | estimate |
+| parallax | 3 | bench, 48 GB M5 Max: 2.1 GB first run, 0.5 GB warm |
 | seedvr2 | 24 (7B), 14 (3B) | estimate |
 | musetalk | 6 | upstream targets 4 GB |
 | mmaudio | 10 | estimate |

@@ -420,7 +420,7 @@ class Parallax(Backend):
     name = "parallax"
     label = "DepthFlow parallax (Depth Anything V2)"
     env = ("DEPTHFLOW_PYTHON",)
-    need_gb = 6.0
+    need_gb = 3.0  # bench on the 48 GB M5 Max: 2.1 GB peak on the first run (depth model load), 0.5 GB warm
     kind = "still-motion"
     deterministic = True
     verified = "depthflow/scene.py and shaderflow/scene.py main() at BrokenSource/DepthFlow 4d002b4 (2026-11-13)"

@@ -46,3 +46,36 @@ Run on 2026-12-12 on the branch, after the integration fixes:
 - `node tools/check-layout.mjs`: `layout ok`.
 - `node tools/validate-skills.mjs`: `skills ok (249)`.
 - `node tools/privacy-scan.mjs`: `privacy ok`.
+
+## Real runs on the 48 GB M5 Max
+
+First pass on 2026-12-12, on the fixture project `tests/fixtures/reel` with real engines.
+
+### Bugs the real runs found, now fixed
+
+- `keyframes takes` wrote no stills. With more than one seed, mflux 0.24 appends `_seed_<n>` to the output name (`cli/parser/parsers.py`), so it saves `still-11_seed_11.png` while the script looked for `still-11.png`. The script now expects the mflux name, and the test fake names files the same way.
+- `voiceover --project --engine maya2` (and `rumik`) passed the brief's svara voice `Bengali (Female)`, which both engines refuse. A voice from the brief or `lines.json` now applies only to the engine it was planned for. Another engine uses its own table voice unless `--voice` is given. New test: `test_voiceover_planned_voice_stays_with_its_engine`.
+
+### Measured
+
+| Run | Result |
+|---|---|
+| `keyframes doctor` | mflux 0.24.0 matches the pin. Every engine is found. `mflux-generate-flux3` reports `--vae-tiling` as ignored. |
+| `keyframes takes`, Z-Image Turbo | 864x1536, -q 8: 33.2 s per take, 30.2 GB peak MLX memory. |
+| `keyframes takes`, Qwen-Image-2.1 | 928x1664 (the table size works), -q 8: 158.5 s per take, 30.1 GB peak. |
+| `keyframes takes`, FLUX.2 klein 4B | 864x1536, -q 8: 11.6 s per take, 13.0 GB peak. |
+| `keyframes still`, Qwen-Image-2.1 | The single-still path does not apply the table's `quantize` or sizes: it ran unquantized at 864x1536, 98 s, 34.7 GB peak. Pass `--quantize 8` there. |
+| `shot-judge still --all`, Qwen3-VL 8B 4-bit | 6 takes in 80 s. Scores 86 to 100, best take picked. Apple Vision OCR ran. |
+| `voiceover --project --align whisper`, Bengali | svara 6.7 s of audio at 2.7 words/s, Maya2 6.9 s at 2.61, rumik 11.4 s at 1.46. whisper.cpp (`ggml-large-v3-turbo`) aligned all 15 words for each. |
+| `local-video bench`, kenburns | 0.8 s, 1.05 GB for 5 s at 1080x1920. |
+| `local-video bench`, parallax (DepthFlow 1.0.1) | 320.6 s and 2.1 GB on the first run (depth model download), then 1.5 s and 0.5 GB. |
+| `scripts/depthflow_move.py` | push_in, pull_out, pan_left, pan_right, tilt_up, tilt_down and drift each render 72 frames at 540x960. |
+
+The table now holds these numbers: `memory_gb` for Z-Image Turbo, Qwen-Image-2.1 and FLUX.2 klein 4B in `keyframes.py`, and the parallax need (3 GB) in `lv_backends.py` and `references/backends.md`.
+
+### Still open
+
+- FLUX 3 Image Klein and Krea 2 Turbo: gated on Hugging Face, so the owner must accept their terms before the takes can run.
+- `ltx-mlx`, `h3`, `h3-mlx` and `h3-metal` bench and takes, plus SeedVR2 7B and 3B: these wait for the LTX q8 pack (87.5 GB), the MiniMax-H3 FL2VA snapshot (144 GB) and the SeedVR2 7B file to finish downloading, and for 26 to 30 GB of free memory.
+- MuseTalk (PyTorch weights in the `MUSETALK_WEIGHTS` layout; the upstream MLX download returned 401) and MMAudio.
+- `shot-judge calibrate` on 30 or more labelled takes, the InsightFace identity check against a character sheet, the listening test, and the three reference Reels.

@@ -791,8 +791,12 @@ def project_setup(a):
             if mine and all(said):
                 ln["spoken"] = EMOTION_TAG.sub("", " ".join(said)).strip() or ln["text"]
     tts = brief.get("tts") if isinstance(brief.get("tts"), dict) else {}
-    a.engine = a.engine or tts.get("engine") or "svara"
-    a.voice = a.voice or spec.get("voice") or tts.get("voice")
+    planned = tts.get("engine") or "svara"
+    a.engine = a.engine or planned
+    # The brief's voice name belongs to the brief's engine (svara's "Bengali (Female)" is not a Maya2 or
+    # rumik voice), so a different --engine uses its own table default instead.
+    if a.engine == planned:
+        a.voice = a.voice or spec.get("voice") or tts.get("voice")
     a.language = a.language or spec.get("language") or (shots or {}).get("language") or brief.get("language") or "bn-IN"
     return proj, lines, shots
 
@@ -870,9 +874,11 @@ def main(argv=None):
             if not a.lines or not a.out_dir:
                 raise Fail("give --lines and --out-dir, or --project", 2)
             spec, lines = load_lines(a.lines)
-            a.engine = a.engine or "svara"
+            planned = spec.get("engine") or "svara"
+            a.engine = a.engine or planned
             a.language = a.language or spec.get("language") or "bn-IN"
-            a.voice = a.voice or spec.get("voice")
+            if a.engine == planned:  # a lines.json voice is named for its own engine, svara unless it says
+                a.voice = a.voice or spec.get("voice")
             a.align = a.align or "none"
             a.vary_pauses = bool(a.vary_pauses)
             out = pathlib.Path(a.out_dir).resolve()

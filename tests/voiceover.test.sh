@@ -438,6 +438,18 @@ test_voiceover_engine_table_override() {
   python3 "$VO" --engine nope --lines "$HOME/bn.json" --out-dir "$HOME/n" >/dev/null 2>&1; assert_eq "$?" 2 "unknown engine"
 }
 
+test_voiceover_planned_voice_stays_with_its_engine() {
+  mk_home; need_tools || return 0; svara_env
+  fake_mlx "$HOME/bin/fake-mlx"; MLX_AUDIO_PYTHON="$HOME/bin/fake-mlx"; export MLX_AUDIO_PYTHON
+  # lines.json from video-script carries the brief's svara voice; a real Maya2 run refused that name
+  printf '%s\n' '{"language":"bn-IN","voice":"Bengali (Female)","lines":[{"text":"তিন মিনিট।"}]}' > "$HOME/bn.json"
+  python3 "$VO" --engine maya2 --lines "$HOME/bn.json" --out-dir "$HOME/m" > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
+  grep -q -- '--voice Ahana' "$FAKE_LOG" || { echo "  maya2 did not use its own voice"; cat "$FAKE_LOG"; exit 1; }
+  if grep -q -- 'Bengali (Female)' "$FAKE_LOG"; then echo "  svara voice leaked into maya2"; exit 1; fi
+  python3 "$VO" --engine maya2 --voice Anirban --lines "$HOME/bn.json" --out-dir "$HOME/m2" >/dev/null 2>&1 || exit 1
+  grep -q -- '--voice Anirban' "$FAKE_LOG" || { echo "  --voice ignored"; exit 1; }
+}
+
 test_voiceover_sarvam_text_prep() {
   mk_home; command -v python3 >/dev/null 2>&1 || { echo "skip: python3 not installed"; return 0; }
   python3 - "$REPO/voiceover/scripts" <<'PY' || exit 1

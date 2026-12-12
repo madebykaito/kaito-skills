@@ -48,7 +48,8 @@ QWEN_SIZES = {"9:16": [928, 1664], "1:1": [1328, 1328], "4:5": [1056, 1328], "16
 
 # The model table. Every value can be changed in $KAITO_HOME/keyframes/models.json without a code change.
 # quantize is for takes, final_quantize for `finish --rerender`. memory_gb is the peak at `quantize`:
-# "measured" values come from the mflux READMEs, "estimate" values need a benchmark on the 48 GB M5 Max.
+# "measured" values are mflux's "Peak MLX memory" from takes on the 48 GB M5 Max (or the mflux READMEs where
+# noted); "estimate" values still need that benchmark.
 # Licences: the two checked weights keep the gate; the rest are recorded as unchecked (owner's decision).
 TABLE = {
     "z-image-turbo": {
@@ -69,7 +70,7 @@ TABLE = {
         "compute_precision": None,
         "lora": True,
         "train": True,
-        "memory_gb": [14, "estimate"],
+        "memory_gb": [30, "measured, M5 Max 48 GB, -q 8, 864x1536, 2 seeds"],
         "kinds": ["still"],
         "license": "apache-2.0",
         "commercial": True,
@@ -117,7 +118,7 @@ TABLE = {
         "compute_precision": None,
         "lora": True,
         "train": False,
-        "memory_gb": [27, "measured, M5 Max, -q 8, 1024x1024"],
+        "memory_gb": [30, "measured, M5 Max 48 GB, -q 8, 928x1664, 2 seeds"],
         "kinds": ["still"],
         "license": "unchecked",
         "commercial": None,
@@ -165,7 +166,7 @@ TABLE = {
         "compute_precision": None,
         "lora": True,
         "train": True,
-        "memory_gb": [12, "estimate"],
+        "memory_gb": [13, "measured, M5 Max 48 GB, -q 8, 864x1536, 2 seeds"],
         "kinds": ["same-face", "edit"],
         "license": "apache-2.0",
         "commercial": True,
@@ -971,7 +972,9 @@ def cmd_takes(a):
                             negative=built["negative"])
             note(f"{sid}: {n} takes with {p['key']} ({p['job']}) at {gw}x{gh}")
             out, secs = run_heavy(cmd, a.timeout or max(1800, 900 * n), wait)
-            made = [os.path.join(stage, f"still-{s}.png") for s in seeds]
+            # mflux 0.24 appends "_seed_{seed}" to the output stem when it gets more than one seed
+            # (cli/parser/parsers.py), so two seeds write still-5_seed_5.png, not still-5.png.
+            made = [os.path.join(stage, f"still-{s}_seed_{s}.png" if len(seeds) > 1 else f"still-{s}.png") for s in seeds]
             lost = [m for m in made if not os.path.isfile(m)]
             if lost:
                 raise Fail(f"{sid}: the engine wrote {n - len(lost)} of {n} images", 1)

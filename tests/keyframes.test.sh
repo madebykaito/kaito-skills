@@ -244,8 +244,10 @@ if name == "mflux-train":
     with zipfile.ZipFile(os.path.join(ck, "0000015_checkpoint.zip"), "w") as z:
         z.writestr("0000015_adapter.safetensors", b"lora"); z.writestr("0000015_optimizer.safetensors", b"opt")
     sys.exit(0)
-out = val("--output")
-for s in (val("--seed", True) or ["42"]):
+out = val("--output"); seeds = val("--seed", True) or ["42"]
+if len(seeds) > 1:  # mflux 0.24 appends _seed_{seed} to the stem for a multi-seed run
+    stem, ext = os.path.splitext(out); out = stem + "_seed_{seed}" + ext
+for s in seeds:
     write(out.format(seed=s) if "{seed}" in out else out)
 print("Peak MLX memory: 12.50 GB")
 PY
