@@ -16,7 +16,10 @@ function validate(file) {
   const descriptions = [...fields.matchAll(/^description:[ \t]*([^\r\n]*)(?:\r?\n((?:[ \t]+[^\r\n]*\r?\n)*))?/gm)];
   const scalar = descriptions[0]?.[1].trim();
   const description = /^[>|][+-]?$/.test(scalar) ? descriptions[0]?.[2]?.trim() : scalar;
-  if (names.length !== 1 || descriptions.length !== 1 || name !== path.basename(path.dirname(file)) ||
+  const folder = path.basename(path.dirname(file));
+  // Vendored gstack names ship/ gstack-ship (Claude Code keeps /ship); its setup links it by that name.
+  const gstackName = path.relative(root, file).split(path.sep)[0] === 'gstack' && name === `gstack-${folder}`;
+  if (names.length !== 1 || descriptions.length !== 1 || (name !== folder && !gstackName) ||
       !description || /^(?:null|~|""|'')$/i.test(description)) {
     console.error(`${file}: expected a single name matching its folder and a nonempty description`);
     failures++;

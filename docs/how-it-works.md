@@ -45,7 +45,7 @@ A Claude Code plugin can ship a skill with the same name too. Setup asks per plu
 
 ## gstack
 
-`gstack` is built with bun inside the store copy, rendered for Claude Code, and its sub-skills (`/review`, `/qa`, `/ship` and more) are linked one by one. A kaito skill with the same name wins over a gstack one.
+`gstack` is built with bun inside the store copy, rendered for Claude Code, and its sub-skills (`/review`, `/qa`, `/gstack-ship` and more) are linked one by one, under the name in their frontmatter. A kaito skill with the same name wins over a gstack one.
 
 ## codegraph
 

@@ -59,7 +59,8 @@ export const TRAIN_HELP = `  train build --prs <n>@<sha>[,...] [--order <n>,...]
   ready --pr <n> --screen [--broad] | --no-screen [--dry-run] [--dispatch-ci <wf.yml[,…]> [--timeout <s>]]
         [--base-red --fixer <pr> | --fixes-base-red <case,...> | --fixes-base-red-file <file>]
                                            (trains with gates) --base-red: a conditional READY for a paused /ship, seated
-                                           only behind fixer <pr> at slot 1; --fixes-base-red: the fixer's READY
+                                           only behind fixer <pr> at slot 1; --fixes-base-red: the fixer's READY,
+                                           using the exact red= keys from the PREFIX: T0 verdict line
                                            (train policy) READY plus the screen choice, recorded as a receipt; a head whose
                                            screen run is RED is refused (QUEUE_SCREEN_RED). --dispatch-ci runs the named
                                            workflows on the branch first (a conflicting PR has no pull_request CI), waits for
@@ -184,7 +185,7 @@ export async function trainMain(ctx: QueueContext, args: string[]): Promise<numb
   return usage(`unknown train subcommand ${sub}`);
 }
 
-export async function readyMain(ctx: QueueContext, args: string[], base: { pr: string; pregate?: string; trail?: string; gateExit?: number; gateLog?: string }): Promise<number> {
+export async function readyMain(ctx: QueueContext, args: string[], base: { pr: string; pregate?: string; gateExit?: number; gateLog?: string }): Promise<number> {
   const screen = args.includes('--screen');
   const noScreen = args.includes('--no-screen');
   if (screen && noScreen) return usage('pass one of --screen or --no-screen');

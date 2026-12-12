@@ -2,7 +2,7 @@
 # gstack-review-log — atomically log a review result
 # Usage: gstack-review-log '{"skill":"...","timestamp":"...","status":"..."}'
 #
-# Before reading a diff: gstack-review-log --start review
+# Before reading a diff: gstack-review-log --start review  (or edge-case-audit; legacy adversarial-review accepted)
 # Under a /ship token cap (docs/ship-budget.md): --start SKILL --reservation ID
 #   with the RESERVATION id gstack-ship-budget check printed for this dispatch
 #   batch; refuses (exit 1, BUDGET_CHECK_SKIPPED) without an unspent one, and
@@ -20,6 +20,9 @@
 # Diff reviews get wtree only from a consumed, matching start capture on an
 # unchanged tree. Completion/convergence are reviewer-reported, not proof that
 # a model read the code. Caller-supplied binding fields are always discarded.
+# A review finish that consumed its own start also records finish_wtree, a fingerprint
+# of the checkout as it stands, and saves it under review-finishes/ in the state
+# root so the Stop hook can tell whether anything changed after the review.
 # Plan-tier rows retain their legacy binding behavior.
 set -euo pipefail
 GSTACK_BUN_CONFIG=/dev/null; case "${OSTYPE:-}" in msys*|cygwin*) if command -v cygpath >/dev/null 2>&1; then GSTACK_BUN_CONFIG=NUL; fi ;; esac
@@ -35,6 +38,7 @@ mkdir -p "$GSTACK_HOME/projects/$SLUG"
 
 INPUT="${1:-}"
 export GSTACK_REVIEW_DIR="$GSTACK_HOME/projects/$SLUG"
+export GSTACK_REVIEW_STATE_ROOT="$GSTACK_HOME"
 export GSTACK_REVIEW_REPO="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 export GSTACK_REVIEW_BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse HEAD 2>/dev/null || true)"
 export GSTACK_REVIEW_LIB="$SCRIPT_DIR/../lib/review-evidence.ts"
@@ -45,11 +49,41 @@ case "$(uname -s)" in
       GSTACK_REVIEW_LIB="$(cygpath -m "$GSTACK_REVIEW_LIB")"
       GSTACK_SHIP_BUDGET_LIB="$(cygpath -m "$GSTACK_SHIP_BUDGET_LIB")"
       GSTACK_REVIEW_DIR="$(cygpath -m "$GSTACK_REVIEW_DIR")"
+      GSTACK_REVIEW_STATE_ROOT="$(cygpath -m "$GSTACK_REVIEW_STATE_ROOT")"
     fi
     ;;
 esac
 export GSTACK_REVIEW_LOG="$GSTACK_REVIEW_DIR/$BRANCH-reviews.jsonl"
 export GSTACK_SHIP_BUDGET_MARKER="$GSTACK_REVIEW_DIR/$BRANCH-ship-budget.json"
+
+# Fast skip-record path (bypass gstack-wtree temp-index fingerprinting so
+# time-budgeted exits append an honest incomplete receipt in <20ms).
+if [ "$INPUT" = --skip-record ]; then
+  SKIP_SKILL=""
+  SKIP_REASON=""
+  shift
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --skill)  [ "$#" -ge 2 ] || { echo 'Usage: gstack-review-log --skip-record --skill <name> --reason <reason>' >&2; exit 2; }; SKIP_SKILL="$2"; shift 2 ;;
+      --reason) [ "$#" -ge 2 ] || { echo 'Usage: gstack-review-log --skip-record --skill <name> --reason <reason>' >&2; exit 2; }; SKIP_REASON="$2"; shift 2 ;;
+      *) echo 'Usage: gstack-review-log --skip-record --skill <name> --reason <reason>' >&2; exit 2 ;;
+    esac
+  done
+  if ! [[ "$SKIP_SKILL" =~ ^[a-z][a-z0-9-]{0,63}$ ]] || ! [[ "$SKIP_REASON" =~ ^[a-z0-9_.-]{1,64}$ ]]; then
+    echo 'Usage: gstack-review-log --skip-record --skill <name> --reason <reason>' >&2
+    exit 2
+  fi
+  SKIP_COMMIT_SHORT=$(git rev-parse --short HEAD 2>/dev/null || echo "")
+  SKIP_COMMIT_FULL=$(git rev-parse HEAD 2>/dev/null || echo "")
+  SKIP_TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  SKIP_ROW="{\"skill\":\"$SKIP_SKILL\",\"status\":\"skipped\",\"reason\":\"$SKIP_REASON\",\"completed\":false,\"converged\":false,\"timestamp\":\"$SKIP_TS\",\"commit\":\"$SKIP_COMMIT_SHORT\",\"commit_full\":\"$SKIP_COMMIT_FULL\"}"
+  if ! printf '%s\n' "$SKIP_ROW" >> "$GSTACK_HOME/projects/$SLUG/$BRANCH-reviews.jsonl"; then
+    echo "gstack-review-log: failed to append skip record to $GSTACK_HOME/projects/$SLUG/$BRANCH-reviews.jsonl" >&2
+    exit 1
+  fi
+  [ -s "$GSTACK_HOME/projects/$SLUG/$BRANCH-reviews.jsonl" ] || { echo "gstack-review-log: skip record verification failed" >&2; exit 1; }
+  exit 0
+fi
 
 # Compute binding fields (best-effort; empty outside a git repo).
 COMMIT_FULL=$(git rev-parse HEAD 2>/dev/null || true)
@@ -68,6 +102,7 @@ if [ -n "$COMMIT_FULL" ]; then
       MINGW*|MSYS*|CYGWIN*) command -v cygpath >/dev/null 2>&1 && WTREE_OBJECTS="$(cygpath -m "$WTREE_OBJECTS")" ;;
     esac
     trap 'rm -rf "$WTREE_OBJECTS"' EXIT
+    export GSTACK_REVIEW_WTREE_OBJECTS="$WTREE_OBJECTS"
     trap 'exit 130' INT TERM
     WTREE=$(GSTACK_WTREE_OBJECT_DIR="$WTREE_OBJECTS" "$SCRIPT_DIR/gstack-wtree" --review || true)
     export GIT_ALTERNATE_OBJECT_DIRECTORIES="$WTREE_OBJECTS${GIT_ALTERNATE_OBJECT_DIRECTORIES:+:$GIT_ALTERNATE_OBJECT_DIRECTORIES}"
@@ -122,7 +157,7 @@ if [ "$INPUT" = --check-shared-libs ] && [ "$#" -eq 2 ]; then
   exit $?
 fi
 usage() {
-  echo 'Usage: gstack-review-log JSON [--finish TOKEN] [--findings FILE] | --start SKILL [--fix-range] [--reservation ID] | --check-shared-libs TOKEN < finding.json' >&2
+  echo 'Usage: gstack-review-log JSON [--finish TOKEN] [--findings FILE] | --start SKILL [--fix-range] [--reservation ID] | --skip-record --skill <name> --reason <reason> | --check-shared-libs TOKEN < finding.json' >&2
   echo 'Exit codes: 0 written · 1 rejected · 2 usage' >&2
   exit 2
 }

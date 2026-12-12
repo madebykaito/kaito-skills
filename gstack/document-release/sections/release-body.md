@@ -90,7 +90,7 @@ notices until after the release.
 **Rules:**
 1. Read the entire CHANGELOG.md first. Understand what is already there.
 2. Only modify wording within existing entries. Never delete, reorder, or replace entries.
-3. Never regenerate a CHANGELOG entry from scratch. The entry was written by `/ship` from the
+3. Never regenerate a CHANGELOG entry from scratch. The entry was written by `/gstack-ship` from the
    actual diff and commit history. It is the source of truth. You are polishing prose, not
    rewriting history.
 4. If an entry looks wrong or incomplete, use AskUserQuestion — do NOT silently fix it.
@@ -125,6 +125,11 @@ After auditing each file individually, do a cross-doc consistency pass:
    should be discoverable from one of the two entry-point files.
 5. Flag any contradictions between documents. Auto-fix clear factual inconsistencies (e.g., a
    version mismatch). Use AskUserQuestion for narrative contradictions.
+6. **Conditional README quality check:** If `README.md` was modified in the incoming diff,
+   edited by any earlier step (Steps 3–6, including item 5 above), or updated for a public
+   release, run the conditional README quality check from `sections/audit-scope.md` on the
+   final `README.md` bytes. Skip completely when `README.md` is untouched across the diff
+   and Steps 3–6.
 
 In ship-owned mode, protected metadata/manifests stay untouched even for factual
 inconsistencies, and narrative contradictions return as blockers. This is the last
@@ -135,7 +140,7 @@ STOP. A partial audit or unresolved required correction is `blocked`, never `cur
 
 ## Step 7: TODOS.md Cleanup
 
-This is a second pass that complements `/ship`'s Step 14. Read `review/TODOS-format.md` (if
+This is a second pass that complements `/gstack-ship`'s Step 14. Read `review/TODOS-format.md` (if
 available) for the canonical TODO item format.
 
 If TODOS.md does not exist, skip this step.
@@ -158,7 +163,7 @@ If TODOS.md does not exist, skip this step.
 
 **Ask before changing VERSION** — the version number is the user's release decision.
 
-1. **Read the version source** (the same signal `/ship` uses):
+1. **Read the version source** (the same signal `/gstack-ship` uses):
    ```bash
    bun --no-env-file --config=/dev/null run ~/.claude/skills/gstack/bin/gstack-version-bump classify --base <base>
    ```
@@ -330,7 +335,7 @@ THE DOCS AND DIFF: <include current contents of each touched document, with its 
 
 **If `CODEX_MODE: ready` (or `unverified`) — run Codex:**
 
-Write the **complete prompt and context**, including actual plan/spec/source, to a private file. Substitute its shell-quoted path for `<prepared-prompt-file>`; never interpolate user text into shell source. Request severity (Critical, High, Medium or Low) per finding, a Recommendation: <action> because <reason> line, and `VERDICT: CLEAN` or `VERDICT: FINDINGS` as the last line.
+Write the **complete prompt and context**, including actual plan/spec/source, to a private file. Substitute its shell-quoted path for `<prepared-prompt-file>`; never interpolate user text into shell source. Request Critical/High/Medium/Low per finding, a Recommendation: <action> because <reason> line above `VERDICT`, and `VERDICT: CLEAN` or `VERDICT: FINDINGS` as the last line.
 
 ```bash
 # GSTACK_ACTIVE_HOST names the harness, never the model.
@@ -424,6 +429,12 @@ All approved cross-model doc fixes above are included in this commit, push, and 
 
 **Empty check first:** Run `git status` (never use `-uall`). If no documentation files were
 modified by this run (including approved VERSION/manifest updates), skip commit/push but still perform PR-body debt/title updates and produce the doc-health summary below.
+
+**README check before staging:** Compare `README.md` against the bytes checked in Step 6
+(including when `README.md` was untouched through Step 6 and an approved post-Step-6 review
+made the first edit). If `README.md` changed since Step 6 — or was edited for the first time
+after Step 6 — run the conditional README quality check from `sections/audit-scope.md` on
+the final `README.md` bytes before staging.
 
 **Commit:**
 
@@ -573,7 +584,7 @@ rmdir "<run-dir>"
 
 **PR/MR title sync (idempotent, always-on):**
 
-PR titles must start with `v<VERSION>` whenever the project has a version source — same rule as `/ship`. If Step 8 bumped VERSION after `/ship` had already created the PR, the title is now stale. This sub-step fixes it.
+PR titles must start with `v<VERSION>` whenever the project has a version source — same rule as `/gstack-ship`. If Step 8 bumped VERSION after `/gstack-ship` had already created the PR, the title is now stale. This sub-step fixes it.
 
 Run this entire block in one shell, substituting `github` or `gitlab` for `<platform>` from Step 0 and the base branch for `<base>`. No variables cross tool calls. No version source (NO_VERSION) or no PR/MR skips title sync; an update failure warns and continues.
 
@@ -617,7 +628,7 @@ Where status is one of:
 - Current — no changes needed
 - Voice polished — wording adjusted
 - Not bumped — user chose to skip
-- Already bumped — version was set by /ship
+- Already bumped — version was set by /gstack-ship
 - Skipped — file does not exist
 
 If the coverage map from Step 1.5 identified any gaps, append:
