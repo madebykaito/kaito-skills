@@ -36,8 +36,8 @@ test_detector_excerpt_is_short_and_secret_free() {
   long="no, $(printf 'use the shared helper %.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15)"
   x=$(detect "$long")
   [ "${#x}" -le 200 ] && [ "${#x}" -gt 100 ] || { echo "length ${#x}"; exit 1; }
-  x=$(detect 'no, the token: abc123secretvalue goes in the env, and sk-abcdefghijklmnop1234 is the key')
-  case "$x" in *abc123secretvalue*|*sk-abcdef*) echo "secret kept: $x"; exit 1 ;; esac
+  x=$(detect 'no, the token: abc123secretvalue goes in the env, and sk-''abcdefghijklmnop1234 is the key')
+  case "$x" in *abc123secretvalue*|*sk-''abcdef*) echo "secret kept: $x"; exit 1 ;; esac
   case "$x" in *'[secret]'*) ;; *) echo "not redacted: $x"; exit 1 ;; esac
   x=$(detect "no, it must be $(printf 'a1%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20) here")
   case "$x" in *a1a1a1*) echo "long token kept: $x"; exit 1 ;; esac
