@@ -33,6 +33,16 @@ sh ~/.kaito/store/helpmekaito/scripts/kaito-self.sh mode off
 
 `mode ask` asks before each upgrade, `mode auto` turns them back on. `snooze` silences the current new release for 7 days. In chat: "kaito, stop upgrading by yourself".
 
+## The learning-loop hooks do not fire
+
+- Start a new session after `./setup`; a running one keeps the hooks it started with.
+- Claude Code: `/hooks` lists them. Look for `kaito-hook.mjs` under SessionStart, UserPromptSubmit, Stop, PreCompact and SessionEnd. If they are missing, check that `~/.kaito/config.json` does not say `"hooks": false` and run `./setup` again.
+- Codex: hooks run only after you trust them. Open `/hooks` in Codex and trust the `kaito-hook.mjs` entries. `[features] hooks = false` in `~/.codex/config.toml` turns all Codex hooks off.
+- `node` must be on the `PATH` the host gives its hooks.
+- Test one by hand: `echo '{"session_id":"x","cwd":"'"$PWD"'"}' | node ~/.kaito/store/helpmekaito/scripts/kaito-hook.mjs SessionStart` prints the memory for the folder.
+
+To stop them, run `./setup --no-hooks`. It removes them and keeps them off through upgrades.
+
 ## `another setup is running`
 
 A setup was cut off. If no other setup is running, remove the lock and run it again:

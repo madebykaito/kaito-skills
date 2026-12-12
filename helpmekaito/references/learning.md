@@ -1,6 +1,6 @@
 # Learning
 
-helpmekaito keeps what it learns about this user and this repo, and reads it back at the start of each task. `M=~/.kaito/store/helpmekaito/scripts/kaito-mem.sh`. Design: `docs/learning-loop.md` in the kaito-skills repo.
+helpmekaito keeps what it learns about this user and this repo, and reads it back at the start of each task. This is the one reference for writing memory; facts and file layout are in [memory.md](memory.md). `M=~/.kaito/store/helpmekaito/scripts/kaito-mem.sh`. Design: `docs/learning-loop.md` in the kaito-skills repo.
 
 ## Apply
 
@@ -26,13 +26,35 @@ At the closeout of every routed task, assess whether the completed work produced
 
 To decide yourself instead of the automatic match: `sh "$M" propose "<text>" [--topic <t>]` prints up to five near entries with ids and a `suggest:` line. Then `printf '%s' "<text>" | sh "$M" apply add <kind>`, `printf '%s' "<text>" | sh "$M" apply update <id>`, `sh "$M" apply confirm <id>` or `sh "$M" apply retire <id>`. Like `capture`, `apply` closes the task.
 
-`sh "$M" vote <id> +` when a shown learning helped, `vote <id> -` when it misled you. Votes rank learnings and drive promotion and retirement.
+## Closeout
 
-## Closeout result
+Complete the assessment even when there is nothing to save, then end with one `closeout`: `sh "$M" closeout saved` after captures, `closeout nothing_to_save` when nothing is durable, `closeout skipped` when the user said not to keep it (no capture then). Keep `nothing_to_save` quiet in the final answer. Say when memory is blocked and give the operational reason the writer returned. The closeout does not create global memory unless the user made its cross-project scope explicit.
 
-Complete the assessment even when there is nothing to save. Keep `nothing_to_save` quiet in the final answer. Say when memory is blocked and give the operational reason the writer returned. A user instruction not to retain a learning is `skipped`, with no writer call: record it with `sh "$M" closeout skipped`. The closeout does not create global memory unless the user made its cross-project scope explicit.
+`closeout` prints its result word, then what is left to judge:
 
-`kaito-mem.sh where task` records the start of a routed task, and a `capture` that was assessed (also one the write gate rejected, but not a usage error or a secret) or a `closeout` records its end. The record is best effort and never changes what those commands print. When the next `where task` prints `closeout_missed:`, an earlier routed task in this project has no recorded closeout. Tell the user in one line. If this session still holds that work, review it and capture now. It may also be a task still running in another session, so do not treat it as an error.
+- `vote:` the lessons loaded for this task that have no vote. `sh "$M" vote <id> +` if it helped, `-` if it misled you or the user corrected it, `0` if it did not matter. An unvoted lesson is left as it is. Votes rank learnings and drive promotion, retirement and the guard ladder.
+- `inbox:` possible corrections the prompt hook saw in the user's words (below). A `[matches <id>]` lesson is one the correction may contradict: vote it `-`.
+
+`sh "$M" closeout status` prints the task state on its own: `open=`, `routed=`, `session=`, `start=`, `loaded=`, `unvoted=`, `inbox=`.
+
+## The task ledger
+
+`where task` records the start of a routed task in `~/.kaito/closeout/` (per machine), with the time, the host session id when a hook gave one, and the ids `where` printed. `where --skill <name>` marks the task as routed, and starts one when none is open. A `capture` that was assessed (also one the gate rejected, not a usage error or a secret), `learn`, `note`, `apply` or `closeout` closes it. The record is best effort and never changes what those commands print.
+
+A second `where task` in the same session, or within 15 minutes of an open start that has no session id (`closeout.window_minutes` in `~/.kaito/config.json`), reuses the open task. Otherwise the open task is marked missed, and `where task` prints `closeout_missed:` and `closeout_backfill:`. Tell the user in one line. If this session still holds that work, capture from it now. It may also be a task still running in another session, so do not treat it as an error.
+
+Only the lead session opens and closes a task. A subagent does not run `where task` or `closeout`; the lead puts the lessons it needs in the brief.
+
+## Host hooks
+
+`./setup` adds hooks for Claude Code and Codex (`kaito-hook.mjs`); `./setup --no-hooks` or `"hooks": false` in `~/.kaito/config.json` turns them off.
+
+- SessionStart prints the `where` output as context and opens the session (not yet a routed task). Do not run `where task` again for that session's first task.
+- UserPromptSubmit checks the prompt for correction phrasing ("no,", "don't", "I said", "you forgot", "not X, use Y") and keeps a short excerpt in the inbox, never in memory. `sh "$M" inbox list`, `inbox drop <n>`, `inbox clear`. Capture a lasting one with `printf '%s' "<what to do instead>" | sh "$M" capture correction --src correction`, then clear the inbox.
+- Stop: when a routed task of this session is still open, the hook asks once for the closeout.
+- PreCompact keeps the open task, its lesson ids and the user's corrections in the summary. SessionEnd only marks the session ended.
+
+Without hooks (other hosts, or turned off) the next `where task` reports the miss as above.
 
 ## Do not capture
 
@@ -49,10 +71,15 @@ Run `sh "$M" curate` when `where` prints `curate_due:` (duplicates, a learning t
 - `stale:` (not confirmed for 30 days): if it is still true, capture it again, which confirms it; if not, `sh "$M" forget <id>`.
 - `promote:` (seen on two days, or voted helpful twice): `sh "$M" promote <id>` turns it into a `rule:` line, which `where` always prints. If it is a procedure of several steps, ask the user whether to save it as a local skill in `.claude/skills/<name>/SKILL.md`; on a yes write it, run `kaito-project.sh record` ([project.md](project.md)) and `forget` the learning.
 - `retire:` (voted harmful at least twice, and more harmful than helpful): `sh "$M" forget <id>`.
+- `guard:` (a rule that could be checked instead of remembered): see the guard ladder below.
 
 `forget` and `promote` take an id or the text. Without an id they look in the project file first, then in `global.md`; add `global` or `project` as a last argument to pick one. `forget` moves the entry to the archive: `sh "$M" archive list`, `sh "$M" archive restore <id>`. `sh "$M" compact` is the bigger clean-up ([memory.md](memory.md)).
 
 Never edit or delete a learning any other way, and never forget one the report did not name unless the user asks.
+
+## Guard ladder
+
+A lesson climbs while it keeps mattering: fact, then lesson (scoped with `--scope`), then `rule:` (`promote`), then a checklist line in the skill's `SKILL.md`, then a script, test or hook that checks it. `curate` prints `guard:` for a rule that reads like a mechanical check (a command, a path glob, "always run", "never", "before commit") or that was voted harmful at least once although it was loaded. Those are suggestions: ask the user, write the checklist line or check yourself, then record it with `sh "$M" guard <id> "<path or short note>"`. A guarded entry is no longer loaded by `where`; `show` still lists it with `status=guarded`. Never edit a `SKILL.md` or add a check script on a `guard:` line alone.
 
 ## Measure
 

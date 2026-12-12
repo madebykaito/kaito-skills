@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install kaito-skills into $KAITO_HOME/store and link them per agent.
-# Usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--uninstall] [--purge]
+# Usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--no-hooks] [--uninstall] [--purge]
 set -eu
 
 # Windows runs this under Git Bash (MSYS2). Paths stay in /c/Users form here; cygpath converts.
@@ -30,7 +30,7 @@ NUDGE_LINE='For design, motion, copy, SEO, video, media, research or code-qualit
 J="$REPO/helpmekaito/scripts/kaito-json.mjs"
 SYNC="$REPO/helpmekaito/scripts/kaito-sync.mjs"
 
-GSTACK=1 CODEGRAPH=1 UNINSTALL=0 PURGE=0 YES=0 UPGRADE=0 REASK=0
+GSTACK=1 CODEGRAPH=1 HOOKS=1 UNINSTALL=0 PURGE=0 YES=0 UPGRADE=0 REASK=0
 for a in "$@"; do
   case "$a" in
     --yes) YES=1 ;;
@@ -38,9 +38,10 @@ for a in "$@"; do
     --upgrade) UPGRADE=1 YES=1 ;;  # unattended re-install: every question keeps what is there
     --no-gstack) GSTACK=0 ;;
     --no-codegraph) CODEGRAPH=0 ;;
+    --no-hooks) HOOKS=0 ;;  # kept as "hooks": false in config.json, so later upgrades leave them off
     --uninstall) UNINSTALL=1 ;;
     --purge) UNINSTALL=1 PURGE=1 ;;
-    *) echo "usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--uninstall] [--purge]" >&2; exit 2 ;;
+    *) echo "usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--no-hooks] [--uninstall] [--purge]" >&2; exit 2 ;;
   esac
 done
 
@@ -610,6 +611,34 @@ hook_stage() {
   node "$J" add "$SETTINGS" hooks.SessionStart "$e"
 }
 
+# The learning-loop hooks (helpmekaito/scripts/kaito-hook.mjs): Claude Code settings.json, and Codex hooks.json when
+# Codex is here. On by default. --no-hooks, or "hooks": false in config.json, removes them. Groups are ours when their
+# command runs kaito-hook.mjs; the user's own hooks and settings are left as they are.
+learn_hooks_stage() {
+  [ "$HOOKS" = 1 ] || node "$J" set "$CONFIG" hooks false
+  if [ "$(node "$J" get "$CONFIG" hooks)" = false ]; then
+    remove_learn_hooks; echo "hooks: off (\"hooks\": false in $CONFIG)"; return 0
+  fi
+  hk="$STORE/helpmekaito/scripts/kaito-hook.mjs"
+  [ -f "$hk" ] || return 0
+  r=$(node "$hk" install "$SETTINGS" claude "$hk") || { echo "warning: could not add the kaito hooks to $SETTINGS"; r=""; }
+  rc="" where="Claude Code"
+  if [ -d "$CODEX_DIR" ]; then
+    if rc=$(node "$hk" install "$CODEX_DIR/hooks.json" codex "$hk" 2>&1); then where="Claude Code and Codex (trust them once with /hooks in Codex)"
+    else echo "warning: could not add the kaito hooks to Codex: $rc"; rc=""; fi
+  fi
+  if [ "$r" = installed ] || [ "$rc" = installed ]; then echo "hooks: learning-loop hooks added for $where. Turn off: ./setup --no-hooks"; fi
+}
+remove_learn_hooks() {
+  hk="$REPO/helpmekaito/scripts/kaito-hook.mjs"
+  [ -f "$hk" ] || hk="$STORE/helpmekaito/scripts/kaito-hook.mjs"
+  [ -f "$hk" ] || return 0
+  node "$hk" uninstall "$SETTINGS" claude >/dev/null || echo "warning: could not remove the kaito hooks from $SETTINGS"
+  if [ -f "$CODEX_DIR/hooks.json" ]; then
+    node "$hk" uninstall "$CODEX_DIR/hooks.json" codex >/dev/null || echo "warning: could not remove the kaito hooks from $CODEX_DIR/hooks.json"
+  fi
+}
+
 codexwrite_stage() {
   ask codexwrite "Let Codex write to ~/.kaito (adds it to Codex writable_roots)?" n || return 0
   c="$CODEX_DIR/config.toml"
@@ -630,6 +659,7 @@ consent_uninstall() {
   done
   e=$(node "$J" get "$STATE" managed_hook)
   if [ -n "$e" ]; then node "$J" rm "$SETTINGS" hooks.SessionStart "$e"; fi
+  remove_learn_hooks
   remove_block "$HOME/.claude/CLAUDE.md" "<!-- kaito:begin -->" "<!-- kaito:end -->"
   remove_block "$CODEX_DIR/AGENTS.md" "<!-- kaito:begin -->" "<!-- kaito:end -->"
   remove_block "$CODEX_DIR/config.toml" "# kaito:begin" "# kaito:end"
@@ -819,5 +849,6 @@ write_state
 perms_stage
 nudge_stage
 hook_stage
+learn_hooks_stage
 codexwrite_stage
 summary

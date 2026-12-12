@@ -7,7 +7,8 @@ mk_repo() {
   R="$(mktemp -d)/kaito-skills"
   node "$REPO/helpmekaito/scripts/kaito-sync.mjs" mirror -x .git -x .codegraph -x ./gstack -x ./.superpowers -x node_modules "$@" "$REPO" "$R"
 }
-run_setup() { "$R/setup" --yes --no-gstack --no-codegraph "$@" > "$HOME/out" 2>&1 || { cat "$HOME/out"; exit 1; }; }
+# --no-hooks: these tests check exact settings.json hook lists; the learning-loop hooks are tested in setup.test.sh
+run_setup() { "$R/setup" --yes --no-gstack --no-codegraph --no-hooks "$@" > "$HOME/out" 2>&1 || { cat "$HOME/out"; exit 1; }; }
 S() { echo "$HOME/.claude/settings.json"; }
 allow() { node "$J" each "$(S)" permissions.allow; }
 

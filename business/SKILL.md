@@ -31,7 +31,7 @@ One person runs several brands from one Mac. This skill is the foundation the bu
    - Exit 4 printing `none`: no owner exists. Offer to add one (below), or do the work with no owner: then nothing owner-specific is read or written.
    - Exit 4 with `not found`: the named owner does not exist. Stop and ask; never fall back to no owner.
 
-2. Read memory for that owner: `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh where task --owner <id>`. It prints the repo memory plus that owner's `owner.md`, never another owner's. helpmekaito runs both steps for you when it routes here.
+2. Read memory for that owner. When helpmekaito routed here it already ran both steps: skip this one. Otherwise run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh where --owner <id>`, without `task`, so no second task is started. It prints the repo memory plus that owner's `owner.md`, never another owner's.
 
 3. Read the owner's files in `root` that the job needs: `brand.md`, `voice.md`, `icp.md`, `offers.json`, `channels.json`, `consent.json`. A missing file is a gap to name, not a fact to invent.
 

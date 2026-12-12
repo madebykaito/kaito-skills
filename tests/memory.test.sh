@@ -92,7 +92,7 @@ test_tracker_write_respects_the_memory_lock() {
 
 test_mirror_called() {
   mk_home; proj app
-  d=$(mktemp -d); mkdir -p "$d"; cp "$MEM" "$d/"; cp "$CG" "$d/"; cp "$REPO/helpmekaito/scripts/kaito-memory-lock.sh" "$REPO/helpmekaito/scripts/kaito-memory.mjs" "$d/"
+  d=$(mktemp -d); mkdir -p "$d"; cp "$MEM" "$d/"; cp "$CG" "$d/"; cp "$REPO/helpmekaito/scripts/kaito-memory-lock.sh" "$REPO/helpmekaito/scripts/kaito-memory.mjs" "$REPO/helpmekaito/scripts/kaito-ledger.mjs" "$d/"
   printf '#!/bin/sh\necho "$@" >> "$HOME/mirror.log"\nexit 1\n' > "$d/kaito-obsidian.sh"; chmod +x "$d/kaito-obsidian.sh"
   (cd "$P" && sh "$d/kaito-mem.sh" note global "a global fact for the mirror") || exit 1
   grep -qx 'push global.md' "$HOME/mirror.log" || { cat "$HOME/mirror.log"; exit 1; }

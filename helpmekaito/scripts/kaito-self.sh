@@ -119,6 +119,7 @@ uninstall() {
   if [ "$yes" = 0 ]; then
     n=$(count links); e=$(($(count managed_overrides) + $(count managed_permissions)))
     [ -z "$(jget "$S" managed_hook)" ] || e=$((e + 1))
+    ! grep -q 'kaito-hook.mjs' "$HOME/.claude/settings.json" 2>/dev/null || e=$((e + 5))  # the learning-loop hooks
     t=$(count taken_over)
     p=$(node -e 'try { console.log(Object.keys(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).disabled_plugins || {}).join(", ")) } catch {}' "$S")
     echo "would remove:"
