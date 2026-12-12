@@ -40,13 +40,24 @@ test_capture_saved_closes_task() {
 
 test_capture_already_present_closes_task() {
   mk_home; proj app
-  on 2026-06-26 learn convention 'the staging deploy uses pnpm' || exit 1
+  on 2026-06-27 learn convention 'the staging deploy uses pnpm' || exit 1
   start_task
+  cp "$f" "$P/before" || exit 1
   out=$(printf '%s\n' 'the staging deploy uses pnpm' | on 2026-06-27 capture worked 2>"$P/error") || exit 1
   assert_eq "$out" already_present receipt
   assert_eq "$(cat "$P/error")" '' stderr
-  assert_eq "$(cat "$f")" 'learn: convention 1 2026-06-26 the staging deploy uses pnpm' learning
-  assert_eq "$(cat "$M/learning.log")" "2026-06-26 $s convention" log
+  cmp "$P/before" "$f" || exit 1
+  assert_eq "$(cat "$M/learning.log")" "2026-06-27 $s convention" log
+  assert_closed_and_clean_restart
+}
+
+test_capture_rejected_by_the_gate_closes_task() {
+  mk_home; proj app; start_task
+  out=$(printf '%s\n' 'merged the fix for KAI-42 today' | on 2026-06-27 capture convention 2>"$P/error")
+  assert_eq "$?" 65 rejected
+  case "$out" in "rejected: "*) ;; *) echo "receipt: $out"; exit 1 ;; esac
+  assert_eq "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" 1 one_line
+  assert_no "$f"
   assert_closed_and_clean_restart
 }
 
@@ -149,11 +160,11 @@ test_capture_rejection_keeps_task_open_for_retry() {
   printf '\n' | on 2026-06-27 capture convention >/dev/null 2>&1
   assert_eq "$?" 2 empty
   cmp "$P/open" "$state" || exit 1
-  printf '%s\n' 'use pnpm' | on 2026-06-27 capture bogus >/dev/null 2>&1
+  printf '%s\n' 'use pnpm for every install' | on 2026-06-27 capture bogus >/dev/null 2>&1
   assert_eq "$?" 2 kind
   cmp "$P/open" "$state" || exit 1
   assert_no "$f"
-  out=$(printf '%s\n' 'use pnpm' | on 2026-06-27 capture convention) || exit 1
+  out=$(printf '%s\n' 'use pnpm for every install' | on 2026-06-27 capture convention) || exit 1
   assert_eq "$out" saved retry
   assert_closed_and_clean_restart
 }
@@ -178,7 +189,7 @@ test_non_routed_commands_leave_state_untouched() {
   for phase in before after; do
     for cmd in note learn dir changed; do
       case "$cmd" in
-        note) on 2026-06-28 note project "note $phase" || exit 1 ;;
+        note) on 2026-06-28 note project "a project note made $phase" || exit 1 ;;
         learn) on 2026-06-28 learn convention "lesson $phase" || exit 1 ;;
         dir) assert_eq "$(on 2026-06-28 dir)" "$M" dir ;;
         changed) assert_eq "$(KAITO_TODAY=2026-06-28 sh "$PROJECT" changed "$P")" new changed ;;
@@ -201,43 +212,29 @@ test_where_cap_preserves_miss_and_priority_order() {
   mem set board 'trello b1 Main' || exit 1
   { i=0; while [ "$i" -lt 40 ]; do i=$((i + 1)); printf 's%s\tp%s\td\n' "$i" "$i"; done; } > "$P/skills" || exit 1
   mem local-skills < "$P/skills" || exit 1
-  for i in 1 2 3 4 5 6 7 8 9 10; do on 2026-06-25 learn convention "fact number $i stands alone" || exit 1; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do on 2026-06-25 learn convention "red$i green$i blue$i stand alone" || exit 1; done
   on 2026-06-23 learn preference 'confirmed twice' global &&
     on 2026-06-24 learn preference 'confirmed twice' global &&
     on 2026-06-26 learn correction 'newest wins ties' &&
     on 2026-06-27 learn worked 'a project rule' && mem promote 'a project rule' &&
     on 2026-06-27 learn worked 'a global rule' global && mem promote 'a global rule' &&
-    mem note project 'a plain note' || exit 1
+    mem note project 'a plain note about the project' || exit 1
   start_task
   on 2026-06-28 where > "$P/plain" || exit 1
   on 2026-06-28 where task > "$P/routed" || exit 1
   assert_eq "$(sed -n '4,6p' "$P/routed")" "$(miss_line 2026-06-27)
 board: trello b1 Main
-local_skill: s1 p1 d" first_lines
-  assert_eq "$(grep -c '^local_skill:' "$P/routed")" 40 skills
-  assert_eq "$(sed -n '45,49p' "$P/routed")" 'local_skill: s40 p40 d
-rule: a project rule
+local_skills: 40; kaito-mem.sh where --skills lists them" first_lines
+  assert_eq "$(grep -c '^local_skill:' "$P/routed")" 0 skills
+  assert_eq "$(sed -n '7,10p' "$P/routed" | sed 's/ \[[FLR][0-9a-f]*\]$//')" 'rule: a project rule
 rule: a global rule
-learn: preference 2 2026-06-24 confirmed twice
-learn: correction 1 2026-06-26 newest wins ties' priority
+learn: confirmed twice
+learn: newest wins ties' priority
   assert_eq "$(grep -c '^learn:' "$P/routed")" 10 learnings
-  assert_eq "$(tail -n 2 "$P/routed")" 'learn_more: 2 not shown; run kaito-mem.sh curate
-...' end
+  assert_eq "$(tail -n 2 "$P/routed" | sed 's/ \[[FLR][0-9a-f]*\]$//')" '- a plain note about the project
+more: 2 entries not shown; kaito-mem.sh show [--topic <t>] lists them' end
   sed '4d' "$P/routed" > "$P/without-warning" || exit 1
   cmp "$P/plain" "$P/without-warning" || exit 1
-
-  head -n 21 "$P/skills" | mem local-skills || exit 1
-  mem note project 'another plain note' || exit 1
-  on 2026-06-29 where > "$P/plain" || exit 1
-  on 2026-06-29 where task > "$P/routed" || exit 1
-  assert_eq "$(wc -l < "$P/plain" | tr -d ' ')" 40 plain_cap
-  assert_eq "$(wc -l < "$P/routed" | tr -d ' ')" 40 routed_cap
-  assert_eq "$(sed -n '4p' "$P/routed")" "$(miss_line 2026-06-28)" warning_at_cap
-  assert_eq "$(sed -n '39s/^- [^ ]* //p' "$P/plain")" 'a plain note' last_note
-  assert_eq "$(tail -n 1 "$P/routed")" '...' routed_tail
-  head -n 38 "$P/plain" > "$P/plain-top" || exit 1
-  sed '4d;40d' "$P/routed" > "$P/routed-top" || exit 1
-  cmp "$P/plain-top" "$P/routed-top" || exit 1
 }
 
 test_projects_keep_separate_state_including_spaces() {

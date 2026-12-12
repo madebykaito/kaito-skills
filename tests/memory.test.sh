@@ -20,14 +20,12 @@ test_where_outside_git() {
   out=$(cd "$P" && sh "$MEM" where)
   echo "$out" | grep -qx "slug=$(sh "$CG" slug "$P")" || exit 1
   echo "$out" | grep -qx 'indexed=n/a' || exit 1
-  mkdir -p "$KAITO_HOME/memory"; echo "- index line" > "$KAITO_HOME/memory/MEMORY.md"
+  mkdir -p "$KAITO_HOME/memory"; echo "- projects/other-1a2b3c4d.md github.com/example/other" > "$KAITO_HOME/memory/MEMORY.md"
   echo "- global fact" > "$KAITO_HOME/memory/global.md"
-  (cd "$P" && sh "$MEM" where) | grep -qx -- '- index line' || exit 1
-  (cd "$P" && sh "$MEM" where) | grep -qx -- '- global fact' || exit 1
-  for i in $(seq 1 60); do echo "- l$i" >> "$KAITO_HOME/memory/MEMORY.md"; done
   out=$(cd "$P" && sh "$MEM" where)
-  assert_eq "$(echo "$out" | wc -l | tr -d ' ')" 40 lines
-  assert_eq "$(echo "$out" | tail -1)" "..." tail
+  # the index names other projects: it is never printed (it used to fill every project's output)
+  ! echo "$out" | grep -q 'other' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^- global fact \[F[0-9a-f]\{6\}\]$' || { echo "$out"; exit 1; }
 }
 
 test_no_index_offer_for_home() {
@@ -38,8 +36,8 @@ test_no_index_offer_for_home() {
 
 test_note_project_creates_index_line_once() {
   mk_home; proj app; s=$(sh "$CG" slug "$P")
-  (cd "$P" && sh "$MEM" note project "uses pnpm") 
-  (cd "$P" && sh "$MEM" note project "tests: pnpm test")
+  (cd "$P" && sh "$MEM" note project "uses pnpm for every package") || exit 1
+  (cd "$P" && sh "$MEM" note project "the tests run with pnpm test") || exit 1
   f="$KAITO_HOME/memory/projects/$s.md"
   assert_eq "$(grep -c "^- $(date +%Y-%m-%d) " "$f")" 2 notes
   assert_eq "$(grep -c "projects/$s.md" "$KAITO_HOME/memory/MEMORY.md")" 1 index
@@ -76,7 +74,7 @@ test_note_read_only_fallback() {
 
 test_tracker_write_respects_the_memory_lock() {
   mk_home; proj app
-  (cd "$P" && sh "$MEM" note project "keep this note") || exit 1
+  (cd "$P" && sh "$MEM" note project "keep this note in project memory") || exit 1
   lock="$KAITO_HOME/memory/.lock"
   mkdir "$lock"
   printf '%s\n' "$$" > "$lock/owner"
@@ -94,9 +92,9 @@ test_tracker_write_respects_the_memory_lock() {
 
 test_mirror_called() {
   mk_home; proj app
-  d=$(mktemp -d); mkdir -p "$d"; cp "$MEM" "$d/"; cp "$CG" "$d/"; cp "$REPO/helpmekaito/scripts/kaito-memory-lock.sh" "$d/"
+  d=$(mktemp -d); mkdir -p "$d"; cp "$MEM" "$d/"; cp "$CG" "$d/"; cp "$REPO/helpmekaito/scripts/kaito-memory-lock.sh" "$REPO/helpmekaito/scripts/kaito-memory.mjs" "$d/"
   printf '#!/bin/sh\necho "$@" >> "$HOME/mirror.log"\nexit 1\n' > "$d/kaito-obsidian.sh"; chmod +x "$d/kaito-obsidian.sh"
-  (cd "$P" && sh "$d/kaito-mem.sh" note global "hi") || exit 1
+  (cd "$P" && sh "$d/kaito-mem.sh" note global "a global fact for the mirror") || exit 1
   grep -qx 'push global.md' "$HOME/mirror.log" || { cat "$HOME/mirror.log"; exit 1; }
 }
 
@@ -111,7 +109,7 @@ test_note_is_literal() {
 
 test_note_newline_and_secret_shapes() {
   mk_home; P="$(mktemp -d)/app"; mkdir -p "$P"; git -C "$P" init -q
-  (cd "$P" && sh "$REPO/helpmekaito/scripts/kaito-mem.sh" note project "x
+  (cd "$P" && sh "$REPO/helpmekaito/scripts/kaito-mem.sh" note project "a fact that spans lines
 codegraph: yes") || exit 1
   ! grep -rq '^codegraph:' "$KAITO_HOME/memory/projects" || exit 1
   (cd "$P" && sh "$REPO/helpmekaito/scripts/kaito-mem.sh" note global "password is hunter2" 2>/dev/null) && exit 1
@@ -123,14 +121,14 @@ test_dir_default_and_custom() {
   assert_eq "$(sh "$MEM" dir)" "$KAITO_HOME/memory" default
   mkdir -p "$KAITO_HOME"; printf '{"memory":{"path":"~/vault/kaito"}}' > "$KAITO_HOME/config.json"
   assert_eq "$(sh "$MEM" dir)" "$HOME/vault/kaito" custom
-  proj app; (cd "$P" && sh "$MEM" note global "moved") || exit 1
+  proj app; (cd "$P" && sh "$MEM" note global "the memory folder moved fine") || exit 1
   grep -q moved "$HOME/vault/kaito/global.md" || exit 1
 }
 
 test_custom_path_note_where_decision() {
   mk_home; proj app; s=$(sh "$CG" slug "$P")
   mkdir -p "$KAITO_HOME"; printf '{"memory":{"path":"~/mem"}}' > "$KAITO_HOME/config.json"
-  (cd "$P" && sh "$MEM" note project "uses pnpm" && sh "$MEM" codegraph-decision yes) || exit 1
+  (cd "$P" && sh "$MEM" note project "uses pnpm for every package" && sh "$MEM" codegraph-decision yes) || exit 1
   grep -q 'uses pnpm' "$HOME/mem/projects/$s.md" || exit 1
   grep -qx 'codegraph: yes' "$HOME/mem/projects/$s.md" || exit 1
   grep -q "projects/$s.md" "$HOME/mem/MEMORY.md" || exit 1
@@ -142,15 +140,19 @@ test_custom_path_note_where_decision() {
 
 test_where_board_and_skills_first() {
   mk_home; proj app
-  (cd "$P" && sh "$MEM" set board "trello b1 Main" && sh "$MEM" set brief_fp abc123 &&
+  (cd "$P" && sh "$MEM" set board "trello b1 Main" && sh "$MEM" set brief_fp abc123 && sh "$MEM" codegraph-decision yes &&
     printf 'one\t.claude/skills/one/SKILL.md\tdoes one\n' | sh "$MEM" local-skills) || exit 1
-  for i in $(seq 1 60); do (cd "$P" && sh "$MEM" note project "fact $i"); done
+  for i in $(seq 1 60); do (cd "$P" && sh "$MEM" note project "a plain project fact number $i") || exit 1; done
   out=$(cd "$P" && sh "$MEM" where)
   assert_eq "$(echo "$out" | sed -n 4p)" "board: trello b1 Main" board
-  assert_eq "$(echo "$out" | sed -n 5p)" "local_skill: one .claude/skills/one/SKILL.md does one" skill
-  assert_eq "$(echo "$out" | wc -l | tr -d ' ')" 40 lines
-  assert_eq "$(echo "$out" | grep -c '^board:')" 1 "board once"
-  assert_eq "$(echo "$out" | grep -c '^local_skill:')" 1 "skill once"
+  assert_eq "$(echo "$out" | sed -n 5p)" "codegraph: yes" codegraph
+  # the host already has the repo's skills: where prints a count, where --skills the lines
+  assert_eq "$(echo "$out" | sed -n 6p)" "local_skills: 1; kaito-mem.sh where --skills lists them" skills
+  assert_eq "$(echo "$out" | grep -c '^local_skill:')" 0 "no skill lines"
+  ! echo "$out" | grep -q 'abc123' || { echo "brief_fp printed"; exit 1; }
+  assert_eq "$(cd "$P" && sh "$MEM" where --skills)" "local_skill: one .claude/skills/one/SKILL.md does one" "where --skills"
+  [ "$(printf '%s\n' "$out" | wc -c)" -le 6000 ] || { echo "over budget"; exit 1; }
+  echo "$out" | grep -q '^- a plain project fact number 60 \[' || { echo "newest fact missing"; exit 1; }
 }
 
 test_set_and_local_skills_replace() {
@@ -167,4 +169,73 @@ test_set_and_local_skills_replace() {
   (cd "$P" && sh "$MEM" set other x 2>/dev/null); assert_eq "$?" 2 key
   (cd "$P" && printf 'a\tp\tpassword is x\n' | sh "$MEM" local-skills 2>/dev/null); assert_eq "$?" 2 secret2
   grep -qx 'board: trello b2 B' "$f" || exit 1
+}
+
+test_non_git_subfolder_uses_the_nearest_project_above() {
+  mk_home; proj notes; mkdir -p "$P/sub/deep"
+  (cd "$P" && sh "$MEM" note project "the notes folder keeps meeting notes") || exit 1
+  assert_eq "$(cd "$P/sub/deep" && sh "$MEM" slug)" "$(sh "$CG" slug "$P")" slug
+  (cd "$P/sub/deep" && sh "$MEM" where) | grep -q 'keeps meeting notes' || exit 1
+  (cd "$P/sub/deep" && sh "$MEM" note project "a second fact from a subfolder") || exit 1
+  assert_eq "$(ls "$KAITO_HOME/memory/projects" | grep -c '\.md$')" 1 "one project file"
+  # with no project above, a plain folder keeps its own slug
+  proj other; mkdir -p "$P/sub"
+  assert_eq "$(cd "$P/sub" && sh "$MEM" slug)" "$(sh "$CG" slug "$P/sub")" own
+}
+
+test_workspace_folder_refuses_project_writes() {
+  mk_home; proj ws; git -C "$P" init -q a >/dev/null; mkdir "$P/b"; git -C "$P/b" init -q
+  out=$(cd "$P" && sh "$MEM" where) || exit 1
+  echo "$out" | grep -qx 'workspace: 2 repos; project memory is off in this folder, cd into one repo for it' || { echo "$out"; exit 1; }
+  err=$(cd "$P" && sh "$MEM" note project "a fact for the whole folder" 2>&1); assert_eq "$?" 2 note
+  case "$err" in *"holds 2 git repos"*) ;; *) echo "$err"; exit 1 ;; esac
+  (cd "$P" && printf '%s\n' 'a lesson for the whole folder' | sh "$MEM" capture convention >/dev/null 2>&1); assert_eq "$?" 2 capture
+  (cd "$P" && sh "$MEM" set board "trello b1 Main" >/dev/null 2>&1); assert_eq "$?" 2 set
+  assert_no "$KAITO_HOME/memory/projects"
+  (cd "$P" && sh "$MEM" note global "global facts still save from here") || exit 1
+  grep -q 'still save' "$KAITO_HOME/memory/global.md" || exit 1
+  # inside one of the repos, project memory works
+  (cd "$P/a" && sh "$MEM" note project "repo a has its own memory") || exit 1
+}
+
+test_stale_lock_is_broken_and_a_live_one_is_not() {
+  mk_home; proj app; lock="$KAITO_HOME/memory/.lock"; host=$(uname -n | tr ' ' '-')
+  mkdir -p "$lock"
+  sh -c 'exit 0' & dead=$!; wait "$dead"
+  printf '%s %s %s\n' "$dead" "$host" "$(date +%s)" > "$lock/owner"
+  err=$(cd "$P" && sh "$MEM" note project "saved after a crashed writer" 2>&1) || { echo "$err"; exit 1; }
+  case "$err" in *"removed a stale memory lock (pid $dead on $host has exited)"*) ;; *) echo "notice: $err"; exit 1 ;; esac
+  assert_no "$lock"
+  mkdir -p "$lock"; printf '%s %s %s\n' "$$" other-host 1000000000 > "$lock/owner"
+  (cd "$P" && sh "$MEM" note project "saved after an old lock elsewhere" 2>/dev/null) || exit 1
+  mkdir -p "$lock"; printf '%s\n' "$$" > "$lock/owner"; touch -t 202001010000 "$lock/owner" "$lock"
+  (cd "$P" && sh "$MEM" note project "saved after an old-format lock" 2>/dev/null) || exit 1
+  assert_eq "$(grep -c '^- ' "$KAITO_HOME/memory/projects/$(sh "$CG" slug "$P").md")" 3 saved
+  # a live writer on this host is never broken
+  mkdir -p "$lock"; printf '%s %s %s\n' "$$" "$host" "$(date +%s)" > "$lock/owner"
+  (cd "$P" && sh "$MEM" note project "must wait for the live writer" >/dev/null 2>&1); assert_eq "$?" 74 busy
+  assert_eq "$(cut -d' ' -f1 "$lock/owner")" "$$" kept
+  rm -r "$lock"
+}
+
+test_writes_leave_no_temp_files_and_record_the_lock_owner() {
+  mk_home; proj app
+  (cd "$P" && sh "$MEM" note project "one fact written atomically" && sh "$MEM" note global "a global fact written atomically" &&
+    printf '%s\n' 'a lesson written atomically' | sh "$MEM" capture convention >/dev/null) || exit 1
+  assert_eq "$(find "$KAITO_HOME/memory" -name '*.tmp' | wc -l | tr -d ' ')" 0 temp
+  assert_no "$KAITO_HOME/memory/.lock"
+  . "$REPO/helpmekaito/scripts/kaito-memory-lock.sh"
+  ( memory_lock "$KAITO_HOME/memory" && cat "$KAITO_HOME/memory/.lock/owner" ) > "$HOME/owner" || exit 1
+  grep -qx "[0-9]* $(uname -n | tr ' ' '-') [0-9]*" "$HOME/owner" || { cat "$HOME/owner"; exit 1; }
+  assert_no "$KAITO_HOME/memory/.lock"
+}
+
+test_where_reports_sync_conflict_copies_once() {
+  mk_home; proj app
+  (cd "$P" && sh "$MEM" note global "a global fact before the conflict") || exit 1
+  : > "$KAITO_HOME/memory/global 2.md"; mkdir -p "$KAITO_HOME/memory/projects"
+  : > "$KAITO_HOME/memory/projects/app (conflicted copy 2026-06-01).md"
+  out=$(cd "$P" && sh "$MEM" where)
+  assert_eq "$(echo "$out" | grep -c '^conflicts:')" 1 once
+  echo "$out" | grep -qx 'conflicts: 2 sync conflict copies (global 2.md, projects/app (conflicted copy 2026-06-01).md); merge them by hand, then delete them' || { echo "$out"; exit 1; }
 }
