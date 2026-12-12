@@ -98,7 +98,7 @@ Script changes for the kept set:
 
 - `keyframes`: every job routes to Z-Image Turbo (people, editorial) or FLUX.2 klein 4B (hero, layout, same-face, product, edit). FLUX.2 klein 4B now also makes plain stills. The FLUX 3, Qwen-Image-2.1 and Krea 2 rows stay for `--model` or the override file. A real run on the new routes made same-face takes that hold the reference face, and product takes from a packshot sheet.
 - `local-video`: `upscale` defaults to SeedVR2 3B, and doctor checks the 3B template. `--backend auto` finds only `h3` among the video engines now. The removed engines' code stays and works again if they are reinstalled.
-- With LTX and MuseTalk gone, no lip sync engine is installed: Reels have no talking-head shots until one is added.
+- Lip sync came back with a minimal LTX pack (about 30 GB of the 87.5 GB repo; see `references/backends.md`). `local-video lipsync` on a real shot made a 2.4 s take with speech in 46 s, 29.9 GB peak.
 
 ### Still open
 
