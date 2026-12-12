@@ -1,0 +1,39 @@
+#!/bin/sh
+# A fake video engine for the local-video tests: stands in for ltx-2-mlx, the H3 engines, DepthFlow's Python,
+# musetalk-mlx-offline, MMAudio's Python and ffmpeg (for Ken Burns). It never loads a model.
+#  - appends its arguments to $FAKE_ENGINE_LOG, one per line, then a line "----"
+#  - writes the output named by -o, --output or --out, else the last argument
+#  - FAKE_ENGINE_FAIL=1 exits 1 without output; --info and --help exit 0
+#  - FAKE_ENGINE_FFMPEG=1 writes a real 5 s clip with ffmpeg (64x112, 24 fps, moving test pattern, a tone when
+#    FAKE_ENGINE_AUDIO=1); otherwise a few bytes
+#  - MMAudio form (--output DIR with --video=FILE): writes DIR/<stem>.flac
+log=${FAKE_ENGINE_LOG:-/dev/null}
+for a in "$@"; do printf '%s\n' "$a" >> "$log"; done
+printf -- '----\n' >> "$log"
+out= prev= video= last=
+for a in "$@"; do
+  case "$prev" in -o|--output|--out) out=$a ;; esac
+  case "$a" in --video=*) video=${a#--video=} ;; --info|--help) exit 0 ;; esac
+  prev=$a; last=$a
+done
+[ "${FAKE_ENGINE_FAIL:-0}" = 1 ] && { echo "fake engine: failing on purpose" >&2; exit 1; }
+[ -n "$out" ] || out=$last
+if [ -n "$video" ] && [ -d "$out" ]; then
+  stem=$(basename "$video"); stem=${stem%.*}
+  if command -v ffmpeg >/dev/null 2>&1; then
+    ffmpeg -v error -y -f lavfi -i "sine=frequency=330:duration=2" "$out/$stem.flac" || exit 1
+  else
+    printf 'flac' > "$out/$stem.flac"
+  fi
+  exit 0
+fi
+if [ "${FAKE_ENGINE_FFMPEG:-0}" = 1 ] && command -v ffmpeg >/dev/null 2>&1; then
+  if [ "${FAKE_ENGINE_AUDIO:-0}" = 1 ]; then
+    ffmpeg -v error -y -f lavfi -i "testsrc2=size=64x112:rate=24:duration=5" -f lavfi -i "sine=frequency=440:duration=5" \
+      -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest -f mp4 "$out" || exit 1
+  else
+    ffmpeg -v error -y -f lavfi -i "testsrc2=size=64x112:rate=24:duration=5" -c:v libx264 -pix_fmt yuv420p -f mp4 "$out" || exit 1
+  fi
+  exit 0
+fi
+printf 'fake-clip:%s\n' "$*" > "$out"

@@ -77,6 +77,7 @@ function isExec(p) {
   try { return fs.statSync(p).isFile() && (fs.accessSync(p, fs.constants.X_OK), true); } catch { return false; }
 }
 function exists(p) { try { fs.statSync(p); return true; } catch { return false; } }
+function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch { return false; } }
 
 // Expand "*" per path segment. No other glob syntax.
 function globPath(pattern) {
@@ -127,7 +128,15 @@ function prepare(p) {
   let overridden = false;
   if (value) {
     if (key) { key.pattern = value; overridden = true; }
-    else {
+    else if (isDir(expand(value)) && checks.some((c) => c.type === 'bin')) {
+      // A folder of programs (MFLUX_BIN_DIR, WHISPER_CPP): each bin check looks for its programs inside it only.
+      overridden = true;
+      for (const c of checks) {
+        if (c.type !== 'bin') continue;
+        const names = [...new Set([...(c.names || []), ...(c.paths || []).map((p) => path.basename(p))])];
+        c.paths = names.map((n) => path.join(expand(value), n)); c.names = [];
+      }
+    } else {
       const isUrl = /^https?:\/\//.test(value);
       const t = overrideTarget(checks, isUrl);
       if (t) {

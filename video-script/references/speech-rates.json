@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "status": "provisional",
+  "note": "Words per second for planning a script before audio exists. English 2.5 is the common narration pace. No published words-per-second data exists for Bengali or Hindi: those rates are provisional until measured. Once voiceover has run, lint uses vo.measured_ms instead.",
+  "rates": {
+    "en": 2.5,
+    "hi": 2.3,
+    "bn": 2.1,
+    "default": 2.2
+  }
+}

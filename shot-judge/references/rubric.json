@@ -1,0 +1,737 @@
+{
+  "version": "1",
+  "updated": "2026-12-12",
+  "note": "Rules for shot-judge. Vision questions are phrased so that yes is a pass. Thresholds are defaults; calibrate them on labelled samples and override with a thresholds file.",
+  "verdict": {
+    "ship": 75,
+    "hold": 50
+  },
+  "thresholds": {
+    "ship": 75,
+    "hold": 50,
+    "black_yavg_max": 16,
+    "blank_range_min": 12,
+    "bars_fraction_max": 0.03,
+    "cast_ratio_max": 1.12,
+    "cast_ratio_warm_max": 1.3,
+    "neutral_share_min": 0.05,
+    "saturation_max_default": 0.6,
+    "palette_distance": 60,
+    "palette_dominant_share_min": 0.05,
+    "palette_accent_share_min": 0.005,
+    "ocr_confidence_min": 0.5,
+    "ocr_chars_min": 3,
+    "identity_insightface_max": 0.6,
+    "identity_dlib_max": 0.6,
+    "motion_floor": 1.2,
+    "flicker_jump": 8,
+    "flicker_jumps_max": 2,
+    "drift_luma_max": 25,
+    "drift_sat_max": 20,
+    "freeze_seconds_max": 0.5,
+    "duration_tolerance": 0.05,
+    "fps_tolerance": 0.01,
+    "frames_per_second": 2,
+    "frames_max": 16,
+    "lufs_target": -14,
+    "lufs_tolerance": 1,
+    "true_peak_max": -1,
+    "length_cv_min": 0.15,
+    "scene_cut": 0.3,
+    "final_duration_tolerance_s": 0.5,
+    "originality_overlap_max": 0.6,
+    "retry_rounds_max": 3
+  },
+  "models": {
+    "still": [
+      "z-image-turbo",
+      "flux3-image-klein",
+      "qwen-image-2.1",
+      "krea-2",
+      "flux2-klein-4b"
+    ],
+    "clip": [
+      "ltx-mlx",
+      "h3",
+      "h3-mlx",
+      "h3-metal",
+      "parallax",
+      "kenburns"
+    ]
+  },
+  "rules": [
+    {
+      "id": "IMG-1",
+      "kind": "still",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 10,
+      "evidence": "repeated practice",
+      "text": "The still has no generated text. On-screen text is added in the edit.",
+      "retry": {
+        "hint": "plain background with no signs, labels or writing",
+        "negative": "text, letters, words, watermark, logo"
+      }
+    },
+    {
+      "id": "IMG-2",
+      "kind": "still",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "repeated practice",
+      "text": "No colour cast the look did not ask for. Neutral areas stay neutral.",
+      "threshold": {
+        "key": "cast_ratio_max",
+        "pass_if": "below"
+      },
+      "retry": {
+        "hint": "neutral white balance, true whites",
+        "negative": "yellow tint, orange cast, sepia"
+      }
+    },
+    {
+      "id": "IMG-3",
+      "kind": "still",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "study",
+      "text": "Saturation stays under the ceiling in look.json saturation_max. Over-saturated grades read as video-game AI.",
+      "threshold": {
+        "key": "saturation_max_default",
+        "pass_if": "below"
+      },
+      "retry": {
+        "hint": "muted natural colours, soft grade",
+        "negative": "oversaturated, vivid, HDR, neon"
+      }
+    },
+    {
+      "id": "IMG-4",
+      "kind": "still",
+      "type": "mechanical",
+      "severity": "minor",
+      "weight": 4,
+      "evidence": "craft",
+      "text": "The dominant and accent colours of the palette appear in the frame.",
+      "retry": {
+        "hint": "name the palette colours on real objects in the scene"
+      }
+    },
+    {
+      "id": "IMG-5",
+      "kind": "still",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 10,
+      "evidence": "craft",
+      "text": "The frame is not black or blank.",
+      "retry": {
+        "hint": "describe the lit subject and the light source"
+      }
+    },
+    {
+      "id": "IMG-6",
+      "kind": "still",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 8,
+      "evidence": "platform policy",
+      "text": "Size matches shots.json size. A draft take passes at the model's own generation size when its aspect matches; a finished still must be the exact size.",
+      "retry": {
+        "hint": "generate at the reel size or let keyframes scale to 1080x1920"
+      }
+    },
+    {
+      "id": "IMG-7",
+      "kind": "still",
+      "type": "mechanical",
+      "severity": "minor",
+      "weight": 3,
+      "evidence": "craft",
+      "text": "No letterbox or pillarbox bars.",
+      "retry": {
+        "hint": "full-bleed vertical frame",
+        "negative": "black bars, border, frame"
+      }
+    },
+    {
+      "id": "IMG-8",
+      "kind": "still",
+      "type": "vision",
+      "severity": "minor",
+      "weight": 4,
+      "evidence": "craft",
+      "text": "The subject sits where the shot plan says.",
+      "question": "Is the main subject placed at the {subject_position} of the frame?",
+      "retry": {
+        "hint": "subject placed at the {subject_position} of the frame"
+      }
+    },
+    {
+      "id": "IMG-9",
+      "kind": "still",
+      "type": "vision",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "craft",
+      "when": "text_zone",
+      "text": "The text zone is clean so the edit can place text there.",
+      "question": "Is the {text_zone} part of the frame calm and free of objects, faces and detail, so text can be placed there?",
+      "retry": {
+        "hint": "empty calm area in the {text_zone} of the frame"
+      }
+    },
+    {
+      "id": "IMG-10",
+      "kind": "still",
+      "type": "vision",
+      "severity": "minor",
+      "weight": 4,
+      "evidence": "craft",
+      "text": "One focal point.",
+      "question": "Does the image have one clear focal point rather than several competing ones?",
+      "retry": {
+        "hint": "one clear subject, simple composition"
+      }
+    },
+    {
+      "id": "IMG-11",
+      "kind": "still",
+      "type": "vision",
+      "severity": "critical",
+      "weight": 8,
+      "evidence": "study",
+      "when": "people",
+      "text": "Hands look natural with the right number of fingers.",
+      "question": "If hands are visible, does every hand have five natural fingers with believable joints and grip? Answer na when no hands are visible.",
+      "retry": {
+        "hint": "relaxed natural hands, five fingers, hands holding one simple object",
+        "negative": "extra fingers, fused fingers, deformed hands"
+      }
+    },
+    {
+      "id": "IMG-12",
+      "kind": "still",
+      "type": "vision",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "study",
+      "when": "people",
+      "text": "Eyes and teeth look natural.",
+      "question": "If a face is visible, do the eyes look in the same direction with natural irises, and do any visible teeth look natural? Answer na when no face is visible.",
+      "retry": {
+        "hint": "natural eyes looking at one point, closed-mouth expression",
+        "negative": "cross-eyed, uneven pupils, too many teeth"
+      }
+    },
+    {
+      "id": "IMG-13",
+      "kind": "still",
+      "type": "vision",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "repeated practice",
+      "when": "people",
+      "text": "Skin shows real texture, not wax.",
+      "question": "If skin is visible, does it show real texture such as pores and fine lines rather than a smooth waxy or plastic look? Answer na when no skin is visible.",
+      "retry": {
+        "hint": "visible skin texture, pores, natural film grain",
+        "negative": "smooth skin, plastic skin, airbrushed, CGI"
+      }
+    },
+    {
+      "id": "IMG-14",
+      "kind": "still",
+      "type": "vision",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "repeated practice",
+      "text": "One consistent light direction and shadows that agree with it.",
+      "question": "Does the light come from one consistent direction ({light_direction} in the plan) with shadows that agree with it?",
+      "retry": {
+        "hint": "single light source from the {light_direction}, cast shadows that match",
+        "negative": "flat lighting, multiple shadows"
+      }
+    },
+    {
+      "id": "IMG-15",
+      "kind": "still",
+      "type": "vision",
+      "severity": "critical",
+      "weight": 6,
+      "evidence": "repeated practice",
+      "text": "No garbled text or invented logos.",
+      "question": "Is the image free of garbled writing, fake letters and invented logos?",
+      "retry": {
+        "hint": "plain surfaces with no printing",
+        "negative": "text, writing, logo, label, signage"
+      }
+    },
+    {
+      "id": "IMG-16",
+      "kind": "still",
+      "type": "vision",
+      "severity": "major",
+      "weight": 8,
+      "evidence": "craft",
+      "text": "The scene matches the planned first frame.",
+      "question": "Does the image match this planned picture: \"{first_frame}\"?",
+      "retry": {
+        "hint": "restate the first frame plainly, one subject and one place"
+      }
+    },
+    {
+      "id": "IMG-17",
+      "kind": "still",
+      "type": "vision",
+      "severity": "minor",
+      "weight": 4,
+      "evidence": "repeated practice",
+      "text": "The background has believable everyday clutter, not a showroom.",
+      "question": "Does the background look like a real lived-in place with believable everyday objects, rather than an empty showroom or stock set?",
+      "retry": {
+        "hint": "real everyday clutter that belongs to the place",
+        "negative": "showroom, sterile, empty set"
+      }
+    },
+    {
+      "id": "IMG-18",
+      "kind": "still",
+      "type": "vision",
+      "severity": "minor",
+      "weight": 4,
+      "evidence": "repeated practice",
+      "when": "people",
+      "text": "Not a staged stock pose or a dead-centre composition.",
+      "question": "Do the people look caught in a real moment rather than posing for a stock photo or centred for the camera? Answer na when there are no people.",
+      "retry": {
+        "hint": "candid moment, subject busy with a task, off-centre",
+        "negative": "posing, smiling at camera, stock photo"
+      }
+    },
+    {
+      "id": "IMG-19",
+      "kind": "still",
+      "type": "vision",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "study",
+      "text": "No warped objects, repeating textures or impossible reflections.",
+      "question": "Are objects, surfaces and reflections physically plausible, with no warped shapes, melted edges or repeating texture tiles?",
+      "retry": {
+        "hint": "simple solid objects, fewer reflective surfaces",
+        "negative": "warped, distorted, melted, mirror"
+      }
+    },
+    {
+      "id": "IMG-20",
+      "kind": "still",
+      "type": "vision",
+      "severity": "critical",
+      "weight": 8,
+      "evidence": "craft",
+      "when": "product",
+      "text": "The product matches the packshot.",
+      "question": "Image 2 is the real product packshot. Does the product in image 1 match it in shape, colours and label layout?",
+      "retry": {
+        "hint": "use the packshot as a reference image or composite the real packshot in the edit"
+      }
+    },
+    {
+      "id": "IMG-21",
+      "kind": "still",
+      "type": "identity",
+      "severity": "critical",
+      "weight": 10,
+      "evidence": "repeated practice",
+      "when": "characters",
+      "text": "The face matches the character sheet.",
+      "threshold": {
+        "key": "identity_insightface_max",
+        "pass_if": "below"
+      },
+      "retry": {
+        "hint": "pass the character sheet as a reference (keyframes same-face)"
+      }
+    },
+    {
+      "id": "IMG-22",
+      "kind": "still",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 10,
+      "evidence": "platform policy",
+      "text": "No generated customer, reviewer or testimonial person.",
+      "retry": {
+        "hint": "show the product or a real person filmed with consent instead of a generated customer"
+      }
+    },
+    {
+      "id": "VID-1",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 10,
+      "evidence": "repeated practice",
+      "text": "The clip moves. A mean inter-frame difference under the floor means the model made a still.",
+      "threshold": {
+        "key": "motion_floor",
+        "pass_if": "above"
+      },
+      "retry": {
+        "hint": "state one clear subject movement in motion",
+        "switch_model": true
+      }
+    },
+    {
+      "id": "VID-2",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "repeated practice",
+      "text": "No flicker: no sudden luma jumps between frames.",
+      "threshold": {
+        "key": "flicker_jumps_max",
+        "pass_if": "below"
+      },
+      "retry": {
+        "hint": "steady light, no flashing",
+        "negative": "flicker, strobe"
+      }
+    },
+    {
+      "id": "VID-3",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "study",
+      "text": "No drift: the first and last frames keep the same exposure and colour.",
+      "threshold": {
+        "key": "drift_luma_max",
+        "pass_if": "below"
+      },
+      "retry": {
+        "hint": "shorter clip or a last frame image to hold the look"
+      }
+    },
+    {
+      "id": "VID-4",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 8,
+      "evidence": "craft",
+      "text": "No black frames.",
+      "retry": {
+        "hint": "new seed"
+      }
+    },
+    {
+      "id": "VID-5",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "repeated practice",
+      "text": "No frozen stretches.",
+      "retry": {
+        "hint": "describe continuous movement for the whole shot"
+      }
+    },
+    {
+      "id": "VID-6",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "craft",
+      "text": "The clip is long enough for the planned shot.",
+      "retry": {
+        "hint": "generate more frames or plan a shorter shot"
+      }
+    },
+    {
+      "id": "VID-7",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "craft",
+      "text": "The frame rate matches shots.json fps.",
+      "retry": {
+        "hint": "set the clip fps to the project fps"
+      }
+    },
+    {
+      "id": "VID-8",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "minor",
+      "weight": 3,
+      "evidence": "craft",
+      "text": "Audio is present when the shot keeps clip audio.",
+      "retry": {
+        "hint": "use a model that makes sound or set keep_clip_audio to false"
+      }
+    },
+    {
+      "id": "VID-9",
+      "kind": "clip",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 8,
+      "evidence": "platform policy",
+      "text": "Aspect matches shots.json size. A take at the model's working size passes; upscale or the edit scales it to the project size.",
+      "retry": {
+        "hint": "upscale or crop to 1080x1920 before judging"
+      }
+    },
+    {
+      "id": "VID-10",
+      "kind": "clip",
+      "type": "vision",
+      "severity": "critical",
+      "weight": 8,
+      "evidence": "study",
+      "text": "Hands and objects keep their shape across frames.",
+      "question": "Across the frames of the contact sheet, do hands and objects keep the same shape and count, with no morphing, melting or appearing parts?",
+      "retry": {
+        "hint": "slower, simpler movement; hands still or out of frame",
+        "negative": "morphing, deforming"
+      }
+    },
+    {
+      "id": "VID-11",
+      "kind": "clip",
+      "type": "vision",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "repeated practice",
+      "text": "Camera motion looks operated, not a floating constant-speed glide.",
+      "question": "Does the camera movement look like a real camera (locked, handheld or a motivated move) rather than an unnaturally smooth constant-speed float? Answer yes for a locked camera.",
+      "retry": {
+        "hint": "locked camera or subtle handheld",
+        "negative": "smooth glide, drone float"
+      }
+    },
+    {
+      "id": "VID-12",
+      "kind": "clip",
+      "type": "vision",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "repeated practice",
+      "when": "speech",
+      "text": "Lip movement fits speech when a person speaks on camera (visual.speaks, else guessed from the shot's words).",
+      "question": "Does the speaking person's mouth move in a way that fits talking, with no frozen or rubbery mouth?",
+      "retry": {
+        "hint": "keep the speaker off camera or use footage of a real speaker"
+      }
+    },
+    {
+      "id": "VID-13",
+      "kind": "clip",
+      "type": "vision",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "study",
+      "text": "The background stays stable.",
+      "question": "Does the background stay the same place across the frames, with objects that do not change, appear or vanish?",
+      "retry": {
+        "hint": "locked camera, simple background, shorter clip"
+      }
+    },
+    {
+      "id": "VID-14",
+      "kind": "clip",
+      "type": "vision",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "study",
+      "text": "Identity, wardrobe and background hold from the first frame to the last.",
+      "question": "Image 1 is the first frame and image 2 is the last frame. Are the same person (if any), the same clothes and the same background in both?",
+      "retry": {
+        "hint": "give a last frame image or shorten the clip"
+      }
+    },
+    {
+      "id": "VID-15",
+      "kind": "clip",
+      "type": "identity",
+      "severity": "critical",
+      "weight": 10,
+      "evidence": "repeated practice",
+      "when": "characters",
+      "text": "The face in the clip matches the character sheet.",
+      "threshold": {
+        "key": "identity_insightface_max",
+        "pass_if": "below"
+      },
+      "retry": {
+        "hint": "start from the approved still and the character sheet"
+      }
+    },
+    {
+      "id": "AUD-1",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "platform policy",
+      "text": "Integrated loudness within 1 LU of -14 LUFS.",
+      "retry": {
+        "hint": "run loudnorm to -14 LUFS in reel-assemble"
+      }
+    },
+    {
+      "id": "AUD-2",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "platform policy",
+      "text": "True peak under -1 dBTP.",
+      "retry": {
+        "hint": "lower the true peak limit in loudnorm"
+      }
+    },
+    {
+      "id": "AUD-3",
+      "kind": "final",
+      "type": "human",
+      "severity": "minor",
+      "weight": 3,
+      "evidence": "repeated practice",
+      "text": "The voice has breaths and varied cadence, not flat TTS."
+    },
+    {
+      "id": "AUD-4",
+      "kind": "final",
+      "type": "human",
+      "severity": "minor",
+      "weight": 3,
+      "evidence": "repeated practice",
+      "text": "No model-invented music under the voice."
+    },
+    {
+      "id": "EDT-1",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "repeated practice",
+      "text": "Shot lengths vary. Every shot the same length reads as a template.",
+      "threshold": {
+        "key": "length_cv_min",
+        "pass_if": "above"
+      }
+    },
+    {
+      "id": "EDT-2",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 8,
+      "evidence": "craft",
+      "text": "No black gaps."
+    },
+    {
+      "id": "EDT-3",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "craft",
+      "text": "The first frame is not frozen."
+    },
+    {
+      "id": "EDT-4",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 8,
+      "evidence": "platform policy",
+      "text": "The video is 1080x1920."
+    },
+    {
+      "id": "EDT-5",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "craft",
+      "text": "The frame rate matches the plan."
+    },
+    {
+      "id": "EDT-6",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "platform policy",
+      "text": "Captions are present when captions/captions.json exists."
+    },
+    {
+      "id": "EDT-7",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "critical",
+      "weight": 10,
+      "evidence": "platform policy",
+      "text": "ai_label is true when any generated realistic shot exists. Shots with visual.stylised true do not count."
+    },
+    {
+      "id": "EDT-8",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "repeated practice",
+      "text": "At least one real anchor shot when the brief lists a visual anchor."
+    },
+    {
+      "id": "EDT-9",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 6,
+      "evidence": "craft",
+      "text": "Every shot passed its own judge (no blocked shot in the cut)."
+    },
+    {
+      "id": "EDT-10",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "minor",
+      "weight": 4,
+      "evidence": "repeated practice",
+      "text": "The piece is not a near copy of an earlier piece in the series.",
+      "threshold": {
+        "key": "originality_overlap_max",
+        "pass_if": "below"
+      }
+    },
+    {
+      "id": "EDT-11",
+      "kind": "final",
+      "type": "mechanical",
+      "severity": "major",
+      "weight": 5,
+      "evidence": "craft",
+      "text": "The duration matches the planned duration."
+    },
+    {
+      "id": "EDT-12",
+      "kind": "final",
+      "type": "human",
+      "severity": "minor",
+      "weight": 3,
+      "evidence": "repeated practice",
+      "text": "B-roll matches the line it sits under. Captions are not a stock preset."
+    }
+  ]
+}

@@ -47,6 +47,7 @@
       "source": "./",
       "description": "Local and hosted tools for images, audio and video.",
       "skills": [
+        "./art-direction",
         "./captions",
         "./contribute-catalog",
         "./gsap",
@@ -73,6 +74,8 @@
         "./reel-assemble",
         "./hyperframes/remotion-to-hyperframes",
         "./shortform-video",
+        "./shot-judge",
+        "./video-script",
         "./voiceover",
         "./hyperframes/website-to-hyperframes"
       ]

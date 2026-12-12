@@ -563,3 +563,44 @@ test_upgrade_rejects_unclaimed_legacy_prompt_approvals() {
   expect 3 L claim "$legacy_ref" --digest "$legacy_digest"
   assert_eq "$(state "$REF")" approved terminal-fixture-preserved
 }
+
+test_reel_project_ai_label_sets_disclosure() {
+  mk_home; owners
+  cat > "$KAITO_HOME/owners/lumen-tea/owner.json" <<'J'
+{"id":"lumen-tea","name":"Lumen Tea Co.","kind":"company","timezone":"Asia/Kolkata","channels":{"instagram":"@lumentea.example","x":"x-int-1","linkedin":"li-int-1"},"cloud_ok":false}
+J
+  R="$HOME/reel"; mkdir -p "$R"
+  printf '{"version":1,"ai_label":true,"shots":[]}\n' > "$R/shots.json"
+  # Instagram: ai_label true turns the AI disclosure on and says so
+  out=$(L propose --owner lumen-tea --account @lumentea.example --action instagram.reel.publish \
+    --text-file "$W/caption.txt" --media "$W/reel.mp4" --project "$R" 2> "$HOME/err") || { echo "$out"; cat "$HOME/err"; exit 1; }
+  echo "$out" | grep -qx 'ai_label=true' || { echo "$out"; exit 1; }
+  grep -q '^ai_label=true' "$HOME/err" || exit 1
+  REF=$(echo "$out" | sed -n 's/^ref=//p')
+  assert_eq "$(L status "$REF" | sed -n 's/^disclosure=//p')" ai disclosure
+  expect 3 L propose --owner lumen-tea --account @lumentea.example --action instagram.reel.publish \
+    --text-file "$W/caption.txt" --media "$W/reel.mp4" --project "$R" --disclosure none
+  # receipt.json wins over shots.json
+  printf '{"version":1,"ai_label":false}\n' > "$R/receipt.json"
+  out=$(L propose --owner lumen-tea --account @lumentea.example --action instagram.reel.publish \
+    --text-file "$W/caption.txt" --media "$W/reel.mp4" --project "$R") || exit 1
+  REF=$(echo "$out" | sed -n 's/^ref=//p')
+  assert_eq "$(L status "$REF" | sed -n 's/^disclosure=//p')" none "receipt false"
+  rm "$R/receipt.json"
+  # X needs made_with_ai in the approved settings
+  printf '{"content":"Tea.","settings":{"__type":"x","who_can_reply_post":"everyone"}}' > "$W/x.json"
+  expect 2 L propose --owner lumen-tea --account x-int-1 --action social.x.publish --text-file "$W/x.json" --project "$R"
+  printf '{"content":"Tea.","settings":{"__type":"x","who_can_reply_post":"everyone","made_with_ai":true}}' > "$W/x.json"
+  out=$(L propose --owner lumen-tea --account x-int-1 --action social.x.publish --text-file "$W/x.json" --project "$R" 2>/dev/null) || exit 1
+  REF=$(echo "$out" | sed -n 's/^ref=//p')
+  assert_eq "$(L status "$REF" | sed -n 's/^disclosure=//p')" ai x-disclosure
+  # LinkedIn has no API label: no disclosure, a reminder for the person instead
+  printf '{"content":"Tea.","settings":{"__type":"linkedin"}}' > "$W/li.json"
+  out=$(L propose --owner lumen-tea --account li-int-1 --action social.linkedin.publish --text-file "$W/li.json" --project "$R" 2> "$HOME/err") || exit 1
+  echo "$out" | grep -qx 'ai_label_manual=true' || { echo "$out"; exit 1; }
+  grep -q "switch on its AI label by hand" "$HOME/err" || exit 1
+  REF=$(echo "$out" | sed -n 's/^ref=//p')
+  assert_eq "$(L status "$REF" | sed -n 's/^disclosure=//p')" none li-disclosure
+  expect 2 L propose --owner lumen-tea --account @lumentea.example --action instagram.reel.publish \
+    --text-file "$W/caption.txt" --media "$W/reel.mp4" --project "$HOME/nowhere"
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "goal": "sends",
+  "platform": "instagram-reels",
+  "duration_s": 9,
+  "language": "bn-IN",
+  "code_mix": "none",
+  "audience": "Office workers in Kolkata who drink tea at their desk",
+  "feel": "calm, a little proud",
+  "offer": "Lumen first flush, 100 g",
+  "cta": "Order from the link in bio",
+  "one_idea": "Good tea needs three minutes, not thirty seconds",
+  "real_anchors": [
+    "packshot"
+  ],
+  "voice_profile": null,
+  "tts": {
+    "engine": "svara",
+    "voice": "Bengali (Female)"
+  },
+  "take_budget": {
+    "still": 4,
+    "clip": 2
+  },
+  "owner": null
+}

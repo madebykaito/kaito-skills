@@ -13,7 +13,7 @@ import { instagramPublishHandlers } from '../handlers/instagram-publish.mjs';
 const USAGE = `usage:
   kaito-instagram-publish.mjs preflight <video>
   kaito-instagram-publish.mjs propose image|reel|story|carousel --media <file ...> [--owner <id>] [--caption-file <file>]
-      [--disclosure ai|none] [--due <time>] [--location-id <id>] [--collaborator <username ...>]
+      [--disclosure ai|none] [--project <reel dir>] [--due <time>] [--location-id <id>] [--collaborator <username ...>]
       [--cover <jpeg> | --thumb-offset <ms>] [--retry-of <ref>] [--json]
   kaito-instagram-publish.mjs publish <ref> --digest <sha256>
   kaito-instagram-publish.mjs reconcile <ref>`;
@@ -30,7 +30,7 @@ function localFile(file, label, maxBytes) {
 }
 
 function propose(kind, args) {
-  only(args, ['owner', 'media', 'caption-file', 'disclosure', 'due', 'location-id', 'collaborator', 'cover', 'thumb-offset', 'retry-of', 'json']);
+  only(args, ['owner', 'media', 'caption-file', 'disclosure', 'project', 'due', 'location-id', 'collaborator', 'cover', 'thumb-offset', 'retry-of', 'json']);
   if (!kinds.includes(kind) || !args.media?.length) fail(EXIT.usage, USAGE);
   const owner = instagramOwner(args.owner);
   const max = kind === 'carousel' ? MAX_CAROUSEL : 1;
@@ -56,7 +56,7 @@ function propose(kind, args) {
     writeFileSync(payload, JSON.stringify(options, null, 2) + '\n', { mode: 0o600 });
     const command = ['propose', '--owner', owner.id, '--account', owner.account, '--action', actionFor(kind),
       '--text-file', payload, ...files.map((file) => `--media=${file}`)];
-    for (const flag of ['disclosure', 'due', 'retry-of']) {
+    for (const flag of ['disclosure', 'project', 'due', 'retry-of']) {
       if (args[flag] !== undefined) command.push(`--${flag}=${args[flag]}`);
     }
     process.stdout.write(ledger([...command, ...(args.json ? ['--json'] : [])]));

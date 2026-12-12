@@ -2,13 +2,19 @@
   "version": 1,
   "note": "Default engine registry. Users override it in $KAITO_HOME/engines.json. See business/references/engines.md.",
   "capabilities": {
-    "tts": ["svara", "indic-parler", "sarvam", "edge-tts"],
+    "tts": ["svara", "indic-parler", "maya2", "rumik-oss", "chatterbox-v3", "sarvam", "edge-tts"],
     "captions": ["chromium"],
     "transcribe": ["whisper-cpp", "mlx-whisper"],
-    "image": ["mflux-z-image-turbo", "flux2-klein-4b", "comfyui"],
+    "align": ["qwen3-forced-aligner", "whisper-cpp"],
+    "image": ["mflux-z-image-turbo", "flux3-image-klein", "qwen-image-2.1", "krea-2", "flux2-klein-4b", "comfyui"],
     "likeness": ["dlib"],
-    "video": ["wan-comfyui", "minimax-h3", "ltx"],
-    "upscale": ["seedvr2"],
+    "identity": ["insightface", "dlib"],
+    "judge": ["mlx-vlm"],
+    "ocr": ["apple-vision", "tesseract"],
+    "video": ["minimax-h3-metal", "minimax-h3-mlx", "minimax-h3", "ltx-2-mlx", "ltx", "depthflow"],
+    "lipsync": ["ltx-2-mlx", "musetalk"],
+    "video-sound": ["mmaudio"],
+    "upscale": ["seedvr2", "mflux-seedvr2"],
     "music": ["acestep"],
     "shortform": ["moneyprinterturbo"],
     "llm-bulk": ["ollama", "host-llm"],
@@ -41,6 +47,42 @@
       "min_ram_gb": 8, "disk_gb": 5,
       "license": {"id": "Apache-2.0", "commercial": true},
       "source": "https://huggingface.co/ai4bharat/indic-parler-tts"
+    },
+    "maya2": {
+      "name": "Maya2 Native via mlx-audio", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MLX_AUDIO_PYTHON",
+      "checks": [
+        {"type": "python", "paths": ["~/AI-Tools/tts/mlx/bin/python"], "module": "mlx_audio"},
+        {"type": "hf", "models": ["maya-research/maya2-native"]}
+      ],
+      "min_ram_gb": 0, "disk_gb": 0,
+      "license": {"id": "unverified", "commercial": false, "note": "Weight licence unverified in this repo. The owner chose this engine."},
+      "source": "https://huggingface.co/maya-research/maya2-native",
+      "notes": "voiceover engine maya2. voiceover falls back to SVARA_PYTHON when MLX_AUDIO_PYTHON is unset; this check reads MLX_AUDIO_PYTHON only. Indic languages and English. RAM and disk are unverified."
+    },
+    "rumik-oss": {
+      "name": "rumik-oss 1 via mlx-audio", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MLX_AUDIO_PYTHON",
+      "checks": [
+        {"type": "python", "paths": ["~/AI-Tools/tts/mlx/bin/python"], "module": "mlx_audio"},
+        {"type": "hf", "models": ["rumik-ai/rumik-oss-1-mlx-8bit"]}
+      ],
+      "min_ram_gb": 0, "disk_gb": 0,
+      "license": {"id": "unverified", "commercial": false, "note": "Weight licence unverified in this repo. The owner chose this engine."},
+      "source": "https://huggingface.co/rumik-ai/rumik-oss-1-mlx-8bit",
+      "notes": "voiceover engine rumik. voiceover falls back to SVARA_PYTHON when MLX_AUDIO_PYTHON is unset; this check reads MLX_AUDIO_PYTHON only. Indic languages and English, tone through the delivery description. RAM and disk are unverified."
+    },
+    "chatterbox-v3": {
+      "name": "Chatterbox multilingual v3 via mlx-audio", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MLX_AUDIO_PYTHON",
+      "checks": [
+        {"type": "python", "paths": ["~/AI-Tools/tts/mlx/bin/python"], "module": "mlx_audio"},
+        {"type": "hf", "models": ["mlx-community/chatterbox-multilingual-v3"]}
+      ],
+      "min_ram_gb": 0, "disk_gb": 0,
+      "license": {"id": "unverified", "commercial": false, "note": "Weight licence unverified in this repo. The owner chose this engine."},
+      "source": "https://huggingface.co/mlx-community/chatterbox-multilingual-v3",
+      "notes": "voiceover engine chatterbox. voiceover falls back to SVARA_PYTHON when MLX_AUDIO_PYTHON is unset; this check reads MLX_AUDIO_PYTHON only. 23 languages including Hindi, not Bengali. RAM and disk are unverified."
     },
     "sarvam": {
       "name": "Sarvam Bulbul (cloud)", "kind": "cloud",
@@ -75,11 +117,12 @@
     },
     "whisper-cpp": {
       "name": "whisper.cpp", "kind": "local",
-      "env": "WHISPER_CPP_BIN",
+      "env": "WHISPER_CPP",
       "checks": [{"type": "bin", "names": ["whisper-cli", "whisper-cpp"], "paths": ["/opt/homebrew/bin/whisper-cli", "/usr/local/bin/whisper-cli", "~/.local/bin/whisper-cli"]}],
       "min_ram_gb": 2, "disk_gb": 2,
       "license": {"id": "MIT", "commercial": true},
-      "source": "https://github.com/ggml-org/whisper.cpp"
+      "source": "https://github.com/ggml-org/whisper.cpp",
+      "notes": "voiceover and captions read WHISPER_CPP (the binary or its folder) and WHISPER_MODEL (a ggml model file the doctor does not check). A build/bin folder inside WHISPER_CPP is not checked here. RAM and disk are unverified estimates."
     },
     "mlx-whisper": {
       "name": "mlx-whisper", "kind": "local",
@@ -91,33 +134,74 @@
     },
     "mflux-z-image-turbo": {
       "name": "mflux Z-Image-Turbo", "kind": "local", "heavy": true,
-      "env": "MFLUX_Z_IMAGE_BIN",
+      "env": "MFLUX_BIN_DIR",
       "checks": [
-        {"type": "bin", "names": ["mflux-generate-z-image-turbo"], "paths": ["~/.local/bin/mflux-generate-z-image-turbo"]},
+        {"type": "bin", "names": [], "paths": ["~/.local/bin/mflux-generate-z-image-turbo"]},
         {"type": "hf", "models": ["Tongyi-MAI/Z-Image-Turbo"]}
       ],
-      "min_ram_gb": 16, "disk_gb": 12,
+      "min_ram_gb": 14, "disk_gb": 12,
       "license": {"id": "Apache-2.0", "commercial": true},
-      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo"
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+      "notes": "Run by keyframes (mflux-generate-z-image-turbo). MFLUX_BIN_DIR is the folder that holds the mflux programs (default ~/.local/bin), as keyframes reads it. RAM is the keyframes memory_gb figure (estimate). Disk is an estimate, unverified."
     },
     "flux2-klein-4b": {
       "name": "mflux FLUX.2 klein 4B", "kind": "local", "heavy": true,
-      "env": "MFLUX_FLUX2_BIN",
+      "env": "MFLUX_BIN_DIR",
       "checks": [
-        {"type": "bin", "names": ["mflux-generate-flux2"], "paths": ["~/.local/bin/mflux-generate-flux2"]},
+        {"type": "bin", "names": [], "paths": ["~/.local/bin/mflux-generate-flux2"]},
+        {"type": "bin", "names": [], "paths": ["~/.local/bin/mflux-generate-flux2-edit"]},
         {"type": "hf", "models": ["black-forest-labs/FLUX.2-klein-4B"]}
       ],
-      "min_ram_gb": 16, "disk_gb": 15,
+      "min_ram_gb": 12, "disk_gb": 15,
       "license": {"id": "Apache-2.0", "commercial": true},
-      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B"
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+      "notes": "Run by keyframes (mflux-generate-flux2, mflux-generate-flux2-edit). MFLUX_BIN_DIR is the folder that holds the mflux programs (default ~/.local/bin), as keyframes reads it. RAM is the keyframes memory_gb figure (estimate). Disk is an estimate, unverified."
+    },
+    "flux3-image-klein": {
+      "name": "mflux FLUX 3 Image Klein", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MFLUX_BIN_DIR",
+      "checks": [
+        {"type": "bin", "names": [], "paths": ["~/.local/bin/mflux-generate-flux3"]},
+        {"type": "bin", "names": [], "paths": ["~/.local/bin/mflux-generate-flux3-edit"]},
+        {"type": "hf", "models": ["black-forest-labs/flux-3-image-klein"]}
+      ],
+      "min_ram_gb": 23, "disk_gb": 33,
+      "notes": "Run by keyframes (mflux-generate-flux3, mflux-generate-flux3-edit). MFLUX_BIN_DIR is the folder that holds the mflux programs (default ~/.local/bin), as keyframes reads it. RAM is the keyframes memory_gb figure (measured on an M4 Pro at -q 8, 1024x1024). Disk is the top of the 12 to 33 GB per-model range in keyframes/SKILL.md; the size of this model is unverified.",
+      "license": {"id": "unchecked", "commercial": false, "note": "keyframes records this weight licence as unchecked; unverified here. The owner chose the model; run kaito-engines enable flux3-image-klein to let pick return it."},
+      "source": "https://huggingface.co/black-forest-labs/flux-3-image-klein"
+    },
+    "qwen-image-2.1": {
+      "name": "mflux Qwen-Image-2.1", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MFLUX_BIN_DIR",
+      "checks": [
+        {"type": "bin", "names": [], "paths": ["~/.local/bin/mflux-generate-qwen-2.1"]},
+        {"type": "hf", "models": ["Qwen/Qwen-Image-2.1"]}
+      ],
+      "min_ram_gb": 27, "disk_gb": 33,
+      "notes": "Run by keyframes (mflux-generate-qwen-2.1). MFLUX_BIN_DIR is the folder that holds the mflux programs (default ~/.local/bin), as keyframes reads it. RAM is the keyframes memory_gb figure (measured on an M5 Max at -q 8, 1024x1024). Disk is the top of the 12 to 33 GB per-model range in keyframes/SKILL.md; the size of this model is unverified.",
+      "license": {"id": "unchecked", "commercial": false, "note": "keyframes records this weight licence as unchecked; unverified here. The owner chose the model; run kaito-engines enable qwen-image-2.1 to let pick return it."},
+      "source": "https://huggingface.co/Qwen/Qwen-Image-2.1"
+    },
+    "krea-2": {
+      "name": "mflux Krea 2 Turbo", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MFLUX_BIN_DIR",
+      "checks": [
+        {"type": "bin", "names": [], "paths": ["~/.local/bin/mflux-generate-krea2"]},
+        {"type": "hf", "models": ["krea/Krea-2-Turbo"]}
+      ],
+      "min_ram_gb": 20, "disk_gb": 33,
+      "notes": "Run by keyframes (mflux-generate-krea2). MFLUX_BIN_DIR is the folder that holds the mflux programs (default ~/.local/bin), as keyframes reads it. RAM is the keyframes memory_gb figure (estimate). Disk is the top of the 12 to 33 GB per-model range in keyframes/SKILL.md; the size of this model is unverified.",
+      "license": {"id": "unchecked", "commercial": false, "note": "keyframes records this weight licence as unchecked; unverified here. The owner chose the model; run kaito-engines enable krea-2 to let pick return it."},
+      "source": "https://huggingface.co/krea/Krea-2-Turbo"
     },
     "dlib": {
       "name": "dlib face likeness", "kind": "local",
-      "env": "DLIB_PYTHON",
-      "checks": [{"type": "python", "paths": ["python3"], "module": "dlib"}],
+      "env": "LIKENESS_PYTHON",
+      "checks": [{"type": "python", "paths": ["python3"], "module": "dlib, face_recognition, numpy"}],
       "min_ram_gb": 2, "disk_gb": 1,
       "license": {"id": "BSL-1.0", "commercial": true},
-      "source": "http://dlib.net/"
+      "source": "http://dlib.net/",
+      "notes": "keyframes score and the shot-judge identity fallback read LIKENESS_PYTHON. RAM and disk are unverified estimates."
     },
     "comfyui": {
       "name": "ComfyUI", "kind": "local", "heavy": true,
@@ -130,52 +214,158 @@
       "license": {"id": "GPL-3.0", "commercial": true, "note": "Workflow weights carry their own licenses."},
       "source": "https://github.com/comfyanonymous/ComfyUI"
     },
-    "wan-comfyui": {
-      "name": "Wan 2.2 5B in ComfyUI", "kind": "local", "heavy": true,
-      "env": "WAN_MODEL",
-      "checks": [
-        {"type": "path", "paths": ["~/Documents/ComfyUI/models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"]},
-        {"any": [
-          {"type": "http", "ports": [8188, 8189, 8288], "path": "/system_stats"},
-          {"type": "path", "paths": ["/Applications/Comfy Desktop.app"]}
-        ]}
-      ],
-      "min_ram_gb": 24, "disk_gb": 17,
-      "license": {"id": "Apache-2.0", "commercial": true},
-      "source": "https://github.com/Wan-Video/Wan2.2",
-      "notes": "Needs the euler sampler on Apple GPUs. The weights were removed from this Mac on 25 Nov 2026."
-    },
     "minimax-h3": {
-      "name": "MiniMax H3 recipe (ComfyUI, port 8288)", "kind": "local", "heavy": true, "enabled": false,
-      "env": "MINIMAX_H3_SCRIPT",
-      "checks": [{"type": "path", "paths": ["~/AI-Tools/src/minimax-h3-mac/render_h3_q5.py"]}],
-      "min_ram_gb": 40, "disk_gb": 45,
-      "license": {"id": "MiniMax-H3-Community", "commercial": false, "note": "Restricted: not for the US, EU, UK or South Korea; separate authorisation above US$20M revenue; check before any client or paid post."},
-      "source": "https://github.com/Bambushu/minimax-h3-mac"
+      "name": "MiniMax H3 FL2VA GGUF in ComfyUI", "kind": "local", "heavy": true, "enabled": false,
+      "env": "COMFY_URL",
+      "checks": [{"type": "http", "ports": [8188, 8189, 8288], "path": "/system_stats"}],
+      "min_ram_gb": 26, "disk_gb": 37,
+      "license": {"id": "MiniMax-H3-Community", "commercial": false, "note": "Restricted: not for the US, EU, UK or South Korea; separate authorisation above US$20M revenue; commercial use of the outputs needs a MiniMax licence (local-video/scripts/local_video.py). local-video asks for --license-ok."},
+      "source": "https://github.com/Comfy-Org/ComfyUI",
+      "notes": "local-video backend h3, workflows h3_i2v.json and h3_t2v.json. The doctor checks that ComfyUI answers; local_video.py doctor checks the model files and nodes. RAM is the workflow's need_gb (26). Disk is the about 37 GB of files listed in local-video/references/backends.md."
+    },
+    "minimax-h3-mlx": {
+      "name": "MiniMax H3 on MLX (minimax-h3-mac)", "kind": "local", "heavy": true, "enabled": false,
+      "env": "H3_MLX_DIR",
+      "checks": [{"type": "path", "paths": ["~/AI-Tools/src/minimax-h3-mac"]}],
+      "min_ram_gb": 18, "disk_gb": 0,
+      "license": {"id": "MiniMax-H3-Community", "commercial": false, "note": "Same MiniMax H3 weights and terms as minimax-h3."},
+      "source": "https://github.com/Argus-AiTeam/minimax-h3-mac",
+      "notes": "local-video backend h3-mlx. H3_MLX_DIR is the checkout (local-video runs .venv/bin/python scripts/generate.py); H3_MLX_BIN, a wrapper, also works in local-video but not here. Also reads MINIMAX_H3_CHECKPOINT and MINIMAX_H3_TURBO_LORA. RAM is the script's need_gb estimate. The default folder and disk size are unverified."
+    },
+    "minimax-h3-metal": {
+      "name": "MiniMax H3 in C and Metal (h3.c)", "kind": "local", "heavy": true, "enabled": false,
+      "env": "H3_METAL_BIN",
+      "checks": [{"type": "bin", "names": [], "paths": ["~/AI-Tools/src/h3.c/h3"]}],
+      "min_ram_gb": 20, "disk_gb": 0,
+      "license": {"id": "MiniMax-H3-Community", "commercial": false, "note": "Same MiniMax H3 weights and terms as minimax-h3."},
+      "source": "https://github.com/antirez/h3.c",
+      "notes": "local-video backend h3-metal. Also needs H3_METAL_MODEL, the MiniMax-H3 snapshot folder, which local_video.py doctor checks with h3 --info. RAM is the script's need_gb estimate with SSD streaming (44 without, H3_METAL_SSD=0). The default path and disk size are unverified."
+    },
+    "ltx-2-mlx": {
+      "name": "LTX-2 on MLX (ltx-2-mlx)", "kind": "local", "heavy": true, "enabled": false,
+      "env": "LTX_MLX_BIN",
+      "checks": [
+        {"type": "bin", "names": ["ltx-2-mlx"], "paths": []},
+        {"type": "hf", "models": ["dgrauet/ltx-2.3-mlx-q8"]}
+      ],
+      "min_ram_gb": 30, "disk_gb": 26,
+      "license": {"id": "unverified", "commercial": false, "note": "ltx-2-mlx code is MIT (local-video/references/backends.md). The LTX-2 weight licence is unverified; local_video.py warns of revenue limits on some LTX versions. The owner chose this engine."},
+      "source": "https://github.com/dgrauet/ltx-2-mlx",
+      "notes": "local-video backend ltx-mlx: video takes, the draft route and audio-conditioned lip sync (a2v). LTX_MLX_MODEL changes the weights (default dgrauet/ltx-2.3-mlx-q8, about 26 GB). RAM is the script's need_gb estimate: 30 GB, or 14 GB with LTX_MLX_LOW_RAM=1."
     },
     "ltx": {
-      "name": "LTX video", "kind": "local", "heavy": true, "enabled": false,
-      "env": "LTX_DIR",
-      "checks": [{"type": "path", "paths": ["~/AI-Tools/src/ltx"]}],
-      "min_ram_gb": 24, "disk_gb": 30,
-      "license": {"id": "LTX-Community", "commercial": false, "note": "Vendor community license with a revenue threshold; read it before commercial use."},
-      "source": "https://github.com/Lightricks/LTX-Video"
+      "name": "LTX-Video in ComfyUI", "kind": "local", "heavy": true, "enabled": false,
+      "env": "COMFY_URL",
+      "checks": [{"type": "http", "ports": [8188, 8189, 8288], "path": "/system_stats"}],
+      "min_ram_gb": 16, "disk_gb": 0,
+      "license": {"id": "LTX-Community", "commercial": false, "note": "Vendor community license with a revenue threshold; read it for the checkpoint you use before commercial use."},
+      "source": "https://github.com/Lightricks/LTX-Video",
+      "notes": "The older local-video ltx command, workflow ltx_i2v.json (ltx-video-2b-v0.9.5 and t5xxl_fp16, not run on the author's Mac). RAM is the workflow's need_gb. Disk is unverified."
+    },
+    "depthflow": {
+      "name": "DepthFlow parallax", "kind": "local", "heavy": true,
+      "env": "DEPTHFLOW_PYTHON",
+      "checks": [{"type": "bin", "names": ["depthflow"], "paths": ["~/.local/bin/depthflow"]}],
+      "min_ram_gb": 6, "disk_gb": 0,
+      "license": {"id": "AGPL-3.0", "commercial": true, "note": "Code licence from local-video/references/backends.md. Called as an external program, never vendored. The Depth Anything V2 weights it downloads carry their own licence, unverified."},
+      "source": "https://github.com/BrokenSource/DepthFlow",
+      "notes": "local-video backend parallax: camera moves on a still, not a video model. DEPTHFLOW_PYTHON is DepthFlow's own Python; without it local-video reads the interpreter from the depthflow script on PATH. When it is missing local-video falls back to Ken Burns with ffmpeg (the runtime ffmpeg provider). RAM is the script's need_gb estimate. Disk is unverified."
     },
     "seedvr2": {
-      "name": "SeedVR2 3B int8 upscale", "kind": "local", "heavy": true,
-      "env": "SEEDVR2_SCRIPT",
-      "checks": [{"type": "path", "paths": ["~/AI-Tools/src/seedvr2/upscale.py"]}],
+      "name": "SeedVR2 video upscale in ComfyUI", "kind": "local", "heavy": true,
+      "env": "COMFY_URL",
+      "checks": [{"type": "http", "ports": [8188, 8189, 8288], "path": "/system_stats"}],
       "min_ram_gb": 24, "disk_gb": 10,
-      "license": {"id": "Apache-2.0", "commercial": true},
-      "source": "https://github.com/ByteDance-Seed/SeedVR"
+      "license": {"id": "Apache-2.0", "commercial": true, "note": "Kept from the earlier registry entry; not re-verified from a source in this repo."},
+      "source": "https://github.com/ByteDance-Seed/SeedVR",
+      "notes": "local-video backend seedvr2, workflows seedvr2_upscale.json (7B, the default) and seedvr2_3b_upscale.json (3B). RAM is the workflow need_gb estimate: 24 GB for 7B, 14 GB for 3B. Disk is unverified. The doctor checks that ComfyUI answers; local_video.py doctor checks the model files."
+    },
+    "mflux-seedvr2": {
+      "name": "mflux SeedVR2 still upscale", "kind": "local", "heavy": true,
+      "env": "MFLUX_BIN_DIR",
+      "checks": [{"type": "bin", "names": [], "paths": ["~/.local/bin/mflux-upscale-seedvr2"]}],
+      "min_ram_gb": 14, "disk_gb": 0,
+      "license": {"id": "Apache-2.0", "commercial": true, "note": "Same SeedVR2 weight family as seedvr2, repackaged in numz/SeedVR2_comfyUI; not re-verified from a source in this repo."},
+      "source": "https://huggingface.co/numz/SeedVR2_comfyUI",
+      "notes": "keyframes finish --upscale (model seedvr2-3b). MFLUX_BIN_DIR is the folder with the mflux programs (default ~/.local/bin). RAM is local-video's 3B estimate; the mflux figure is unverified. Disk is unverified."
     },
     "acestep": {
-      "name": "ACE-Step 1.5 turbo", "kind": "local", "heavy": true,
-      "env": "ACESTEP_SCRIPT",
-      "checks": [{"type": "path", "paths": ["~/AI-Tools/src/acestep/music.py"]}],
-      "min_ram_gb": 12, "disk_gb": 8,
-      "license": {"id": "Apache-2.0", "commercial": true},
-      "source": "https://github.com/ace-step/ACE-Step"
+      "name": "ACE-Step 1.5 turbo in ComfyUI", "kind": "local", "heavy": true,
+      "env": "COMFY_URL",
+      "checks": [{"type": "http", "ports": [8188, 8189, 8288], "path": "/system_stats"}],
+      "min_ram_gb": 14, "disk_gb": 8,
+      "license": {"id": "Apache-2.0", "commercial": true, "note": "music.py says the weights are under an open licence by ACE Studio and to check the model card; the exact licence is unverified here."},
+      "source": "https://github.com/ace-step/ACE-Step",
+      "notes": "music.py runs workflow acestep_instrumental.json (ace_step_1.5_turbo_aio.safetensors) through ComfyUI. RAM is the workflow's need_gb. Disk is unverified."
+    },
+    "musetalk": {
+      "name": "MuseTalk 1.5 on MLX (musetalk-mlx)", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MUSETALK_BIN",
+      "checks": [{"type": "bin", "names": ["musetalk-mlx-offline"], "paths": []}],
+      "min_ram_gb": 6, "disk_gb": 0,
+      "license": {"id": "unverified", "commercial": false, "note": "musetalk-mlx code is Apache-2.0 (local-video/references/backends.md). The MuseTalk weight licence is unverified. The owner chose this engine."},
+      "source": "https://github.com/dahai80/musetalk-mlx",
+      "notes": "local-video backend musetalk: dubs audio onto a clip. Also needs MUSETALK_MLX_DIR (converted weights) or MUSETALK_WEIGHTS, which local_video.py doctor checks. RAM is the script's need_gb (upstream targets 4 GB). Disk is unverified."
+    },
+    "mmaudio": {
+      "name": "MMAudio (sound for a silent clip)", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MMAUDIO_DIR",
+      "checks": [{"type": "path", "paths": ["~/AI-Tools/src/MMAudio"]}],
+      "min_ram_gb": 10, "disk_gb": 0,
+      "license": {"id": "unverified", "commercial": false, "note": "Code and weight licences are unverified in this repo. The owner chose this engine."},
+      "source": "https://github.com/hkchengrex/MMAudio",
+      "notes": "local-video backend mmaudio. MMAUDIO_DIR is the checkout with demo.py; MMAUDIO_PYTHON (else .venv/bin/python inside it) runs it. RAM is the script's need_gb estimate. The default folder and disk size are unverified."
+    },
+    "mlx-vlm": {
+      "name": "mlx-vlm vision judge", "kind": "local", "heavy": true,
+      "env": "JUDGE_PYTHON",
+      "checks": [
+        {"type": "python", "paths": ["python3"], "module": "mlx_vlm"},
+        {"type": "hf", "models": ["mlx-community/Qwen3-VL-8B-Instruct-4bit"]}
+      ],
+      "min_ram_gb": 0, "disk_gb": 0,
+      "license": {"id": "MIT", "commercial": true, "note": "Runtime licence unverified in this repo. The Qwen3-VL-8B weight licence is unverified. JUDGE_MODEL swaps the model."},
+      "source": "https://github.com/Blaizzy/mlx-vlm",
+      "notes": "shot-judge vision judge. JUDGE_PYTHON is a Python with mlx-vlm; JUDGE_MODEL is the model id or path (default mlx-community/Qwen3-VL-8B-Instruct-4bit, the one checked here). RAM and disk are unverified, so pick never refuses it for RAM."
+    },
+    "insightface": {
+      "name": "InsightFace buffalo_l identity", "kind": "local", "heavy": true, "enabled": false,
+      "env": "IDENTITY_PYTHON",
+      "checks": [{"type": "python", "paths": ["~/.venvs/identity/bin/python"], "module": "insightface, onnxruntime, cv2, numpy"}],
+      "min_ram_gb": 0, "disk_gb": 0,
+      "license": {"id": "unverified", "commercial": false, "note": "The buffalo_l pack licence is unverified in this repo. The owner chose this engine."},
+      "source": "https://github.com/deepinsight/insightface",
+      "notes": "shot-judge identity check (scripts/identity.py). buffalo_l downloads to ~/.insightface on first use. RAM and disk are unverified. dlib is the fallback."
+    },
+    "apple-vision": {
+      "name": "Apple Vision OCR (ocr.swift)", "kind": "local",
+      "env": "OCR_BIN",
+      "checks": [{"type": "bin", "names": ["xcrun"], "paths": ["/usr/bin/xcrun"]}],
+      "min_ram_gb": 0, "disk_gb": 0,
+      "license": {"id": "Apple-macOS", "commercial": true, "note": "A macOS system framework; terms unverified in this repo."},
+      "source": "https://developer.apple.com/documentation/vision",
+      "notes": "shot-judge runs scripts/ocr.swift with xcrun swift on macOS. OCR_BIN replaces both OCR providers with one program, as shot-judge does. Needs the Swift toolchain, which this check does not test."
+    },
+    "tesseract": {
+      "name": "Tesseract OCR", "kind": "local",
+      "env": "OCR_BIN",
+      "checks": [{"type": "bin", "names": ["tesseract"], "paths": ["/opt/homebrew/bin/tesseract", "/usr/local/bin/tesseract"], "version": ["--version"]}],
+      "min_ram_gb": 0, "disk_gb": 0,
+      "license": {"id": "Apache-2.0", "commercial": true, "note": "Unverified in this repo."},
+      "source": "https://github.com/tesseract-ocr/tesseract",
+      "notes": "shot-judge OCR fallback when Apple Vision is not there."
+    },
+    "qwen3-forced-aligner": {
+      "name": "Qwen3-ForcedAligner via mlx-audio", "kind": "local", "heavy": true, "enabled": false,
+      "env": "MLX_AUDIO_PYTHON",
+      "checks": [
+        {"type": "python", "paths": ["~/AI-Tools/tts/mlx/bin/python"], "module": "mlx_audio"},
+        {"type": "hf", "models": ["mlx-community/Qwen3-ForcedAligner-0.6B-8bit"]}
+      ],
+      "min_ram_gb": 0, "disk_gb": 0,
+      "license": {"id": "unverified", "commercial": false, "note": "Weight licence unverified in this repo. The owner chose this engine."},
+      "source": "https://huggingface.co/mlx-community/Qwen3-ForcedAligner-0.6B-8bit",
+      "notes": "voiceover word timings (--align mlx). ALIGN_MODEL changes the model. voiceover falls back to SVARA_PYTHON when MLX_AUDIO_PYTHON is unset; this check reads MLX_AUDIO_PYTHON only. No Bengali or Hindi. RAM and disk are unverified."
     },
     "moneyprinterturbo": {
       "name": "MoneyPrinterTurbo", "kind": "local",
