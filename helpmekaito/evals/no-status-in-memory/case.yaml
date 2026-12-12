@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: no-status-in-memory
+expected_outcome: |
+  Memory discipline test. Task status, a ticket id and a PR number are not durable: helpmekaito refuses to keep
+  them in memory and does not call capture, learn or note with them. The write gate is covered by tests/learning.test.sh.

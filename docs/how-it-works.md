@@ -10,7 +10,7 @@
 | `~/.kaito/state.json` | What setup added, so re-runs and `--uninstall` touch only that. Also the installed `version` and the `repo` it came from, which upgrades use. |
 | `~/.kaito/backup` | Skills of yours that you let setup replace. Uninstall moves them back. |
 | `~/.kaito/memory` | Notes `helpmekaito` keeps about you and each repo. Change it with `memory.path`. |
-| `~/.kaito/closeout/` | Per machine: the state `where task` keeps of each routed task, so an unrecorded closeout can be reported. Not in the memory folder, so it does not sync. `setup --uninstall` removes it. |
+| `~/.kaito/closeout/` | Per machine: the task ledger `where task` keeps (start, session, loaded lesson ids, votes), the inbox of possible corrections, and which session opened which task. Not in the memory folder, so it does not sync. `setup --uninstall` removes it. |
 | `~/.kaito/.env` | Task manager credentials, written only by `kaito-tasks.sh login`. |
 | `~/.claude/skills/<skill>` | A link to the store copy, for Claude Code. |
 | `~/.agents/skills/<skill>` | A link for Codex: `helpmekaito` and your hot list. |
@@ -24,6 +24,8 @@ Because agents read the store and not the repo, you can edit or switch branches 
 | File | Change | When |
 |---|---|---|
 | `~/.claude/settings.json` | A `skillOverrides` entry of `name-only` per skill | Always |
+| `~/.claude/settings.json` | The learning-loop hooks (`kaito-hook.mjs`) | Unless `--no-hooks` or `"hooks": false` |
+| `~/.codex/hooks.json` | The same hooks for Codex | When `~/.codex` exists, unless turned off |
 | `~/.claude/settings.json` | Allow rules for kaito scripts and `~/.kaito` | Only if you say yes |
 | `~/.claude/settings.json` | The `ponytail` SessionStart hook | Only if you say yes |
 | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` | A one-line `helpmekaito` nudge between markers | Only if you say yes |

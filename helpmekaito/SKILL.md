@@ -11,18 +11,16 @@ A router earns its place only if it is fast and right. Spend little on routing a
 
 ## 0. Before routing
 
-Write script commands exactly as shown. `KAITO_HOME` overrides `~/.kaito`.
+A trivial request (step 1) skips this step and step 6. So does a subagent working from a lead's brief: only the lead opens and closes a task and briefs it on the lessons that matter. Write commands exactly as shown; a set `KAITO_HOME` replaces `~/.kaito` in every path.
 
-- A trivial request (step 1) skips this whole step: answer it.
 - If `~/.kaito/store` or `codegraph` is missing, say "run ./setup in kaito-skills" and go on without it.
-- At the start of a routed task run `~/.kaito/store/helpmekaito/scripts/kaito-self.sh auto`; skip if not found. No output: go on. Any output: read [self.md](references/self.md). The first line of your final answer tells the user what it said (for example "kaito-skills upgraded 1.3.0 -> 1.4.0: <top change>"), even when the task itself fills the rest.
-- Business work (sales, marketing, content, publishing, money or support for a brand the user runs; see [business.md](references/domains/business.md)), when `~/.kaito/store/business` exists: first run `node ~/.kaito/store/business/scripts/kaito-owner.mjs resolve --cwd "$PWD"`, adding `--owner <id>` when the user named one. Exit 0: pass the printed `owner=` id on as `--owner <id>` to `kaito-mem.sh where task` below and to every capture about that owner, and name the owner in the route line. Exit 3 (`ambiguous: <ids>`): stop and ask which owner, naming the choices; read nothing until they answer. Exit 4 printing `none` (no owners configured): go on with no owner and say so. Exit 4 with `not found` (the named owner does not exist): stop and ask, naming the owners it lists; never go on unscoped. Any other non-zero exit (1, a broken owner record): stop, show its message and do not run `where task` until it is fixed.
-- At the start of a routed task run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh where task`, once; skip if not found. Facts, `rule:` and `learn:` lines shape the route and the work. A `closeout_missed:` line means an earlier routed task here has no recorded closeout: tell the user in one line, and capture from that work now if this session still holds it. Read `references/memory.md` before writing.
-- Learning: at closeout of every routed task, review the completed work for durable learnings. Capture an eligible project learning with `kaito-mem.sh capture <kind>` and its text on standard input. Capture a global learning only when the user explicitly says it applies across projects, with `kaito-mem.sh capture <kind> global`. Read [learning.md](references/learning.md) before deciding. Do not capture one-off progress, code or diffs, or unverified deductions. The capture result is authoritative: `saved`, `updated`, `confirmed` and `already_present` close successfully, `rejected:` means rewrite it or let it go, and `blocked` must be named plainly in the final answer. When nothing is eligible, record the quiet closeout with `kaito-mem.sh closeout nothing_to_save`; when the user said not to keep a learning, `kaito-mem.sh closeout skipped`. A `curate_due:` line means curate, also in [learning.md](references/learning.md).
-- `indexed=yes`: tell the routed skill to use `codegraph_explore` before grep or reads. `indexed=no` and no `codegraph:` line in the project file: follow `codegraph.auto_index` in `~/.kaito/config.json`. `ask`: ask once, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh codegraph-decision yes|no`, on yes `~/.kaito/store/helpmekaito/scripts/kaito-codegraph.sh init`. `true`: init without asking. `false`: skip. `indexed=no` with a `codegraph: yes` line (another checkout of this repo said yes): init without asking.
-- Tasks and project, in a routed task: if `~/.kaito/store/helpmekaito/scripts/kaito-tasks.sh status` shows `onboarding: pending`, read [tasks.md](references/tasks.md) and finish onboarding first. If the request is about tasks ("what are my tasks", "do <task>", "add a task"), or the user plans work to build ("let's implement X"), or a manager is set and the project has no `tracker:`, `board:` or `tracking:` line, follow [tasks.md](references/tasks.md): it sets up the project's trackers on first use and keeps planned work tracked where the user asked for it. In a git repo, follow [project.md](references/project.md) to keep the brief and local skills current.
+- Run `~/.kaito/store/helpmekaito/scripts/kaito-self.sh auto`; skip if not found. Any output: read [self.md](references/self.md) and start your final answer with what it said (for example "kaito-skills upgraded 1.3.0 -> 1.4.0: <top change>").
+- Business work for a brand the user runs ([business.md](references/domains/business.md)), when `~/.kaito/store/business` exists: run `node ~/.kaito/store/business/scripts/kaito-owner.mjs resolve --cwd "$PWD"`, adding `--owner <id>` when the user named one. Exit 0: pass the printed `owner=` id as `--owner <id>` to `where task` and every capture about that owner, and name the owner in the route line. Exit 3 (`ambiguous`) or 4 `not found`: stop and ask, naming the choices. Exit 4 `none`: go on with no owner and say so. Other exits: stop and show the message.
+- Memory: a `kaito memory` block from the session hook already holds it. Otherwise, or with an owner, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh where task` once (with `--owner <id>`); skip if not found. `rule:` and `learn:` lines shape the route and the work. `closeout_missed:`: tell the user in one line and follow `closeout_backfill:`. `curate_due:`: curate ([learning.md](references/learning.md)).
+- `indexed=yes`: tell the routed skill to use `codegraph_explore` before grep or reads. `indexed=no` and no `codegraph:` line in the project file: follow `codegraph.auto_index` in `~/.kaito/config.json`. `ask`: ask once, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh codegraph-decision yes|no`, on yes `~/.kaito/store/helpmekaito/scripts/kaito-codegraph.sh init`. `true`: init without asking. `false`: skip. `indexed=no` with a `codegraph: yes` line (another checkout said yes): init without asking.
+- Tasks and project, in a routed task: if `~/.kaito/store/helpmekaito/scripts/kaito-tasks.sh status` shows `onboarding: pending`, read [tasks.md](references/tasks.md) and finish onboarding first. If the request is about tasks ("what are my tasks", "do <task>", "add a task"), or the user plans work to build ("let's implement X"), or a manager is set and the project has no `tracker:`, `board:` or `tracking:` line, follow [tasks.md](references/tasks.md), which sets up trackers and keeps planned work tracked. In a git repo, follow [project.md](references/project.md) to keep the brief and local skills current.
 
-**Direct mode:** `/helpmekaito <skill> <task>` skips routing. Load that skill now (step 5). `/helpmekaito upgrade`, `/helpmekaito version` and `/helpmekaito uninstall` are not skill names: follow [self.md](references/self.md). So does any request to upgrade or uninstall kaito-skills, or about its version or updates; it skips routing. "How much have I used", "what did I spend" or any request for token usage or cost also skips routing: follow [usage.md](references/usage.md).
+**Direct mode:** `/helpmekaito <skill> <task>` skips routing. Load that skill now (step 5). `/helpmekaito upgrade`, `/helpmekaito version` and `/helpmekaito uninstall` are not skill names: follow [self.md](references/self.md). So does any request to upgrade or uninstall kaito-skills, or about its version; it skips routing. Any request for token usage or cost ("what did I spend") also skips routing: follow [usage.md](references/usage.md).
 
 ## 1. Size the request
 
@@ -85,14 +83,29 @@ Before starting, give one line so the user can stop a wrong route cheaply:
 Route: <skill> then <skill>. Model: <this session | model via runner, why>.
 ```
 
-Then load each skill and follow it fully. A route that is announced and then ignored is worse than no route.
+Then load each skill and follow it fully. A route that is announced and then ignored is worse than no route. Before loading a skill, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh where --skill <skill>` and follow its lessons for that skill. It also marks the task as routed.
 
 - **Skill tool available (Claude):** invoke the skill by name through the Skill tool, even if it is not in the visible list. Do not run kaito-path.sh or read its SKILL.md first. It may show as a bare name; that is expected. If the call fails as unknown, say the skill is not installed here and tell the user to type `/<skill>` after running `./setup` in kaito-skills.
 - **Otherwise (Codex, other hosts):** run `~/.kaito/store/helpmekaito/scripts/kaito-path.sh <skill> --host codex`, read the printed file and follow it as if invoked, resolving relative paths against its folder. Exit 1: not installed. 3: user-only, and setup registers no such command on this host: tell the user to run `/<skill>` in Claude Code. 4: has hooks, needs Claude; say so, do not read it.
-- If `KAITO_HOME` is set, use it in place of `~/.kaito` in every path here.
 - Plugin skills (`legal:*`, `anthropic-skills:*`) always use the Skill tool.
 
 If a skill hands off to another in its own instructions, follow that. The skill knows its neighbors better than this router does.
+
+## 6. Close out
+
+Every routed task ends here, even with nothing learned. Read [learning.md](references/learning.md) before writing memory.
+
+1. Each durable lesson: `printf '%s' "<lesson>" | ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh capture <kind>` (kinds: correction, preference, worked, failed, convention; add `global` only when the user said it holds everywhere).
+2. Then one of:
+
+   ```
+   ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh closeout saved  # after captures
+   ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh closeout nothing_to_save  # nothing durable
+   ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh closeout skipped  # the user said keep nothing
+   ```
+3. For each lesson it lists, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh vote <id> +` (helped), `-` (misled) or `0` (did not matter). Capture each lasting correction it lists with `capture correction --src correction` as in 1, then run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh inbox clear`.
+
+Durable: a correction, a preference, a non-obvious project fact, a lesson with its trigger. Never save task status, ticket ids or anything already in git or the tracker. `rejected:` means rewrite it or let it go; name `blocked` or read-only memory in the final answer.
 
 ## Commits and pull requests
 

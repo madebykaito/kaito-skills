@@ -8,11 +8,13 @@ Notes are facts you looked up. What the user or the work taught you (corrections
 
 `kaito-mem.sh where` prints, within one byte budget (default 6000, `memory.where_bytes` in `~/.kaito/config.json`): the header (`slug=`, `project_file=`, `indexed=`, `closeout_missed:`, `workspace:`, tracker and board lines, `codegraph:`, a `local_skills:` count, `conflicts:`, `curate_due:`), then rules, then up to ten learnings (seven project or owner, three global), then facts newest first, one per topic. Each entry ends with its `[id]`. What does not fit is counted in a last `more:` line; `kaito-mem.sh show [--topic <t>] [--type fact|learn|rule]` lists every entry with its fields. `MEMORY.md`, the archive and the `brief_fp:` hash are never printed.
 
-Entries scoped to a path, skill or tool load only when asked: `where --path <file>`, `where --skill <name>`, `where --tool <name>` print the matching entries, or nothing.
+Entries scoped to a path, skill or tool load only when asked: `where --path <file>`, `where --skill <name>`, `where --tool <name>` print the matching entries, or nothing. A guarded entry (`status=guarded`, see the guard ladder in [learning.md](learning.md)) is never printed by `where`.
+
+`where task` also starts a routed task in the per-machine closeout state, `~/.kaito/closeout/<slug>` (one line per task), `<slug>.task` (start, session, loaded ids, votes) and `<slug>.inbox` (possible corrections). None of it is in the memory folder, so it does not sync ([learning.md](learning.md)).
 
 ## Entry lines
 
-A fact is `- <date> <text>`, a learning `learn: <kind> <seen> <last confirmed> <text>`, a rule `rule: <text>`. Any of them may end in metadata, `<!-- id=L7f3a2c topic=test-command scope=path:tools/** help=1 harm=0 supersedes=L1b2c3d -->`. Lines without it still work, and their id comes from their text. Old copies of kaito-skills read the comment as text.
+A fact is `- <date> <text>`, a learning `learn: <kind> <seen> <last confirmed> <text>`, a rule `rule: <text>`. Any of them may end in metadata, `<!-- id=L7f3a2c topic=test-command scope=path:tools/** help=1 harm=0 supersedes=L1b2c3d -->`; a guarded entry adds `status=guarded enforced-by=<path or note>`. Lines without it still work, and their id comes from their text. Old copies of kaito-skills read the comment as text.
 
 ## Project file
 
@@ -54,7 +56,7 @@ The owner's file is `owner.md` in its `memory_root`, or in `~/.kaito/owners/<id>
 
 `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh note global "<text>"` for facts true everywhere.
 `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh note project "<text>" [--topic <t>]` for facts about the current project. A note with the topic of an existing fact replaces it, and the old one moves to the archive. A note that repeats one (80% of its words) confirms it instead of adding a line.
-`kaito-mem.sh capture|learn|forget|promote|vote` for `learn:` and `rule:` lines ([learning.md](learning.md)).
+`kaito-mem.sh capture|learn|forget|promote|vote|guard` for `learn:` and `rule:` lines ([learning.md](learning.md)).
 `kaito-mem.sh forget "<id or text>"` retires a fact, learning or rule to the archive. `kaito-mem.sh archive list` shows the archive, `archive restore <id>` brings one back.
 `kaito-mem.sh set board|brief_fp "<value>"` for keyed project lines. A project's `tracker:` and `tracking:` lines are written only by `kaito-tasks.sh tracker` and `tracking` ([tasks.md](tasks.md)).
 

@@ -348,7 +348,7 @@ test_upgrade_flag_changes_no_consent() {
   KAITO_ANSWERS="perms=y,ponytail=y,nudge=y" "$R/setup" --upgrade --no-gstack --no-codegraph > "$HOME/out" 2>&1 || { cat "$HOME/out"; exit 1; }
   grep -q 'kaito:begin' "$HOME/.claude/CLAUDE.md" || exit 1
   assert_eq "$(node "$J" get "$HOME/.claude/settings.json" permissions.allow)" "" perms_not_added
-  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks.SessionStart)" "" hook_not_added
+  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks.SessionStart | grep -c ponytail)" 0 hook_not_added
   assert_link "$HOME/.claude/skills/better-ui" "$KAITO_HOME/store/"
 }
 
@@ -572,4 +572,72 @@ test_bundle_migrates_flat_skills_and_uninstalls() {
   assert_no "$KAITO_HOME/store"
   assert_no "$HOME/.claude/skills/ponytail"
   assert_no "$HOME/.agents/skills/ponytail-audit"
+}
+
+# The learning-loop hooks: on by default, beside the user's own hooks, idempotent, and removed exactly on uninstall.
+kaito_hooks() { node -e '
+  const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  for (const [e, gs] of Object.entries(d.hooks || {})) for (const g of gs) for (const h of g.hooks || [])
+    if (/kaito-hook\.mjs/.test(h.command)) console.log(e + " " + h.command)' "$1"; }
+
+test_setup_adds_learning_hooks_beside_the_users_own() {
+  mk_home; mk_repo
+  mkdir -p "$HOME/.claude"
+  orig='{"model":"m","env":{"A":"1"},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}],"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"echo pre"}]}]}}'
+  printf '%s\n' "$orig" > "$HOME/.claude/settings.json"
+  run_setup
+  grep -q '^hooks: learning-loop hooks added for Claude Code' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  hk="$KAITO_HOME/store/helpmekaito/scripts/kaito-hook.mjs"
+  assert_file "$hk"
+  assert_eq "$(kaito_hooks "$HOME/.claude/settings.json" | sort)" "PreCompact node \"$hk\" PreCompact
+SessionEnd node \"$hk\" SessionEnd
+SessionStart node \"$hk\" SessionStart
+Stop node \"$hk\" Stop
+UserPromptSubmit node \"$hk\" UserPromptSubmit" installed
+  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks.PreToolUse)" '[{"matcher":"Bash","hooks":[{"type":"command","command":"echo pre"}]}]' theirs
+  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks.Stop | grep -c 'echo mine')" 1 their_stop
+  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" env)" '{"A":"1"}' env
+  cp "$HOME/.claude/settings.json" "$HOME/once"
+  run_setup
+  cmp "$HOME/.claude/settings.json" "$HOME/once" || exit 1
+  if grep -q '^hooks:' "$HOME/out"; then exit 1; fi
+  run_setup --uninstall
+  assert_eq "$(kaito_hooks "$HOME/.claude/settings.json")" "" removed
+  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks)" "$(printf '%s' "$orig" | node -e 'console.log(JSON.stringify(JSON.parse(require("fs").readFileSync(0, "utf8")).hooks))')" hooks_restored
+  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" model)" '"m"' model
+}
+
+test_setup_adds_learning_hooks_for_codex_when_present() {
+  mk_home; mk_repo
+  run_setup
+  assert_no "$HOME/.codex/hooks.json"
+  mkdir -p "$HOME/.codex"
+  printf '%s\n' '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"echo codex"}]}]}}' > "$HOME/.codex/hooks.json"
+  run_setup
+  grep -q 'Claude Code and Codex' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  assert_eq "$(kaito_hooks "$HOME/.codex/hooks.json" | wc -l | tr -d ' ')" 5 five
+  assert_eq "$(node "$J" get "$HOME/.codex/hooks.json" hooks.SessionEnd | grep -c '"timeout":3')" 1 codex_end_timeout
+  run_setup --uninstall
+  assert_eq "$(node "$J" get "$HOME/.codex/hooks.json" hooks)" '{"SessionStart":[{"hooks":[{"type":"command","command":"echo codex"}]}]}' left
+}
+
+test_no_hooks_flag_and_config_keep_hooks_off() {
+  mk_home; mk_repo
+  run_setup
+  [ -n "$(kaito_hooks "$HOME/.claude/settings.json")" ] || exit 1
+  run_setup --no-hooks
+  assert_eq "$(kaito_hooks "$HOME/.claude/settings.json")" "" removed
+  assert_eq "$(node "$J" get "$KAITO_HOME/config.json" hooks)" false config
+  grep -q '^hooks: off' "$HOME/out" || exit 1
+  "$R/setup" --upgrade --no-gstack --no-codegraph > "$HOME/out" 2>&1 || { cat "$HOME/out"; exit 1; }
+  assert_eq "$(kaito_hooks "$HOME/.claude/settings.json")" "" upgrade_keeps_off
+  node "$J" set "$KAITO_HOME/config.json" hooks true
+  run_setup
+  [ -n "$(kaito_hooks "$HOME/.claude/settings.json")" ] || exit 1
+}
+
+test_no_hooks_on_a_fresh_install() {
+  mk_home; mk_repo
+  run_setup --no-hooks
+  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks)" "" none
 }

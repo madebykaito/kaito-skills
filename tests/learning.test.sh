@@ -548,3 +548,36 @@ test_curate_due_is_quiet_until_needed() {
   ! on 2026-06-05 where | grep -q '^curate_due:' || exit 1
   on 2026-06-10 where | grep -q '^curate_due:' || exit 1
 }
+
+# The guard ladder: a mechanical rule is suggested for a check; guard marks it and where stops loading it.
+test_curate_suggests_a_guard_for_mechanical_or_broken_rules() {
+  mk_home; proj app
+  on 2026-06-01 learn convention 'run node tools/check-layout.mjs before commit' &&
+    mem promote 'run node tools/check-layout.mjs before commit' &&
+    on 2026-06-01 learn preference 'keep replies to the user short and plain' &&
+    mem promote 'keep replies to the user short and plain' &&
+    on 2026-06-01 learn preference 'answer in the language the user wrote in' || exit 1
+  id=$(mem show --type rule | sed -n 's/^\[\(R[0-9a-f]*\)\] .*check-layout.*/\1/p'); [ -n "$id" ] || exit 1
+  out=$(on 2026-06-02 curate) || exit 1
+  assert_eq "$(printf '%s\n' "$out" | grep -c '^guard:')" 1 one_mechanical
+  printf '%s\n' "$out" | grep -qxF "guard: run node tools/check-layout.mjs before commit [$id]; consider a checklist line in <skill>/SKILL.md or a check script/hook, then kaito-mem.sh guard $id <path or note>" || { echo "$out"; exit 1; }
+  plain=$(mem show --type rule | sed -n 's/^\[\(R[0-9a-f]*\)\] .*short and plain$/\1/p')
+  mem vote "$plain" - >/dev/null || exit 1
+  printf '%s\n' "$(on 2026-06-02 curate)" | grep -q "^guard: keep replies to the user short and plain \[$plain\] harm=1;" || exit 1
+}
+
+test_guard_marks_an_entry_and_where_stops_loading_it() {
+  mk_home; proj app
+  on 2026-06-01 learn convention 'run node tools/check-layout.mjs before commit' &&
+    mem promote 'run node tools/check-layout.mjs before commit' || exit 1
+  id=$(mem show --type rule | sed -n 's/^\[\(R[0-9a-f]*\)\].*/\1/p')
+  mem where | grep -q "check-layout" || exit 1
+  assert_eq "$(mem guard "$id" 'tools/check-layout.mjs in CI')" "guarded $id enforced-by=tools/check-layout.mjs_in_CI" receipt
+  if mem where | grep -q "check-layout"; then exit 1; fi
+  mem show | grep -qF "[$id] project rule seen=1 help=0 harm=0 status=guarded enforced-by=tools/check-layout.mjs_in_CI: run node tools/check-layout.mjs before commit" || { mem show; exit 1; }
+  if on 2026-06-02 curate | grep -q '^guard:'; then exit 1; fi
+  out=$(on 2026-12-01 compact) || exit 1
+  if printf '%s\n' "$out" | grep -q "$id"; then echo "$out"; exit 1; fi
+  mem guard Rffffff 'x' 2>/dev/null; assert_eq "$?" 1 missing
+  mem guard "$id" 2>/dev/null; assert_eq "$?" 2 usage
+}

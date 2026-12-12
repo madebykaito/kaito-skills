@@ -29,9 +29,33 @@ A promoted learning becomes a `rule: <text>` line in the same file. The files ar
 
 ## Capture
 
-Every routed task ends with a durable-learning assessment. When it finds one eligible item, the agent sends it to `kaito-mem.sh capture <kind>` on standard input. The writer reconciles it with what is stored: the same topic and scope replaces the old learning (`updated`), the same text or 80% of the same words confirms it once per day (`confirmed`, or `already_present` on the same day), anything else is added (`saved`). A write gate refuses status and noise (`rejected: <reason>`): under 20 or over 300 characters, ticket ids, commit hashes, words like done, merged or today, and home paths. The closeout reports failed persistence honestly. A task with no eligible item ends with `kaito-mem.sh closeout nothing_to_save`, which prints the word and writes nothing to memory.
+Every routed task ends with a durable-learning assessment. When it finds one eligible item, the agent sends it to `kaito-mem.sh capture <kind>` on standard input. The writer reconciles it with what is stored: the same topic and scope replaces the old learning (`updated`), the same text or 80% of the same words confirms it once per day (`confirmed`, or `already_present` on the same day), anything else is added (`saved`). A write gate refuses status and noise (`rejected: <reason>`): under 20 or over 300 characters, ticket ids, commit hashes, words like done, merged or today, and home paths. The closeout reports failed persistence honestly. Every routed task ends with `kaito-mem.sh closeout saved` (after captures), `closeout nothing_to_save` or `closeout skipped`; none of them writes to memory.
 
-A skipped closeout is reported at the next routed task. `where task` records each routed task's start in `~/.kaito/closeout/`, and `capture` or `kaito-mem.sh closeout nothing_to_save|skipped` closes it. If a task is still open when the next one starts, `where task` prints `closeout_missed:` and marks it missed. This is not a host hook. Tasks carry no id, so a miss can be a task still running, and closing a recovered lesson can hide a miss by that same task. Two starts at the same moment can lose one line.
+## The task ledger
+
+`where task` records each routed task in `~/.kaito/closeout/<slug>` (one line per task, `<date> open|closed|missed`) and `<slug>.task` (start time, host session id, the lesson ids `where` printed, the votes). `where --skill <name>` marks the task as routed, and starts one when none is open. `capture`, `learn`, `note`, `apply` and `closeout` close it. A second `where task` in the same session, or within 15 minutes of an open start with no session id (`closeout.window_minutes`), reuses the open task, so a skill or a second start inside one task no longer counts as a miss. Any other start marks the open task missed and prints `closeout_missed:` and a `closeout_backfill:` line. Only the lead session opens and closes a task; a subagent runs neither.
+
+`kaito-mem.sh closeout status` prints the state: `open=`, `routed=`, `session=`, `start=`, `loaded=`, `unvoted=`, `inbox=`. Older files with date-only lines keep working. Two starts at the same moment can still lose one line, and closing a recovered lesson closes the current task too.
+
+## Votes
+
+`closeout` lists the lessons loaded for the task that have no vote, one line each. The agent runs `kaito-mem.sh vote <id> +` (helped), `-` (misled, or the user corrected it) or `0` (did not matter). An unvoted lesson is left as it is. Votes rank learnings and drive promotion and retirement, so a lesson that keeps helping rises and one that keeps misleading is retired.
+
+## Corrections inbox
+
+The UserPromptSubmit hook looks for correction phrasing in the user's prompt: a leading "no,", "don't", "stop doing", "wrong", or "I said", "you forgot", "again" next to a complaint, "not X, use Y". On a match it keeps one sentence, at most 200 characters, with secrets cut out, in `~/.kaito/closeout/<slug>.inbox`. It never writes to memory and never stores the whole prompt. `closeout` lists the inbox; the agent turns a lasting one into `capture correction --src correction`, which reconciles it like any capture, and clears the inbox (`kaito-mem.sh inbox list|drop <n>|clear`). When an item overlaps a loaded lesson, the lesson's id is shown so the agent can vote it down. `kaito-mem.sh inbox add` reads a prompt on standard input and does the same check, for hosts without hooks.
+
+## Host hooks
+
+Setup adds one hook script, `helpmekaito/scripts/kaito-hook.mjs`, to Claude Code (`~/.claude/settings.json`) and, when `~/.codex` exists, Codex (`~/.codex/hooks.json`; trust it once in `/hooks`):
+
+- SessionStart (startup, resume, clear, compact) prints the `where` output for the folder as context and opens the session.
+- UserPromptSubmit runs the correction check above.
+- Stop: when a routed task of this session is open with no closeout, it asks for the closeout once per session. It does nothing when the host says a stop hook already continued the turn.
+- PreCompact asks the summary to keep the open task, its lesson ids and the user's corrections.
+- SessionEnd marks the session ended.
+
+Hooks in a subagent do nothing. Every hook exits 0 on any error and has a hard time limit, so it never blocks a prompt. `./setup --no-hooks` or `"hooks": false` in `~/.kaito/config.json` turns them off; the script then does nothing even if a host still runs it. On a host without hooks the next `where task` reports the miss, as before.
 
 Project scope is the default. Global scope requires the user to say that a correction or preference applies across projects. The writer does not store one-off task progress, secrets, code, diffs, or unverified deductions. `helpmekaito/references/learning.md` defines the exact capture rules.
 
@@ -52,7 +76,7 @@ Text that looks like a secret is refused: `token: x`, `password is x`, bearer to
 
 Each entry ends with its `[id]`. Entries scoped to a path, skill or tool load only through `where --path <file>`, `--skill <name>` or `--tool <name>`. `MEMORY.md` and the archive are never printed, and the repo's local skills show as a count (`where --skills` lists them).
 
-The agent uses them to pick the route, the skill and the model, and passes the relevant ones to work it hands off. A rule is settled. A learning yields to what you say now. `kaito-mem.sh vote <id> +|-` records whether a shown learning helped.
+The agent uses them to pick the route, the skill and the model, and passes the relevant ones to work it hands off. A rule is settled. A learning yields to what you say now. The closeout asks for a vote on each one that was loaded.
 
 ## Curate
 
@@ -73,6 +97,10 @@ The agent uses them to pick the route, the skill and the model, and passes the r
 
 Nothing is deleted without one of these commands. A write goes to a temp file renamed into place, so one that fails part way leaves the file as it was and logs nothing.
 
+## Guard ladder
+
+A lesson climbs while it keeps mattering: fact, lesson (scoped to a path, skill or tool), `rule:`, a checklist line in a skill's `SKILL.md`, then a script, test or hook that checks it. `curate` prints `guard:` for a rule that reads like a mechanical check (a command, a path glob, "always run", "never", "before commit") or that was voted harmful at least once although it was loaded. It only suggests. After the agent and you add the checklist line or the check, `kaito-mem.sh guard <id> "<path or note>"` marks the entry `status=guarded enforced-by=...`: `where` stops loading it and `show` still lists it. Nothing edits a `SKILL.md` or writes a check on its own.
+
 ## Measure
 
 `kaito-mem.sh stats` prints corrections captured per week for the last four weeks, oldest first, one row per project:
@@ -92,3 +120,5 @@ The last line is for the current project: how many routed tasks started in the l
 - Promotion writes a `rule:` line. Writing a rule into the repo's own `AGENTS.md` or `CLAUDE.md`, and drafting the local skill, are left to the agent and you.
 - `learning.log` is not mirrored to Obsidian.
 - No per-skill or per-model figures (which route gets corrected most), and no way to export or share learnings with a team.
+- The correction check is phrase matching. It misses corrections in other words and can flag a plain request; the agent drops false ones.
+- Codex hooks are installed in the same format but need trust in `/hooks` before they run.
