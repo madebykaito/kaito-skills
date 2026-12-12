@@ -4,6 +4,48 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-12
+
+### Added
+
+- Memory entries can carry an id, topic, scope and helped or harmed counts. `kaito-mem.sh` adds `propose`, `apply`, `vote`, `show`, `archive`, `compact`, `guard` and `inbox`. Old memory lines keep working.
+- `where --skill`, `where --path` and `where --tool` load only the lessons scoped to that skill, path or tool.
+- Host hooks for Claude Code and Codex load memory at session start, collect your corrections in an inbox and ask once per session for a missing closeout. Setup installs them. Pass `./setup --no-hooks` or set `"hooks": false` in `~/.kaito/config.json` to turn them off. Codex asks you to trust the hooks once in `/hooks`.
+- Closeout lists the lessons that were loaded so each can be voted helpful or harmful. `curate` suggests when a rule should become a skill checklist line or a check script.
+- `kaito-mem.sh compact` merges duplicates, archives old entries, drops dead index lines and trims the log. It is a dry run unless you pass `--apply`, which keeps `.bak` copies.
+- The research skills run a verbatim quote check (`scripts/check-quotes.py`) against source PDFs. The marketing skills add references for ChatGPT ads, cold email experiments, launch weeks and more.
+
+### Changed
+
+- `where` fits a byte budget (6000 by default, `memory.where_bytes`). It shows rules, then learnings with slots kept for global ones, then the newest facts. It no longer prints the index of other projects or the full local skill list.
+- `note` and `capture` reconcile before writing. The same topic replaces the old entry, the same text on a later day confirms it and raises its count, and replaced entries move to an archive that is never loaded.
+- `note` and `capture` refuse task status, ticket ids, commit hashes, home paths and text that is too short or too long. `--force` overrides this, but never the secret check.
+- A second `where task` in the same session no longer marks the task missed. `learn` and `note` close a task. The router's closeout is now its own last step in `helpmekaito/SKILL.md`.
+- Outside git, memory uses the nearest parent folder that already has a project file. A folder that only holds git repos refuses project writes. A repo with no `origin` uses its first remote.
+- Bundled gstack 1.110.3.0. Its ship skill is now `/gstack-ship`. Setup turns off gstack's own update check, `/gstack-upgrade` runs the kaito-skills upgrade, and setup offers to replace another gstack install after backing it up.
+- HyperFrames skills and the pinned CLI are at 0.10.35. The CLI now needs Node.js 22.19 or newer.
+- Synced Research Superpowers 0.50.1, Marketing Skills 2.14.59, Impeccable 4.13.8, the Emil Kowalski skills, `better-layout`, `better-accessibility` and `vercel-react-best-practices` (its guide is now `REFERENCE.md`).
+- CodeGraph pin 1.6.7. Run `codegraph index` again in each project after upgrading.
+- App Store Screenshots template: Next.js 16.5.1, Sharp 0.35.6, Playwright 1.66.0 and e2e 0.26.1, which needs Node.js 22.22.3 or newer. Stageshow pins refreshed.
+
+### Fixed
+
+- Facts no longer drop out of `where` in large projects, and the newest facts are kept first.
+- A corrected fact replaces the old one instead of sitting beside it.
+- A stale memory lock no longer blocks every writer. Memory writes are atomic.
+- Repeating a lesson now raises its count, so promotion to a rule works.
+
+### Removed
+
+- The gstack `cso` skill, removed upstream. Security audit requests route to a direct audit or to `review`.
+
+### Security
+
+- gstack moves DOMPurify to 3.5.1 in the diagram renderer (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q) and cross-spawn to 7.1.2.
+- The screenshot template no longer pulls the affected `@modelcontextprotocol/server` and `zod` versions (GHSA-jm63-cq47-j5jp, GHSA-46jr-4wx8-v453, GHSA-rvq5-wwqv-78pq, GHSA-mrhx-c7xc-m3w5).
+- Impeccable writes audit details to a file instead of the command line and refuses a missing `IMPECCABLE_BIN`.
+- Corrections collected by the hooks are cut to 200 characters with secrets removed, and never go straight into memory.
+
 ## [1.7.0] - 2026-11-27
 
 ### Added
@@ -220,7 +262,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 First release.
 
-[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v1.6.4...HEAD
+[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/madebykaito/kaito-skills/compare/v1.7.0...v1.8.0
+[1.7.0]: https://github.com/madebykaito/kaito-skills/compare/v1.6.4...v1.7.0
 [1.6.4]: https://github.com/madebykaito/kaito-skills/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/madebykaito/kaito-skills/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/madebykaito/kaito-skills/compare/v1.6.1...v1.6.2
