@@ -69,7 +69,7 @@ Run `sh "$M" curate` when `where` prints `curate_due:` (duplicates, a learning t
 
 - `duplicate: A || B`: keep the clearer one, `sh "$M" forget <id of the other>`.
 - `stale:` (not confirmed for 30 days): if it is still true, capture it again, which confirms it; if not, `sh "$M" forget <id>`.
-- `promote:` (seen on two days, or voted helpful twice): `sh "$M" promote <id>` turns it into a `rule:` line, which `where` always prints. If it is a procedure of several steps, ask the user whether to save it as a local skill in `.claude/skills/<name>/SKILL.md`; on a yes write it, run `kaito-project.sh record` ([project.md](project.md)) and `forget` the learning.
+- `promote:` (seen on two days, or voted helpful twice): `sh "$M" promote <id>` turns it into a `rule:` line, which `where` prints ahead of learnings while it is in scope, not guarded, within the twelve-rule cap and within the byte budget. If it is a procedure of several steps, ask the user whether to save it as a local skill in `.claude/skills/<name>/SKILL.md`; on a yes write it, run `kaito-project.sh record` ([project.md](project.md)) and `forget` the learning.
 - `retire:` (voted harmful at least twice, and more harmful than helpful): `sh "$M" forget <id>`.
 - `guard:` (a rule that could be checked instead of remembered): see the guard ladder below.
 

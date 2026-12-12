@@ -6,7 +6,7 @@ CG="$REPO/helpmekaito/scripts/kaito-codegraph.sh"
 proj() { P="$(mktemp -d)/$1"; mkdir -p "$P"; P=$(cd "$P" && pwd -P); s=$(sh "$CG" slug "$P"); f="$KAITO_HOME/memory/projects/$s.md"; }
 mem() { (cd "$P" && sh "$MEM" "$@"); }
 on() { d=$1; shift; (cd "$P" && KAITO_TODAY=$d sh "$MEM" "$@"); }  # on <date> <command...>
-noid() { sed 's/ \[[FLR][0-9a-f]\{6\}\]//g'; }  # where and curate end each entry with its [id]
+noid() { sed 's/ \[[FLR][0-9a-f]\{6,\}\]//g'; }  # where and curate end each entry with its [id]
 
 test_learn_stores_a_line() {
   mk_home; proj app
@@ -277,9 +277,7 @@ test_capture_recovers_after_failed_replace() {
   mk_home; proj app
   mem note project 'keep this original note' || exit 1
   before=$(cat "$f")
-  mkdir "$P/fail-bin"
-  printf '%s\n' '#!/bin/sh' 'exit 1' > "$P/fail-bin/mv"
-  chmod +x "$P/fail-bin/mv"
+  mv_shim "$P/fail-bin"  # no KAITO_MV_FAIL_*: every rename fails
   out=$(printf '%s\n' 'retry after a failed replace' | PATH="$P/fail-bin:$PATH" mem capture convention 2>/dev/null)
   assert_eq "$?" 1 failed_replace
   assert_eq "$out" '' no_receipt
@@ -331,7 +329,7 @@ test_where_budget_keeps_rules_and_counts_the_rest() {
 
 # ---- reconcile, gate, archive, vote, compact (1.8.0) ----
 cap() { d=$1; shift; t=$1; shift; printf '%s\n' "$t" | (cd "$P" && KAITO_TODAY=$d sh "$MEM" capture "$@"); }  # cap <date> "<text>" <kind> [args]
-idof() { grep -F -- "$1" "$f" | sed -n 's/.*id=\([FLR][0-9a-f]\{6\}\).*/\1/p' | head -n 1; }
+idof() { grep -F -- "$1" "$f" | sed -n 's/.*id=\([FLR][0-9a-f]\{6,\}\).*/\1/p' | head -n 1; }
 arch() { printf '%s\n' "$KAITO_HOME/memory/projects/.archive/$s.md"; }
 
 test_gate_rejects_and_force_overrides() {
@@ -580,4 +578,180 @@ test_guard_marks_an_entry_and_where_stops_loading_it() {
   if printf '%s\n' "$out" | grep -q "$id"; then echo "$out"; exit 1; fi
   mem guard Rffffff 'x' 2>/dev/null; assert_eq "$?" 1 missing
   mem guard "$id" 2>/dev/null; assert_eq "$?" 2 usage
+}
+
+# ---- review fixes (1.8.0) ----
+# failing <glob> <command...>: run a kaito-mem.sh command whose renames into a file matching <glob> fail
+failing() { g=$1; shift; mv_shim "$HOME/fail"; (PATH="$HOME/fail:$PATH"; KAITO_MV_FAIL_TO=$g; export PATH KAITO_MV_FAIL_TO; "$@"); }
+
+# B1: a restore writes the live copy first; a failed rename never loses the entry, and a retry finishes it
+test_failed_restore_keeps_the_entry() {
+  mk_home; proj app
+  g="$KAITO_HOME/memory/global.md"; ga="$KAITO_HOME/memory/.archive/global.md"
+  on 2026-06-01 learn preference 'keep every answer short and plain' global || exit 1
+  id=$(mem show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*short and plain$/\1/p'); [ -n "$id" ] || exit 1
+  on 2026-06-02 forget "$id" >/dev/null || exit 1
+  out=$(failing '*/memory/global.md' on 2026-06-03 archive restore "$id" 2>&1); assert_eq "$?" 1 live_failed
+  case "$out" in *'nothing was changed'*) ;; *) echo "$out"; exit 1 ;; esac
+  grep -q 'short and plain' "$ga" || { echo "archive lost it"; exit 1; }
+  if grep -q 'short and plain' "$g"; then exit 1; fi
+  out=$(failing '*/.archive/global.md' on 2026-06-03 archive restore "$id" 2>&1); assert_eq "$?" 1 archive_failed
+  case "$out" in *'part way'*) ;; *) echo "$out"; exit 1 ;; esac
+  grep -q 'short and plain' "$g" && grep -q 'short and plain' "$ga" || exit 1
+  assert_eq "$(on 2026-06-03 archive restore "$id")" "restored $id" retry
+  assert_eq "$(grep -c 'short and plain' "$g")" 1 one_live
+  if grep -q 'short and plain' "$ga"; then exit 1; fi
+}
+
+# S1: a retried update archives the old record once; a restore merges into a live copy of the same lesson
+test_archive_is_idempotent_and_restore_merges() {
+  mk_home; proj app
+  cap 2026-06-01 'release tags are cut from main' convention --topic release >/dev/null || exit 1
+  (failing "*/projects/$s.md" cap 2026-06-02 'release tags are cut from the release branch' convention --topic release >/dev/null 2>&1); assert_eq "$?" 1 partial
+  assert_eq "$(cap 2026-06-02 'release tags are cut from the release branch' convention --topic release)" updated retry
+  assert_eq "$(grep -c 'cut from main' "$(arch)")" 1 one_archived_copy
+  id=$(mem show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*release branch$/\1/p'); [ -n "$id" ] || exit 1
+  on 2026-06-03 forget "$id" >/dev/null || exit 1
+  assert_eq "$(cap 2026-06-04 'release tags are cut from the release branch' convention)" saved again
+  new=$(mem show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*release branch$/\1/p')
+  [ -n "$new" ] && [ "$new" != "$id" ] || { echo "the new entry took the archived id $id"; exit 1; }
+  assert_eq "$(on 2026-06-05 archive restore "$id")" "restored $id into $new" merged
+  assert_eq "$(mem show | grep -c 'release branch$')" 1 one_live
+  mem show | grep -q "^\[$new\] project learn convention seen=2 " || { mem show; exit 1; }
+}
+
+# S3: a comment at the end of the text stays text; ids are longer, never reused, and an ambiguous one is refused
+test_comment_text_round_trips_and_ids_are_unique() {
+  mk_home; proj app
+  mem note project 'Preserve the generated comment <!-- status=guarded -->' || exit 1
+  mem show | grep -qF 'confirmed=' || :
+  mem show | grep -q ': Preserve the generated comment <!-- status=guarded -->$' || { mem show; exit 1; }
+  mem where | grep -q '^- Preserve the generated comment <!-- status=guarded --> \[F[0-9a-f]\{8\}\]$' || { mem where; exit 1; }
+  mem note project 'keep the trailing note <!-- id=F12345678 -->' --force || exit 1
+  mem show | grep -q ': keep the trailing note <!-- id=F12345678 -->$' || { cat "$f"; exit 1; }
+  # two older entries whose 6-character ids collide: the short id is refused, each 8-character id works
+  printf '%s\n' '- 2026-06-01 keep the build manifest for fixture 47s' '- 2026-06-01 keep the build manifest for fixture 5nb' >> "$f"
+  (mem forget F222971 > /dev/null 2> "$HOME/err"); assert_eq "$?" 2 ambiguous
+  grep -q 'F222971 matches 2 entries' "$HOME/err" && grep -q 'fixture 47s' "$HOME/err" && grep -q 'fixture 5nb' "$HOME/err" || { cat "$HOME/err"; exit 1; }
+  assert_eq "$(grep -c 'build manifest' "$f")" 2 both_kept
+  a=$(mem show | sed -n 's/^\[\(F[0-9a-f]*\)\] .*fixture 47s$/\1/p')
+  assert_eq "${#a}" 9 long_id
+  assert_eq "$(mem forget "$a")" "retired $a" by_long_id
+  grep -q 'fixture 5nb' "$f" && ! grep -q 'fixture 47s' "$f" || exit 1
+}
+
+# S4: the same text in another scope is its own entry; --replaces and apply update act on the entry they name
+test_exact_match_respects_scope_and_targets() {
+  mk_home; proj app
+  assert_eq "$(cap 2026-06-01 'run the check script before you push' convention --scope 'path:docs/**')" saved docs
+  assert_eq "$(cap 2026-06-01 'run the check script before you push' convention --scope 'path:build/**')" saved build
+  assert_eq "$(on 2026-06-01 where --path build/check.sh | grep -c 'check script')" 1 build_path
+  assert_eq "$(on 2026-06-01 where --path docs/a.md | grep -c 'check script')" 1 docs_path
+  assert_eq "$(mem show | grep 'check script' | cut -d' ' -f1 | sort -u | wc -l | tr -d ' ')" 2 two_ids
+  cap 2026-06-01 'use pnpm for installs in this repo' convention >/dev/null && cap 2026-06-01 'use npm ci for every install in ci jobs' convention >/dev/null || exit 1
+  x=$(mem show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*in ci jobs$/\1/p')
+  r=$(cap 2026-06-02 'use pnpm for installs in this repo' convention --replaces "$x")
+  assert_eq "$r" updated replaces_first
+  if grep -q 'in ci jobs' "$f"; then exit 1; fi
+  cap 2026-06-02 'deploy with the blue pipeline on weekdays' convention >/dev/null && cap 2026-06-02 'ship docs with the green pipeline on fridays' convention >/dev/null || exit 1
+  b=$(mem show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*blue pipeline on weekdays$/\1/p')
+  r=$(printf '%s' 'ship docs with the green pipeline on fridays' | on 2026-06-03 apply update "$b")
+  case "$r" in "updated $b -> L"*) ;; *) echo "$r"; exit 1 ;; esac
+}
+
+# S6: one confirm per UTC day, and the confirm date never moves back
+test_confirm_is_once_per_utc_day() {
+  mk_home; proj app
+  cap 2026-12-11 'run the smoke test before every release' convention >/dev/null || exit 1
+  assert_eq "$(cap 2026-12-12 'run the smoke test before every release' convention)" confirmed first
+  assert_eq "$(cap 2026-12-11 'run the smoke test before every release' convention)" already_present earlier_day
+  assert_eq "$(cap 2026-12-12 'run the smoke test before every release' convention)" already_present same_day
+  grep -qx 'learn: convention 2 2026-12-12 run the smoke test before every release' "$f" || { cat "$f"; exit 1; }
+  # one moment, two time zones: one day
+  c() { printf '%s\n' 'check the lockfile before you merge' | (cd "$P" && KAITO_NOW=$1 sh "$MEM" capture convention); }
+  assert_eq "$(c 2026-12-12T23:30:00-05:00)" saved west
+  assert_eq "$(c 2026-12-13T04:30:00Z)" already_present utc
+}
+
+# S7: the budget covers the header and the more: line, rules leave room for facts and the reserved global slots
+test_where_budget_leaves_room_for_facts() {
+  mk_home; proj app
+  mkdir -p "$KAITO_HOME/memory/projects"; printf '{"memory":{"where_bytes":1000}}' > "$KAITO_HOME/config.json"
+  long() { printf '%s ' "$1"; printf 'word%.0s ' $(seq 1 "${2:-55}"); }
+  for r in alpha bravo charlie; do printf 'rule: %s\n' "$(long "$r" 25)" >> "$f"; done
+  i=0; while [ $i -lt 7 ]; do i=$((i + 1)); printf 'learn: worked 3 2026-06-01 %s\n' "$(long "lesson$i")" >> "$f"; done
+  on 2026-05-01 learn preference 'keep answers short and plain' global || exit 1
+  mem note project 'the newest short fact here' || exit 1
+  mem set board "trello b1 $(printf 'x%.0s' $(seq 1 1500))" || exit 1
+  out=$(mem where)
+  [ "$(printf '%s\n' "$out" | wc -c)" -le 1000 ] || { echo "over budget: $(printf '%s\n' "$out" | wc -c)"; exit 1; }
+  echo "$out" | grep -q '^rule: alpha' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^- the newest short fact here \[' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^learn: keep answers short and plain \[' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^board: trello b1 x*\.\.\.$' || { echo "$out"; exit 1; }
+  echo "$out" | tail -n 1 | grep -q '^more: ' || exit 1
+}
+
+# B3: the guard wins over an older writer's unguarded copy, in where, compact and a fold
+test_guard_wins_over_copies() {
+  mk_home; proj app
+  g="$KAITO_HOME/memory/global.md"
+  on 2026-06-01 learn preference 'answer in the language the user wrote in' global || exit 1
+  id=$(mem show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*user wrote in$/\1/p')
+  mem guard "$id" 'hooks/lang-check.sh' >/dev/null || exit 1
+  printf '%s\n' 'learn: preference 1 2026-06-02 answer in the language the user wrote in' >> "$g"  # an older writer's copy
+  if mem where | grep -q 'user wrote in'; then mem where; exit 1; fi
+  on 2026-12-01 compact --apply >/dev/null || exit 1
+  assert_eq "$(grep -c 'user wrote in' "$g")" 1 one_left
+  grep -q 'user wrote in <!-- id=L[0-9a-f]* .*status=guarded enforced-by=hooks/lang-check.sh' "$g" || { cat "$g"; exit 1; }
+  if mem where | grep -q 'user wrote in'; then exit 1; fi
+  # fold: an old project file's guard is kept on the line it merges into
+  mkdir -p "$KAITO_HOME/memory/projects"
+  printf '%s\n' 'rule: run node tools/check-layout.mjs before commit' 'learn: convention 2 2026-06-01 rebuild the docs index after moving files' > "$f"
+  printf '%s\n' 'rule: run node tools/check-layout.mjs before commit <!-- id=R1234567a status=guarded enforced-by=ci -->' \
+    'learn: convention 1 2026-06-01 rebuild the docs index after moving files <!-- id=L1234567b status=guarded enforced-by=ci -->' > "$KAITO_HOME/memory/projects/old-1a2b3c4d.md"
+  mem merge old-1a2b3c4d >/dev/null || exit 1
+  assert_eq "$(grep -c 'status=guarded enforced-by=ci' "$f")" 2 both_guarded
+  grep -qx 'learn: convention 2 2026-06-01 rebuild the docs index after moving files <!-- id=L1234567b status=guarded enforced-by=ci -->' "$f" || { cat "$f"; exit 1; }
+  if mem where | grep -q 'check-layout\|docs index'; then mem where; exit 1; fi
+}
+
+# B5: orphan cleanup takes only a plain file in projects/, never one outside the memory folder or behind a link
+test_orphan_cleanup_stays_inside_the_memory_folder() {
+  mk_home; proj app; M="$KAITO_HOME/memory"; mkdir -p "$M/projects"
+  echo keep-me > "$HOME/important.md"
+  printf '%s\n' "- projects/../../important.md $HOME/no-such-folder" "- projects/linked-1a2b3c4d.md $HOME/gone" > "$M/MEMORY.md"
+  ln -s "$HOME/important.md" "$M/projects/linked-1a2b3c4d.md"
+  out=$(on 2026-06-01 compact --apply --orphans) || exit 1
+  assert_eq "$(cat "$HOME/important.md")" keep-me outside_kept
+  assert_eq "$(find "$M" -name 'important.md*' | wc -l | tr -d ' ')" 0 nothing_copied_in
+  [ -L "$M/projects/linked-1a2b3c4d.md" ] || exit 1
+  echo "$out" | grep -q '^index: skip "- projects/../../important.md' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^index: skip "- projects/linked-1a2b3c4d.md' || { echo "$out"; exit 1; }  # the link leads outside
+  assert_no "$M/projects/.archive/linked-1a2b3c4d.md"
+}
+
+# S2: a dry run writes nothing, even with a pending migration; each file is planned once; an orphan keeps a .bak
+test_compact_dry_run_writes_nothing_and_plans_once() {
+  mk_home; proj app; M="$KAITO_HOME/memory"; mkdir -p "$M/projects"
+  git -C "$P" init -q && git -C "$P" remote add origin https://example.com/team/app.git || exit 1
+  ns=$(mem slug); [ "$ns" != "$s" ] || exit 1
+  printf '%s\n' 'learn: convention 1 2026-01-01 an old lesson under the path key' > "$f"  # f: the path-keyed file
+  printf '%s\n' "- projects/$s.md $P" > "$M/MEMORY.md"
+  find "$M" -type f | sort | xargs cksum > "$HOME/before"
+  on 2026-06-01 compact >/dev/null || exit 1
+  find "$M" -type f | sort | xargs cksum | cmp - "$HOME/before" || { echo "dry run wrote"; exit 1; }
+  # this project's own file listed as an orphan, with a duplicate to merge: planned once, applied once
+  on 2026-06-01 where >/dev/null || exit 1  # folds the path-keyed file in
+  pf="$M/projects/$ns.md"
+  printf '%s\n' 'learn: convention 1 2026-05-01 run the linter before you push' 'learn: convention 1 2026-05-02 run the linter before you push code' >> "$pf"
+  printf '%s\n' "- projects/$ns.md $HOME/moved-away" "- projects/other-1a2b3c4d.md $HOME/gone" > "$M/MEMORY.md"
+  echo 'rule: other rule' > "$M/projects/other-1a2b3c4d.md"
+  out=$(on 2026-06-01 compact --apply --orphans) || { echo "$out"; exit 1; }
+  echo "$out" | grep -q "^orphan: projects/$ns.md is listed twice or is this project's file; left as it is" || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^merge: keep' || { echo "$out"; exit 1; }
+  assert_eq "$(grep -c 'run the linter' "$pf")" 1 merged
+  assert_file "$M/projects/other-1a2b3c4d.md.bak"
+  assert_no "$M/projects/other-1a2b3c4d.md"
+  ! ls -a "$M/projects" "$M/projects/.archive" | grep -q '\.tmp$' || exit 1
 }

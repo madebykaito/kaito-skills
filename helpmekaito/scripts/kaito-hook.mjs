@@ -6,7 +6,7 @@
 // Hooks in a subagent (agent_id in the input) do nothing: only the lead session opens and closes a task.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Ledger, detect, hooksOff, sessionCo } from './kaito-ledger.mjs';
 
@@ -42,14 +42,44 @@ function readStdin(ms) {
   });
 }
 
-function mem(args, { cwd, input = '', timeout = 8000, K }) {
-  const r = spawnSync('sh', [MEM, ...args], { cwd, input, timeout, encoding: 'utf8', env: { ...process.env, KAITO_HOME: K }, stdio: ['pipe', 'pipe', 'ignore'] });
-  return r.status === 0 ? r.stdout : '';
+// shell: "shell" in config.json, else /bin/sh, else on Windows Git Bash beside git.exe (the way setup.ps1 finds it),
+// else sh on PATH.
+function shell(K) {
+  let c = '';
+  try { c = JSON.parse(fs.readFileSync(path.join(K, 'config.json'), 'utf8'))?.shell || ''; } catch { c = ''; }
+  if (typeof c === 'string' && c && fs.existsSync(c)) return c;
+  if (process.platform !== 'win32') return fs.existsSync('/bin/sh') ? '/bin/sh' : 'sh';
+  for (const d of (process.env.PATH || '').split(path.delimiter)) {
+    if (!d || !fs.existsSync(path.join(d, 'git.exe'))) continue;
+    const b = path.join(path.dirname(d), 'bin', 'bash.exe');
+    if (fs.existsSync(b)) return b;
+  }
+  return 'sh';
 }
 
-const STOP_REASON = `helpmekaito: this routed task has no closeout yet. Do step 6 now: capture each durable lesson `
-  + `(printf '%s' "<lesson>" | sh ${MEM} capture <kind>), then run sh ${MEM} closeout saved, or closeout nothing_to_save `
-  + `when there is none (closeout skipped when the user said not to keep it). Vote on the lessons it lists, then finish.`;
+// mem: run kaito-mem.sh. Resolves with its output on exit 0, else ''. Past the timeout the child is killed (SIGKILL:
+// a child that ignores TERM cannot hold the hook past its budget).
+function mem(args, { cwd, input = '', timeout = 8000, K }) {
+  return new Promise((resolve) => {
+    let out = '', end = false;
+    const done = (v) => { if (!end) { end = true; resolve(v); } };
+    let c;
+    try { c = spawn(shell(K), [MEM, ...args], { cwd, env: { ...process.env, KAITO_HOME: K }, stdio: ['pipe', 'pipe', 'ignore'] }); } catch { done(''); return; }
+    const t = setTimeout(() => { try { c.kill('SIGKILL'); } catch { /* gone */ } done(''); }, timeout);
+    t.unref();
+    c.on('error', () => { clearTimeout(t); done(''); });
+    c.stdout.setEncoding('utf8');
+    c.stdout.on('data', (d) => { out += d; });
+    c.on('close', (code) => { clearTimeout(t); done(code === 0 ? out : ''); });
+    c.stdin.on('error', () => {});
+    c.stdin.end(input);
+  });
+}
+
+const stopReason = (sid) => `helpmekaito: this routed task has no closeout yet. Do step 6 now: capture each durable lesson `
+  + `(printf '%s' "<lesson>" | sh ${MEM} capture <kind>), then run sh ${MEM} closeout saved --session ${sid}, or closeout nothing_to_save `
+  + `--session ${sid} when there is none (closeout skipped when the user said not to keep it). Vote on the lessons it lists `
+  + `(kaito-mem.sh vote <id> +|-|0 --session ${sid}), then finish.`;
 let OUT = '';
 const print = (s) => { OUT += s; };
 
@@ -68,26 +98,27 @@ async function hook(ev) {
     case 'SessionStart': {
       const args = ['where', 'task', '--hook'];
       if (sid) args.push('--session', sid);
-      const out = mem(args, { cwd, K, timeout: 10000 }).trim();
+      const out = (await mem(args, { cwd, K, timeout: 10000 })).trim();
       if (!out) return;
+      const ss = sid ? ` --session ${sid}` : '';
       print('kaito memory (helpmekaito; loaded by the session hook, so this session needs no `kaito-mem.sh where task` '
-        + 'for its first task; run `kaito-mem.sh where --skill <name>` when you load a skill, and end each routed task '
-        + 'with the closeout, step 6):\n' + out + '\n');
+        + `for its first task; run \`kaito-mem.sh where --skill <name>${ss}\` when you load a skill, and end each routed task `
+        + `with the closeout, step 6, adding${ss || ' nothing'} to closeout, vote and inbox):\n` + out + '\n');
       return;
     }
     case 'UserPromptSubmit': {
       if (!detect(input.prompt)) return;  // the common case: no correction, no process started
-      if (co) { const x = detect(input.prompt); L().inboxAdd(x); return; }
-      mem(['inbox', 'add'], { cwd, K, input: String(input.prompt).slice(0, 8000), timeout: 3000 });
+      if (co) { const x = detect(input.prompt); L().inboxAdd(x, sid); return; }
+      await mem(['inbox', 'add', ...(sid ? ['--session', sid] : [])], { cwd, K, input: String(input.prompt).slice(0, 8000), timeout: 3000 });
       return;
     }
     case 'Stop': {
       if (input.stop_hook_active || !co) return;
-      if (L().gate(sid)) print(JSON.stringify({ decision: 'block', reason: STOP_REASON }) + '\n');
+      if (L().gate(sid)) print(JSON.stringify({ decision: 'block', reason: stopReason(sid) }) + '\n');
       return;
     }
     case 'PreCompact': {
-      const t = co ? L().task() : null;
+      const t = co ? L().task(sid) : null;
       const ids = t && t.state === 'open' ? (t.ids || []).filter((x) => !(t.voted || []).includes(x)) : [];
       print('Keep in the summary: whether a helpmekaito routed task is still open and needs its closeout (step 6)'
         + (ids.length ? `, the kaito memory lesson ids loaded for it (${ids.join(' ')})` : '')
@@ -102,12 +133,28 @@ async function hook(ev) {
 }
 
 // ---- install and uninstall (setup) -----------------------------------------------------------------------------------
-const ours = (g) => Array.isArray(g?.hooks) && g.hooks.some((h) => typeof h?.command === 'string' && h.command.includes('kaito-hook.mjs'));
-function group(script, ev, matcher, timeout) {
+// A kaito handler is one whose command runs kaito-hook.mjs with an event name. Install and uninstall change those
+// handlers only: a group the user shares with a kaito handler keeps its other handlers, and a group goes only when it
+// held nothing but kaito handlers. The file is not written when it does not parse.
+const NAMES = EVENTS.map(([e]) => e);
+const mine = (h) => typeof h?.command === 'string' && new RegExp(`kaito-hook\\.mjs"?\\s+(${NAMES.join('|')})\\s*$`).test(h.command);
+const has = (g) => Array.isArray(g?.hooks) && g.hooks.some(mine);
+const onlyOurs = (g) => Array.isArray(g?.hooks) && g.hooks.length > 0 && g.hooks.every(mine);
+function want(script, ev, matcher, timeout) {
   const g = {};
   if (matcher) g.matcher = matcher;
   g.hooks = [{ type: 'command', command: `node "${script}" ${ev}`, timeout }];
   return g;
+}
+// strip <list>: the list without kaito handlers; a group left empty goes when it held only kaito handlers
+function strip(list) {
+  const out = [];
+  for (const g of list) {
+    if (!has(g)) { out.push(g); continue; }
+    if (onlyOurs(g)) continue;
+    out.push({ ...g, hooks: g.hooks.filter((h) => !mine(h)) });
+  }
+  return out;
 }
 function readConfig(file) {
   let text = null;
@@ -122,28 +169,30 @@ function writeConfig(file, data) {
   try { target = fs.realpathSync(file); mode = fs.statSync(target).mode & 0o777; } catch { /* new file */ }
   fs.mkdirSync(path.dirname(target), { recursive: true });
   const tmp = `${target}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n');
-  if (mode !== undefined) fs.chmodSync(tmp, mode);
-  fs.renameSync(tmp, target);
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n');
+    if (mode !== undefined) fs.chmodSync(tmp, mode);
+    fs.renameSync(tmp, target);
+  } catch (err) { try { fs.unlinkSync(tmp); } catch { /* gone */ } throw err; }
 }
-// install: one kaito group per event. Groups already right stay where they are; the user's groups are not touched.
+// install: one kaito group per event. One that is already right stays where it is.
 function install(file, host, script) {
   const { data } = readConfig(file);
   const before = JSON.stringify(data);
   data.hooks = data.hooks || {};
   for (const [ev, matcher, t] of EVENTS) {
-    const want = group(script, ev, matcher, host === 'codex' && ev === 'SessionEnd' ? 3 : t);
+    const w = want(script, ev, matcher, host === 'codex' && ev === 'SessionEnd' ? 3 : t);
     const cur = Array.isArray(data.hooks[ev]) ? data.hooks[ev] : data.hooks[ev] === undefined ? [] : null;
     if (!cur) throw new Error(`"hooks.${ev}" is not a list`);
-    const mine = cur.filter(ours);
-    if (mine.length === 1 && JSON.stringify(mine[0]) === JSON.stringify(want)) continue;
-    data.hooks[ev] = [...cur.filter((g) => !ours(g)), want];
+    const ours = cur.filter(has);
+    if (ours.length === 1 && JSON.stringify(ours[0]) === JSON.stringify(w)) continue;
+    data.hooks[ev] = [...strip(cur), w];
   }
   if (JSON.stringify(data) === before) return 'unchanged';
   writeConfig(file, data);
   return 'installed';
 }
-// uninstall: remove kaito groups only. A list or the hooks object that only we emptied goes too.
+// uninstall: remove kaito handlers only. A list or the hooks object that only we emptied goes too.
 function uninstall(file) {
   if (!fs.existsSync(file)) return 'unchanged';
   const { data } = readConfig(file);
@@ -151,9 +200,9 @@ function uninstall(file) {
   let hit = false;
   for (const ev of Object.keys(data.hooks)) {
     const cur = data.hooks[ev];
-    if (!Array.isArray(cur) || !cur.some(ours)) continue;
+    if (!Array.isArray(cur) || !cur.some(has)) continue;
     hit = true;
-    const rest = cur.filter((g) => !ours(g));
+    const rest = strip(cur);
     if (rest.length) data.hooks[ev] = rest; else delete data.hooks[ev];
   }
   if (!hit) return 'unchanged';

@@ -390,7 +390,9 @@ test_closeout_rejects_an_extra_argument() {
 
 # The ledger: $state.task keeps the start time, the session and the ids where printed.
 at() { t=$1; shift; (cd "$P" && KAITO_NOW=$t sh "$MEM" "$@"); }
-jget() { node -e 'const t = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const v = t[process.argv[2]]; console.log(Array.isArray(v) ? v.join(" ") : v)' "$state.task" "$1"; }
+# jget <field>: from the newest task in $state.task (one task per session since 1.8.0)
+jget() { node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const t = j.v === 2 ? Object.values(j.tasks).sort((a, b) => (b.seq || 0) - (a.seq || 0))[0] : j; const v = t[process.argv[2]]; console.log(Array.isArray(v) ? v.join(" ") : v)' "$state.task" "$1"; }
+tag() { printf 's%s' "$(printf %s "$1" | { shasum 2>/dev/null || sha1sum; } | cut -c1-8)"; }  # a session's line tag
 lesson_id() { mem show | sed -n "s/^\[\(L[0-9a-f]*\)\] .*: $1\$/\1/p"; }
 
 test_ledger_records_loaded_ids_and_session() {
@@ -414,7 +416,7 @@ test_second_start_in_the_same_session_reuses_the_task() {
   at 2026-06-27T10:00:00 where task --session s-1 >/dev/null || exit 1
   out=$(at 2026-06-27T13:00:00 where task --session s-1) || exit 1
   if printf '%s\n' "$out" | grep -q '^closeout_missed:'; then exit 1; fi
-  assert_eq "$(cat "$state")" '2026-06-27 open' one_task
+  assert_eq "$(cat "$state")" "2026-06-27 $(tag s-1) open" one_task
 }
 
 test_second_start_within_the_window_reuses_the_task() {
@@ -422,7 +424,7 @@ test_second_start_within_the_window_reuses_the_task() {
   at 2026-06-27T10:00:00 where task --session s-1 >/dev/null || exit 1
   out=$(at 2026-06-27T10:14:00 where task) || exit 1  # a skill or subagent that ran where task again
   if printf '%s\n' "$out" | grep -q '^closeout_missed:'; then exit 1; fi
-  assert_eq "$(cat "$state")" '2026-06-27 open' one_task
+  assert_eq "$(cat "$state")" "2026-06-27 $(tag s-1) open" one_task
   assert_eq "$(jget sid)" s-1 session_kept
 }
 
@@ -435,7 +437,10 @@ test_second_start_outside_the_window_or_session_misses() {
   assert_eq "$(cat "$state")" '2026-06-27 missed
 2026-06-27 open' reused_sessionless
   out=$(at 2026-06-27T10:18:00 where task --session s-2) || exit 1
-  assert_eq "$(printf '%s\n' "$out" | grep -c '^closeout_missed:')" 1 other_session
+  assert_eq "$(printf '%s\n' "$out" | grep -c '^closeout_missed:')" 0 other_session  # another session's task is not missed
+  assert_eq "$(cat "$state")" "2026-06-27 missed
+2026-06-27 open
+2026-06-27 $(tag s-2) open" two_open
 }
 
 test_reuse_window_is_configurable() {
@@ -454,10 +459,10 @@ test_hook_start_opens_a_session_not_a_routed_task() {
   out=$(at 2026-06-27T11:00:00 where task --hook --session s-2) || exit 1
   if printf '%s\n' "$out" | grep -q '^closeout_missed:'; then exit 1; fi
   at 2026-06-27T11:05:00 where --skill better-ui >/dev/null || exit 1
-  assert_eq "$(cat "$state")" '2026-06-27 open' routed_by_skill
+  assert_eq "$(cat "$state")" "2026-06-27 $(tag s-2) open" routed_by_skill
   assert_eq "$(jget sid)" s-2 session
   at 2026-06-27T11:06:00 where --path src/a.ts >/dev/null || exit 1
-  assert_eq "$(cat "$state")" '2026-06-27 open' path_only_marks
+  assert_eq "$(cat "$state")" "2026-06-27 $(tag s-2) open" path_only_marks
 }
 
 test_learn_and_note_close_the_task() {
@@ -504,4 +509,20 @@ test_old_date_only_state_still_works() {
   out=$(on 2026-06-27 closeout skipped) || exit 1
   assert_eq "$(tail -n 1 "$state")" '2026-06-27 closed' closed
   assert_eq "$(on 2026-06-27 stats | tail -n 1)" "$(stats_line 1 3)" stats
+}
+
+# S5: a vote is recorded in the ledger only after its memory write; a second vote in a task replaces the first
+test_vote_counts_once_per_task_and_after_the_write() {
+  mk_home; proj app
+  on 2026-06-27 learn convention 'use pnpm for every install here' || exit 1
+  id=$(lesson_id 'use pnpm for every install here'); [ -n "$id" ] || exit 1
+  on 2026-06-27 where task >/dev/null || exit 1
+  mv_shim "$HOME/fail"
+  (PATH="$HOME/fail:$PATH"; KAITO_MV_FAIL_TO="*/projects/$s.md"; export PATH KAITO_MV_FAIL_TO; mem vote "$id" + >/dev/null 2>&1); assert_eq "$?" 1 failed_write
+  mem closeout status | grep -qx "unvoted=$id" || { mem closeout status; exit 1; }
+  assert_eq "$(mem vote "$id" +)" "voted $id help=1 harm=0" first
+  assert_eq "$(mem vote "$id" +)" "voted $id help=1 harm=0" repeated
+  assert_eq "$(mem vote "$id" -)" "voted $id help=0 harm=1" replaced
+  mem closeout status | grep -qx 'unvoted=' || exit 1
+  grep -q "use pnpm for every install here <!-- id=$id harm=1 -->" "$f" || { cat "$f"; exit 1; }
 }

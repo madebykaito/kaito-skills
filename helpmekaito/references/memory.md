@@ -68,7 +68,7 @@ The archive is `projects/.archive/<slug>.md` and `.archive/global.md` (an owner'
 
 `kaito-mem.sh compact` lists what a clean-up would change and changes nothing: near duplicates merged (counts added up), one fact per topic, single-seen learnings and untopiced facts not confirmed for 60 days (`--days <n>`) archived, `MEMORY.md` lines of missing files dropped, `learning.log` lines older than 90 days dropped. It also lists project files whose folder is gone and sync conflict copies. `compact --apply` makes the changes and keeps a `.bak` of each changed file; add `--orphans` to archive the files of missing folders. Merge conflict copies (`name 2.md`, `conflicted copy`) by hand.
 
-Writes go to a temp file renamed into place under `.lock`, which records pid, host and time. A lock older than a minute, or one whose writer has exited on this machine, is removed with a notice.
+Writes go to a temp file renamed into place under `.lock`, which records pid, host, time and a token. A lock whose writer has exited on this machine, or one from another machine older than five minutes, is removed with a notice. A writer checks its token before each rename and stops with exit 74 when its lock was taken.
 
 ## Obsidian
 

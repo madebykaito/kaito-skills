@@ -91,3 +91,17 @@ test_default_dir_is_git_toplevel() {
   out=$(cd "$P/sub/deep" && sh "$PR" scan)
   echo "$out" | grep -qx "root=$P" || { echo "$out"; exit 1; }
 }
+
+# S8: record saves the fingerprint and the local skills in one write, so a failed write never leaves "same" behind
+test_record_is_one_write() {
+  mk_home; repo app; skill .claude/skills s1 s1 "one"
+  mv_shim "$HOME/fail"
+  (PATH="$HOME/fail:$PATH"; KAITO_MV_FAIL_NTH=2; export PATH KAITO_MV_FAIL_NTH; sh "$PR" record "$P" >/dev/null 2>&1)
+  s=$(sh "$REPO/helpmekaito/scripts/kaito-codegraph.sh" slug "$P"); f="$KAITO_HOME/memory/projects/$s.md"
+  if [ "$(sh "$PR" changed "$P")" = same ]; then
+    grep -qx 'local_skill: s1 .claude/skills/s1/SKILL.md one' "$f" || { echo "same, but the local skills were not saved"; cat "$f"; exit 1; }
+  fi
+  skill .claude/skills s1 s1 "two"
+  (PATH="$HOME/fail:$PATH"; KAITO_MV_FAIL_NTH=1; rm -f "$HOME/fail/count"; export PATH KAITO_MV_FAIL_NTH; sh "$PR" record "$P" >/dev/null 2>&1)
+  assert_eq "$(sh "$PR" changed "$P")" changed failed_write_saves_nothing
+}

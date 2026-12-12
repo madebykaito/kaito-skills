@@ -46,9 +46,25 @@ const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 // Facts "- <date> <text>", learnings "learn: <kind> <seen> <confirmed> <text>" and rules "rule: <text>" may end in
 // "<!-- id=... topic=... -->". Keyed lines (tracker:, board:, brief_fp:, ...) are kept as they are.
 const KEYED = /^(tracker|tracking|board|brief_fp|local_skill|codegraph):/;
-const META = /[ \t]*<!--((?:\s*[a-z][a-z-]*=\S*)+)\s*-->[ \t]*$/;
 const ORDER = ['id', 'topic', 'scope', 'seen', 'help', 'harm', 'confirmed', 'src', 'status', 'enforced-by', 'supersedes', 'archived', 'why', 'by'];
 const PFX = { fact: 'F', learn: 'L', rule: 'R' };
+// Metadata is only the last comment, in the shape fmt writes: id= first, known keys, valid values. Anything else,
+// such as a comment the user wrote at the end of a lesson, is text.
+const META = /[ \t]*<!--[ \t]+(id=[^<>]*?)[ \t]+-->[ \t]*$/;
+const IDRE = /^[FLR][0-9a-f]{6,16}$/;
+const NUM = /^\d+$/, DAY = /^\d{4}-\d{2}-\d{2}$/;
+const VALID = { id: IDRE, supersedes: IDRE, by: IDRE, seen: NUM, help: NUM, harm: NUM, confirmed: DAY, archived: DAY, status: /^guarded$/, topic: /^[a-z0-9][a-z0-9-]*$/ };
+function metaOf(line) {
+  const m = line.match(META);
+  if (!m) return null;
+  const meta = {};
+  for (const kv of m[1].split(/[ \t]+/)) {
+    const i = kv.indexOf('='), k = kv.slice(0, i), v = kv.slice(i + 1);
+    if (i < 1 || !ORDER.includes(k) || !v || k in meta || (VALID[k] && !VALID[k].test(v))) return null;
+    meta[k] = v;
+  }
+  return { at: m.index, meta };
+}
 
 function parse(raw, doc, n) {
   const line = raw.replace(/\r$/, '');
@@ -56,11 +72,8 @@ function parse(raw, doc, n) {
   if (!line.trim()) { e.type = 'blank'; return e; }
   if (KEYED.test(line)) { e.type = 'key'; e.key = line.slice(0, line.indexOf(':')); return e; }
   let body = line;
-  const m = line.match(META);
-  if (m) {
-    body = line.slice(0, m.index);
-    for (const kv of m[1].trim().split(/\s+/)) { const i = kv.indexOf('='); e.meta[kv.slice(0, i)] = kv.slice(i + 1); }
-  }
+  const m = metaOf(line);
+  if (m) { body = line.slice(0, m.at); e.meta = m.meta; }
   let r;
   if ((r = body.match(/^learn:[ \t]+([a-z]+)[ \t]+([0-9]+)[ \t]+([0-9-]+)[ \t]+(.*)$/))) Object.assign(e, { type: 'learn', kind: r[1], seen: +r[2], date: r[3], text: r[4] });
   else if ((r = body.match(/^rule:[ \t]*(.*)$/))) Object.assign(e, { type: 'rule', text: r[1] });
@@ -80,8 +93,12 @@ const home = (src) => (src === 'global' ? 'global' : 'project');
 const scopes = (e) => (e.meta.scope ? e.meta.scope.split(',') : [home(e.src)]);
 const scopeKey = (e) => [...scopes(e)].sort().join(',');
 const inDefault = (e) => scopes(e).some((s) => s === 'project' || s === 'global');
-const hash = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 6);
-const idOf = (e) => e.meta.id || PFX[e.type] + hash(norm(e.text));
+// ids: a letter and 8 hex characters of the text's hash. Entries saved before 1.8.0 had 6; an entry with no stored id
+// still answers to its 6-character id, and a stored short id is kept.
+const hash = (s, n) => crypto.createHash('sha1').update(s).digest('hex').slice(0, n);
+const ownId = (e) => PFX[e.type] + hash(norm(e.text), 8);
+const idOf = (e) => e.meta.id || ownId(e);
+const hasId = (e, r) => idOf(e) === r || (!e.meta.id && PFX[e.type] + hash(norm(e.text), 6) === r);
 const fileName = (src) => (src === 'old' ? 'project' : src);
 
 function fmt(e) {
@@ -93,8 +110,9 @@ function fmt(e) {
   if (m.scope === home(e.src)) delete m.scope;
   if (m.confirmed && m.confirmed === e.date) delete m.confirmed;
   for (const k of Object.keys(m)) if (m[k] === '' || m[k] == null) delete m[k];
-  const own = PFX[e.type] + hash(norm(e.text));
-  if (!Object.keys(m).length || (Object.keys(m).length === 1 && m.id === own)) return body;  // the id the text gives anyway
+  const own = ownId(e);
+  // the id the text gives anyway needs no comment, unless the text itself ends in something that reads as one
+  if (!metaOf(body) && (!Object.keys(m).length || (Object.keys(m).length === 1 && m.id === own))) return body;
   m.id = m.id || own;
   const keys = Object.keys(m).sort((a, b) => ((ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99)) || cmp(a, b));
   return `${body} <!-- ${keys.map((k) => `${k}=${m[k]}`).join(' ')} -->`;
@@ -136,12 +154,16 @@ function rawDoc(f) {
 }
 
 const plan = [];
+// A file that gains entries (gain) is renamed before one that loses them (lose): an archive before the file an entry
+// left, the live file before the archive a restore empties. A failed rename then leaves a copy, never a loss.
+const order = (d) => (d.lose && !d.gain ? 2 : d.lose ? 1 : 0);
 function flush() {
   const out = [];
   const tmps = [];
   try {
-    // an archive lands before the file it came from: a crash leaves a copy, never a loss
-    const ds = [...docs.values()].filter((d) => d.dirty).sort((a, b) => (b.arch ? 1 : 0) - (a.arch ? 1 : 0));
+    const all = [...docs.values(), ...raws.values()].filter((d) => d.dirty).sort((a, b) => order(a) - order(b));
+    const seen = new Set();
+    for (const d of all) if (seen.has(d.f)) die(1, `kaito-mem: ${d.f} was planned twice; nothing was changed`); else seen.add(d.f);
     const write = (f, lines) => {
       fs.mkdirSync(path.dirname(f), { recursive: true });
       const tmp = `${f}.${process.pid}.tmp`;
@@ -149,9 +171,9 @@ function flush() {
       fs.writeFileSync(tmp, lines.length ? lines.join('\n') + '\n' : '');
       out.push(`mv\t${tmp}\t${f}`);
     };
-    for (const d of ds) write(d.f, d.entries.filter((e) => !e.gone).map((e) => (e.mod ? fmt(e) : e.raw)));
-    for (const r of raws.values()) if (r.dirty) write(r.f, r.lines);
+    for (const d of all) write(d.f, d.lines || d.entries.filter((e) => !e.gone).map((e) => (e.mod ? fmt(e) : e.raw)));
   } catch (err) {
+    if (err instanceof Exit) throw err;
     for (const t of tmps) try { fs.unlinkSync(t); } catch { /* gone already */ }
     die(1, `kaito-mem: could not write a temp file: ${err.message}`);
   }
@@ -161,28 +183,50 @@ function flush() {
 
 // ---- finding entries -------------------------------------------------------------------------------------------------
 const cleanRef = (r) => r.trim().replace(/^\[(.*)\]$/, '$1');
-const looksId = (r) => /^[FLR][0-9a-f]{6}$/.test(r);
+const looksId = (r) => IDRE.test(r);
 function find(ref, kinds, types, arch = false) {
   const r = cleanRef(ref);
   const pool = kinds.flatMap((k) => (load(k, arch)?.entries || []).filter((e) => isEntry(e) && (!types || types.includes(e.type))));
-  if (looksId(r)) { const hit = pool.find((e) => idOf(e) === r); if (hit) return hit; }
+  if (looksId(r)) {
+    const hits = pool.filter((e) => hasId(e, r));
+    if (hits.length > 1) die(2, [`kaito-mem: ${r} matches ${hits.length} entries; use the id or text of the one you mean:`, ...hits.map((e) => `  ${describe(e)}`)].join('\n'));
+    if (hits.length) return hits[0];
+  }
   const n = norm(r);
   return n ? pool.find((e) => norm(e.text) === n) : undefined;
 }
+const same = (a, b) => a.type === b.type && norm(a.text) === norm(b.text) && scopeKey(a) === scopeKey(b);
 function archive(e, why, by) {
   const a = load(e.src === 'old' ? 'project' : e.src, true);  // the pending path-keyed file archives with the project
-  const c = { ...e, doc: a, meta: { ...e.meta, id: idOf(e), archived: TODAY, why }, mod: true, n: a.entries.length };
+  e.gone = true; e.doc.dirty = true; e.doc.lose = true;
+  // a retried write finds its record already archived: one copy is enough
+  if (a.entries.some((x) => isEntry(x) && idOf(x) === idOf(e) && same(x, e))) return;
+  const c = { ...e, doc: a, meta: { ...e.meta, id: idOf(e), archived: TODAY, why }, mod: true, gone: false, n: a.entries.length };
   if (by) c.meta.by = by;
-  a.entries.push(c); a.dirty = true;
-  e.gone = true; e.doc.dirty = true;
+  a.entries.push(c); a.dirty = true; a.gain = true;
+}
+// usedIds: every id a live or archived entry answers to, so a new entry never takes one
+function usedIds() {
+  const ids = new Set();
+  for (const k of ['project', 'old', 'global', 'owner']) {
+    for (const arch of [false, true]) {
+      for (const e of (load(k, arch)?.entries || []).filter(isEntry)) { ids.add(idOf(e)); if (!e.meta.id) ids.add(PFX[e.type] + hash(norm(e.text), 6)); }
+    }
+  }
+  return ids;
 }
 function fresh(doc, type, kind, text, opts = {}) {
-  const e = { doc, src: doc.kind, type, kind, text, seen: 1, date: TODAY, meta: {}, mod: true, n: doc.entries.length };
+  const e = { doc, src: doc.kind, type, kind, text, seen: 1, date: CDAY, meta: {}, mod: true, n: doc.entries.length };
   if (opts.topic) e.meta.topic = opts.topic;
   if (opts.scope) e.meta.scope = opts.scope;
   if (opts.supersedes) e.meta.supersedes = opts.supersedes;
   if (opts.src) e.meta.src = opts.src;
-  if (opts.supersedes || opts.topic || (opts.scope && opts.scope !== home(doc.kind)) || opts.src) e.meta.id = idOf(e);
+  const used = usedIds();
+  let id = ownId(e);
+  for (let n = 10; used.has(id) && n <= 40; n += 2) id = PFX[type] + hash(norm(text), n);
+  if (used.has(id)) die(1, 'kaito-mem: no free id for this entry; nothing was saved');
+  if (id !== ownId(e) || opts.supersedes || opts.topic || (opts.scope && opts.scope !== home(doc.kind)) || opts.src) e.meta.id = id;
+  doc.gain = true;
   return e;
 }
 
@@ -209,7 +253,9 @@ function opts() {
     for (const s of parts) if (!/^(project|global|path:[^\s,]+|skill:[A-Za-z0-9._:-]+|tool:[A-Za-z0-9._:-]+)$/.test(s)) die(2, `kaito-mem: --scope takes project, global, path:<glob>, skill:<name> or tool:<name>: ${s}`);
     scope = parts.join(',');
   }
-  return { topic, scope, src: E.KM_SRC || '' };
+  const src = E.KM_SRC || '';
+  if (src && !/^[A-Za-z0-9._-]{1,40}$/.test(src)) die(2, `kaito-mem: --src takes one word: ${src}`);
+  return { topic, scope, src };
 }
 
 // ---- writes ----------------------------------------------------------------------------------------------------------
@@ -222,10 +268,14 @@ function done(receipt, kind) {
   say(receipt);
   return 0;
 }
+// CDAY: the confirm boundary is the UTC day, so one moment is one day in every time zone. KAITO_NOW and KAITO_TODAY
+// (tests and backfills) fix it.
+const NOWD = E.KAITO_NOW ? new Date(E.KAITO_NOW) : null;
+const CDAY = NOWD && !isNaN(NOWD) ? NOWD.toISOString().slice(0, 10) : E.KAITO_TODAY || new Date().toISOString().slice(0, 10);
 function confirm(e, kind) {
-  if (conf(e) === TODAY) return `already_present ${idOf(e)}`;
+  if (conf(e) >= CDAY) return `already_present ${idOf(e)}`;  // once per day, and the date never moves back
   e.seen += 1;
-  if (e.type === 'learn') e.date = TODAY; else e.meta.confirmed = TODAY;
+  if (e.type === 'learn') e.date = CDAY; else e.meta.confirmed = CDAY;
   touch(e);
   if (kind && e.type === 'learn') logLine(kind);
   return `confirmed ${idOf(e)}`;
@@ -253,8 +303,7 @@ function put(what, target, mode, ref) {
     if (mode === 'confirm') { const r = confirm(e, e.kind); return done(r); }
     if (!E.KM_FORCE) { const why = gate(text); if (why) { say(`rejected: ${why}`); return 65; } }
     const doc = e.doc.kind === 'old' ? load('project') : e.doc;
-    const same = find(text, [doc.kind], [e.type]);
-    if (same) return done(confirm(same, same.kind));  // a retried update: the new text is already there
+    if (norm(e.text) === norm(text)) return done(confirm(e, e.kind));  // a retried update: this entry has the text
     return done(update(e, doc, e.type, e.kind, text, o), e.kind);
   }
   if (!text) die(2, 'kaito-mem: nothing to save');
@@ -263,20 +312,25 @@ function put(what, target, mode, ref) {
   const own = target === 'project' ? ['project', 'old'] : [target];
   const types = type === 'fact' ? ['fact'] : ['learn', 'rule'];
   const homeScope = o.scope || home(target);
+  // fits: an entry in this write's scope. A project or global write also reaches global.md's unscoped entries.
+  const fits = (e) => scopeKey(e) === homeScope || (e.src === 'global' && !e.meta.scope && (homeScope === 'project' || homeScope === 'global'));
+  const reach = target === 'project' ? SHARED : own;
+  const exact = (ts) => { const n = norm(text); return [...own, ...reach].flatMap(live).find((e) => ts.includes(e.type) && fits(e) && norm(e.text) === n); };
   if (mode === 'learn') {  // an explicit confirmation: the same text again counts every time
-    const e = find(text, own, ['learn']);
-    if (e) { e.seen += 1; e.date = TODAY; touch(e); return done(`confirmed ${idOf(e)}`, kind); }
+    const e = exact(['learn']);
+    if (e) { e.seen += 1; if (TODAY > e.date) e.date = TODAY; touch(e); return done(`confirmed ${idOf(e)}`, kind); }
   }
   if (mode === 'auto') {
-    // the same text anywhere this write may reach confirms it; a project write also reaches global.md
-    const reach = target === 'project' ? SHARED : own;
-    const same = find(text, own, types) || find(text, reach, types);
-    if (same) return done(confirm(same, kind));
-    if (E.KM_REPLACES) {
+    if (E.KM_REPLACES) {  // the named entry first; a retry finds the new text already saved
       const old = find(E.KM_REPLACES, target === 'owner' ? ['owner'] : SHARED, types);
-      if (!old) die(4, `kaito-mem: --replaces found no entry "${E.KM_REPLACES}"; nothing was saved`);
-      return done(update(old, doc, type, kind, text, o), kind);
+      if (old && norm(old.text) === norm(text)) return done(confirm(old, kind));
+      if (old) return done(update(old, doc, type, kind, text, o), kind);
+      const again = exact(types);
+      if (again) return done(confirm(again, kind));
+      die(4, `kaito-mem: --replaces found no entry "${E.KM_REPLACES}"; nothing was saved`);
     }
+    const hit = exact(types);  // the same text in the same scope confirms it
+    if (hit) return done(confirm(hit, kind));
   }
   if (mode === 'auto' || mode === 'learn') {
     if (o.topic) {
@@ -285,10 +339,9 @@ function put(what, target, mode, ref) {
     }
   }
   if (mode === 'auto') {
-    const reach = target === 'project' ? SHARED : own;
     let best = null, bs = 0;
     for (const e of reach.flatMap(live)) {
-      if (!types.includes(e.type) || scopeKey(e) !== homeScope && !(e.src === 'global' && !e.meta.scope)) continue;
+      if (!types.includes(e.type) || !fits(e)) continue;
       const s = overlap(text, e.text);
       if (s > bs) { best = e; bs = s; }
     }
@@ -329,18 +382,22 @@ function vote(ref, v) {
   if (!['+', '-', '0'].includes(v)) die(2, 'usage: kaito-mem.sh vote <id> +|-|0');
   const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : SHARED);
   if (!e) die(4, `kaito-mem: no entry ${ref}; copy its id from kaito-mem.sh where or show`);
-  if (v === '+') e.meta.help = String(help(e) + 1);
-  if (v === '-') e.meta.harm = String(harm(e) + 1);
-  if (v !== '0') touch(e);
-  done(`voted ${idOf(e)} help=${help(e)} harm=${harm(e)}`);
-  quiet(() => ledger().voted(idOf(e)));
-  return 0;
+  // one vote per task and entry: a second vote in the same task replaces the first. kaito-mem.sh records the vote in
+  // the ledger after the memory write landed, so a failed write leaves the lesson unvoted.
+  const prev = quiet(() => ledger().voteOf(idOf(e), E.KM_SID || '')) || '';
+  const n = { help: help(e), harm: harm(e) };
+  if (prev === '+') n.help = Math.max(0, n.help - 1);
+  if (prev === '-') n.harm = Math.max(0, n.harm - 1);
+  if (v === '+') n.help += 1;
+  if (v === '-') n.harm += 1;
+  if (n.help !== help(e) || n.harm !== harm(e)) { e.meta.help = String(n.help); e.meta.harm = String(n.harm); touch(e); }
+  return done(`voted ${idOf(e)} help=${help(e)} harm=${harm(e)}`);
 }
 // guard <ref> <by>: a check, checklist line or hook now enforces this entry. where stops loading it; show lists it.
 function guard(ref, by) {
   STRICT = true;
   const v = (by || '').trim().replace(/\s+/g, '_');
-  if (!ref || !v || v.length > 120 || v.includes('-->')) die(2, 'usage: kaito-mem.sh guard <id> <enforced-by path or note> (at most 120 characters)');
+  if (!ref || !v || v.length > 120 || /[<>]/.test(v)) die(2, 'usage: kaito-mem.sh guard <id> <enforced-by path or note> (at most 120 characters)');
   const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : SHARED);
   if (!e) die(4, `kaito-mem: no entry ${ref}; copy its id from kaito-mem.sh where, show or curate`);
   if (e.type === 'fact') die(2, 'kaito-mem: guard takes a learning or a rule, not a fact');
@@ -367,20 +424,36 @@ function line(e) {
 const rank = (a, b) => (help(b) - harm(b)) - (help(a) - harm(a)) || b.seen - a.seen || cmp(conf(b), conf(a)) || b.n - a.n;
 const newest = (a, b) => cmp(conf(b), conf(a)) || b.n - a.n;
 
-// body: rules, then learnings (reserved project and global slots), then facts newest first, one per topic.
+// off: guarded, or the same lesson as a guarded one (the same text, or 80% of the same words in the same scope), such as
+// a copy an older writer appended without the guard. The guard wins: where loads none of them.
+let SHADOW = null;
+const equiv = (a, b) => norm(a.text) === norm(b.text) || (scopeKey(a) === scopeKey(b) && overlap(a.text, b.text) >= 0.8);
+function off(e) {
+  if (guarded(e)) return true;
+  if (!SHADOW) {
+    const all = ['project', 'old', 'owner', 'global'].flatMap(live).filter((x) => x.type === 'learn' || x.type === 'rule');
+    const gs = all.filter(guarded);
+    SHADOW = new Set(gs.length ? all.filter((x) => !guarded(x) && gs.some((g) => equiv(g, x))) : []);
+  }
+  return SHADOW.has(e);
+}
+
+// body: rules, then learnings (reserved project and global slots), then facts newest first, one per topic. Each item
+// has a group (g) and a pick order (p): emit chooses by p within the budget, then prints in list order.
 function body(ok) {
   const P = [...live('project'), ...live('old')], O = live('owner'), G = live('global');
-  const pick = (xs, t) => xs.filter((e) => e.type === t && !guarded(e) && ok(e));
+  const pick = (xs, t) => xs.filter((e) => e.type === t && !off(e) && ok(e));
   const items = [];
   let hidden = 0;
   const rules = [...pick(P, 'rule'), ...pick(O, 'rule'), ...pick(G, 'rule')];
-  for (const e of rules.slice(0, RULES)) items.push({ l: line(e), entry: true, id: idOf(e) });
-  if (rules.length > RULES) items.push({ l: `rules_more: ${rules.length - RULES}; kaito-mem.sh show --type rule` });
+  for (const e of rules.slice(0, RULES)) items.push({ l: line(e), entry: true, id: idOf(e), g: 'rule', p: 0 });
+  if (rules.length > RULES) items.push({ l: `rules_more: ${rules.length - RULES}; kaito-mem.sh show --type rule`, g: 'rule', p: 0 });
   const lp = [...pick(P, 'learn'), ...pick(O, 'learn')].sort(rank), lg = pick(G, 'learn').sort(rank);
   let np = Math.min(lp.length, LEARN_P), ng = Math.min(lg.length, LEARN_G);
   np = Math.min(lp.length, LEARN_P + LEARN_G - ng); ng = Math.min(lg.length, LEARN_P + LEARN_G - np);
   hidden += lp.length - np + lg.length - ng;
-  for (const e of [...lp.slice(0, np), ...lg.slice(0, ng)].sort(rank)) items.push({ l: line(e), entry: true, id: idOf(e) });
+  const gl = new Set(lg.slice(0, LEARN_G));  // the reserved global slots are picked before the project learnings
+  for (const e of [...lp.slice(0, np), ...lg.slice(0, ng)].sort(rank)) items.push({ l: line(e), entry: true, id: idOf(e), g: 'learn', p: gl.has(e) ? 1 : 2 });
   const one = (xs) => {
     const keys = new Set(); const r = [];
     for (const e of xs.sort(newest)) {
@@ -392,7 +465,7 @@ function body(ok) {
     return r;
   };
   const fo = one(pick(O, 'fact')), fp = one(pick(P, 'fact')), fg = one(pick(G, 'fact'));
-  for (const e of [...fo, ...fp.slice(0, 15), ...fg.slice(0, 5), ...fp.slice(15), ...fg.slice(5)]) items.push({ l: line(e), entry: true });
+  for (const e of [...fo, ...fp.slice(0, 15), ...fg.slice(0, 5), ...fp.slice(15), ...fg.slice(5)]) items.push({ l: line(e), entry: true, g: 'fact', p: 3 });
   return { items, hidden };
 }
 function budget() {
@@ -402,18 +475,48 @@ function budget() {
   }
   return b >= 1000 ? b : 6000;
 }
+const cut = (l, n) => { if (Buffer.byteLength(l) <= n) return l; let t = l.slice(0, n - 3); while (Buffer.byteLength(t) > n - 3) t = t.slice(0, -1); return t + '...'; };
+// emit: the header (each field line cut to MAXLINE), then the items that fit in the budget, the more: line included. Rules
+// take at most half of the room and rules with learnings at most 80%, so facts always get some. A line that does not
+// fit is skipped, not the end: a shorter one after it may still fit.
 function emit(head, { items, hidden }) {
-  const out = []; let used = 0;
-  const add = (l) => { out.push(l); used += Buffer.byteLength(l) + 1; };
-  head.forEach(add);
-  const max = budget() - 100;  // room for the more: line
-  let i = 0;
-  for (; i < items.length; i++) { if (used + Buffer.byteLength(items[i].l) + 1 > max) break; add(items[i].l); }
-  const more = hidden + items.slice(i).filter((x) => x.entry).length;
-  if (more) add(`more: ${more} entries not shown; kaito-mem.sh show [--topic <t>] lists them`);
+  const size = (l) => Buffer.byteLength(l) + 1;
+  const hl = head.map((l) => (/^(slug|project_file|owner_file)=/.test(l) ? l : cut(l, MAXLINE)));  // paths stay whole: scripts read them
+  const room = budget() - 100 - hl.reduce((a, l) => a + size(l), 0);  // 100: the more: line
+  const caps = { rule: Math.floor(room * 0.5), learn: Math.floor(room * 0.8) };
+  let all = 0, rules = 0, rl = 0;
+  const chosen = new Set();
+  for (const x of items.map((x, i) => ({ x, i })).sort((a, b) => a.x.p - b.x.p || a.i - b.i)) {
+    const n = size(x.x.l);
+    if (all + n > room) continue;
+    if (x.x.g === 'rule' && rules + n > caps.rule) continue;
+    if (x.x.g !== 'fact' && rl + n > caps.learn) continue;
+    all += n; if (x.x.g === 'rule') rules += n; if (x.x.g !== 'fact') rl += n;
+    chosen.add(x.i);
+  }
+  const shown = items.filter((x, i) => chosen.has(i));
+  const out = [...hl, ...shown.map((x) => x.l)];
+  const more = hidden + items.filter((x, i) => x.entry && !chosen.has(i)).length;
+  if (more) out.push(`more: ${more} entries not shown; kaito-mem.sh show [--topic <t>] lists them`);
   if (out.length) process.stdout.write(out.join('\n') + '\n');
-  return items.slice(0, i).filter((x) => x.id).map((x) => x.id);  // the learnings and rules printed
+  return shown.filter((x) => x.id).map((x) => x.id);  // the learnings and rules printed
 }
+
+// within <p>: p, with links resolved as far as it exists, is inside the memory folder
+function within(p) {
+  let root;
+  try { root = fs.realpathSync(M); } catch { return false; }
+  let q = path.resolve(p);
+  const tail = [];
+  for (;;) {
+    try { fs.lstatSync(q); break; } catch { tail.unshift(path.basename(q)); const up = path.dirname(q); if (up === q) return false; q = up; }
+  }
+  let r;
+  try { r = fs.realpathSync(q); } catch { return false; }
+  const full = path.join(r, ...tail);
+  return full === root || full.startsWith(root + path.sep);
+}
+const isLink = (p) => { try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; } };
 
 const CONFLICT = /( \d+\.md$| \(\d+\)\.md$|conflicted copy|\.sync-conflict-)/i;
 function conflicts() {
@@ -429,12 +532,12 @@ function conflicts() {
   return hits;
 }
 
-function learnings() { return ['project', 'old', 'owner', 'global'].flatMap(live).filter((e) => e.type === 'learn' && !guarded(e)); }
+function learnings() { return ['project', 'old', 'owner', 'global'].flatMap(live).filter((e) => e.type === 'learn' && !off(e)); }
 // A rule that reads like a mechanical check (a command, a path glob, always/never, before a commit), or one broken
 // although it was loaded (harm >= 1), is a candidate for the next rung: a skill checklist line, a script or a hook.
 const MECH = /`[^`]+`|\b(npm|pnpm|yarn|bun|npx|node|sh|bash|git|make|cargo|go|python3?|pytest|pip|uv|docker|kubectl)\s+[a-z][a-z-]+|\*\*?\/|\/\*|\balways run\b|\bnever\b|\bbefore (commit|committing|push|pushing|merge|merging|release|releasing|deploy|deploying)\b/i;
 function guardable() {
-  return ['project', 'old', 'owner', 'global'].flatMap(live).filter((e) => e.type === 'rule' && !guarded(e) && (MECH.test(e.text) || harm(e) >= 1));
+  return ['project', 'old', 'owner', 'global'].flatMap(live).filter((e) => e.type === 'rule' && !off(e) && (MECH.test(e.text) || harm(e) >= 1));
 }
 function curateScan() {
   const L = learnings();
@@ -465,13 +568,15 @@ function ledger() {
   return (LEDGER ||= new Ledger(E.KM_CO, { config: E.KM_CONFIG || '', khome: E.KM_KHOME || '' }));
 }
 function quiet(fn) { try { return fn(); } catch { return undefined; } }  // the ledger is best effort, never the result
+const SID = E.KM_SID || '', OWNER = E.KM_OWN || '';
+const SCOPE = { sid: SID, owner: OWNER };  // whose inbox items and task this caller sees
 const short = (t, n) => (t.length > n ? t.slice(0, n - 3).trimEnd() + '...' : t);
 const MISS = (d) => [`closeout_missed: a task started ${d} has no recorded closeout and may still be running`,
   'closeout_backfill: if this session did that task, capture its lessons now (kaito-mem.sh capture <kind>); this task still ends with its own closeout'];
 
 function where() {
   const head = (E.KM_HEAD || '').split('\n').filter(Boolean);
-  const miss = E.KM_START ? quiet(() => ledger().start({ sid: E.KM_SID || '', routed: E.KM_START !== 'hook' })) : '';
+  const miss = E.KM_START ? quiet(() => ledger().start({ sid: SID, routed: E.KM_START !== 'hook', owner: OWNER })) : '';
   if (miss) { const w = head.findIndex((l) => l.startsWith('workspace:')); head.splice(w < 0 ? head.length : w, 0, ...MISS(miss)); }
   const K = [...keyed('project'), ...keyed('old')];
   for (const e of K) if (/^(tracker|tracking|board)$/.test(e.key)) head.push(e.raw);
@@ -484,7 +589,7 @@ function where() {
   const due = curateDue();
   if (due) head.push(due);
   const ids = emit(head, body(inDefault));
-  quiet(() => ledger().addIds(ids));
+  quiet(() => ledger().addIds(ids, SID));
   return 0;
 }
 function globRe(g) {
@@ -508,9 +613,9 @@ function scoped(what, value) {
     rel = rel.replace(/^\.\//, '');
     ok = (e) => scopes(e).some((s) => s.startsWith('path:') && globRe(s.slice(5)).test(rel));
   } else ok = (e) => scopes(e).includes(`${what}:${value}`);
-  quiet(() => ledger().route(what === 'skill'));  // a chosen skill starts or marks a routed task; a file or tool only marks
+  quiet(() => ledger().route(what === 'skill', SID, OWNER));  // a chosen skill starts or marks a routed task; a file or tool only marks
   const b = body(ok);
-  if (b.items.length) { const ids = emit([], b); quiet(() => ledger().addIds(ids)); }
+  if (b.items.length) { const ids = emit([], b); quiet(() => ledger().addIds(ids, SID)); }
   return 0;
 }
 function skills() {
@@ -542,11 +647,20 @@ function archiveCmd(sub, ref) {
   const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : ['project', 'global'], null, true);
   if (!e) die(4, `kaito-mem: no archived entry ${ref}; see kaito-mem.sh archive list`);
   const doc = load(e.src === 'old' ? 'project' : e.src);
-  const back = { ...e, doc, mod: true, n: doc.entries.length, meta: { ...e.meta } };
+  const back = { ...e, doc, mod: true, gone: false, n: doc.entries.length, meta: { ...e.meta } };
   for (const k of ['archived', 'why', 'by']) delete back.meta[k];
-  doc.entries.push(back); doc.dirty = true;
-  e.gone = true; e.doc.dirty = true;
-  return done(`restored ${idOf(back)}`);
+  e.gone = true; e.doc.dirty = true; e.doc.lose = true;
+  const twin = doc.entries.filter(isEntry).find((x) => same(x, back));
+  if (!twin) { doc.entries.push(back); doc.dirty = true; doc.gain = true; return done(`restored ${idOf(back)}`); }
+  // the live file already has it: a retry of this restore (the same record) or the same lesson saved again (merged)
+  const retry = idOf(twin) === idOf(back) && twin.seen === back.seen && help(twin) === help(back) && harm(twin) === harm(back) && conf(twin) === conf(back);
+  if (retry) return done(`restored ${idOf(back)}`);
+  twin.seen += back.seen;
+  if (help(back)) twin.meta.help = String(help(twin) + help(back));
+  if (harm(back)) twin.meta.harm = String(harm(twin) + harm(back));
+  if (guarded(back) && !guarded(twin)) { twin.meta.status = 'guarded'; twin.meta['enforced-by'] = back.meta['enforced-by']; twin.meta.id = idOf(twin); }
+  touch(twin); doc.gain = true;
+  return done(`restored ${idOf(back)} into ${idOf(twin)}`);
 }
 function propose() {
   const text = (E.KM_TEXT || '').replace(/\s+/g, ' ').trim();
@@ -596,6 +710,9 @@ function compact(apply, orphans, maxAge) {
     for (const e of L) {  // near duplicates of one type and scope: keep the newest text, add up the counts
       const k2 = keep.find((x) => x.type === e.type && scopeKey(x) === scopeKey(e) && overlap(x.text, e.text) >= 0.8);
       if (!k2) { keep.push(e); continue; }
+      if (guarded(e) && !guarded(k2)) {  // the guard wins: the survivor keeps it and what enforces it
+        k2.meta.id = idOf(k2); k2.meta.status = 'guarded'; k2.meta['enforced-by'] = e.meta['enforced-by'];
+      }
       k2.seen += e.seen;
       if (help(e)) k2.meta.help = String(help(k2) + help(e));
       if (harm(e)) k2.meta.harm = String(harm(k2) + harm(e));
@@ -613,27 +730,36 @@ function compact(apply, orphans, maxAge) {
     for (const e of d.entries.filter(isEntry)) {
       const c = conf(e);
       if (!(age(c) > maxAge)) continue;
-      if (guarded(e)) continue;  // not loaded, so never confirmed: the record of what a check enforces stays
+      if (off(e)) continue;  // not loaded, so never confirmed: the record of what a check enforces stays
       if ((e.type === 'learn' && e.seen === 1 && !help(e)) || (e.type === 'fact' && !e.meta.topic)) {
         archive(e, 'old');
         acts.push(`old: archive [${idOf(e)}], not confirmed since ${c}: ${e.text}`);
       }
     }
   }
+  const gone = [];  // orphan files to remove after their archive is written
   if (!FILES.owner && M) {
     const ix = rawDoc(path.join(M, 'MEMORY.md'));
+    ix.lose = true;
     const keepLines = [];
+    const done1 = new Set([...docs.keys()]);  // a file planned once: this project's own files are never orphans
     for (const l of ix.lines) {
       const m = l.match(/^- projects\/(.+?\.md)(?: (.*))?$/);
       if (!m) { keepLines.push(l); continue; }
+      // only a plain file name directly in projects/, inside the memory folder after links are resolved
       const f = path.join(M, 'projects', m[1]);
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/.test(m[1]) || !within(f)) { acts.push(`index: skip "${l}", not a file name inside projects/`); keepLines.push(l); continue; }
       if (!fs.existsSync(f)) { acts.push(`index: drop "${l}", its file is gone`); ix.dirty = true; continue; }
       const where = m[2] || '';
       if ((where.startsWith('/') || /^[A-Za-z]:[\\/]/.test(where)) && !fs.existsSync(where)) {
+        const a = path.join(M, 'projects', '.archive', m[1]);
+        if (orphans && (done1.has(f) || done1.has(a))) { acts.push(`orphan: projects/${m[1]} is listed twice or is this project's file; left as it is`); keepLines.push(l); continue; }
+        if (orphans && (fs.lstatSync(f).isSymbolicLink() || !within(a) || isLink(a))) { acts.push(`orphan: projects/${m[1]} or its archive is a link; left as it is`); keepLines.push(l); continue; }
         if (orphans) {
-          const a = path.join(M, 'projects', '.archive', m[1]);
+          done1.add(f); done1.add(a);
           const lines = (readText(f) || '').split('\n').filter((x) => x.trim()).map((x) => x.replace(/\r$/, ''));
-          const ad = rawDoc(a); ad.lines.push(...lines); ad.dirty = true;
+          const ad = rawDoc(a); ad.lines.push(...lines.filter((x) => !ad.lines.includes(x))); ad.dirty = true; ad.gain = true;
+          gone.push(f);
           plan.push(`rm\t${f}`);
           acts.push(`orphan: archive projects/${m[1]}, its folder ${where} is gone`);
           ix.dirty = true;
@@ -646,16 +772,17 @@ function compact(apply, orphans, maxAge) {
     ix.lines = keepLines;
     const log = rawDoc(path.join(M, 'learning.log'));
     const kept = log.lines.filter((l) => !(age(l.slice(0, 10)) > 90));
-    if (kept.length !== log.lines.length) { acts.push(`log: drop ${log.lines.length - kept.length} learning.log lines older than 90 days`); log.lines = kept; log.dirty = true; }
+    if (kept.length !== log.lines.length) { acts.push(`log: drop ${log.lines.length - kept.length} learning.log lines older than 90 days`); log.lines = kept; log.dirty = true; log.lose = true; }
   }
   for (const c of conflicts()) acts.push(`conflict: ${c} is a sync conflict copy; merge it by hand, then delete it`);
   for (const a of acts) say(a);
-  const changes = acts.filter((a) => !a.startsWith('conflict:') && !(a.startsWith('orphan:') && !orphans)).length;
+  const changes = acts.filter((a) => !a.startsWith('conflict:') && !/^index: skip|left as it is$/.test(a) && !(a.startsWith('orphan:') && !orphans)).length;
   if (!changes) { say('compact: nothing to change'); return 0; }
   if (!apply) { say(`compact: ${changes} changes; run kaito-mem.sh compact --apply to make them`); return 0; }
   for (const d of [...docs.values(), ...raws.values()]) {
     if (d.dirty && !d.arch && d.existed && !d.f.includes(`${path.sep}.archive${path.sep}`)) fs.copyFileSync(d.f, `${d.f}.bak`);
   }
+  for (const f of gone) fs.copyFileSync(f, `${f}.bak`);  // an orphan file is removed, so it keeps a .bak too
   return done(`compact: ${changes} changes made; the old files are kept as .bak`);
 }
 
@@ -663,7 +790,7 @@ function compact(apply, orphans, maxAge) {
 function lessonsByOverlap(text) {
   let best = null, bs = 0;
   for (const e of ['owner', 'project', 'old', 'global'].flatMap(live)) {
-    if ((e.type !== 'learn' && e.type !== 'rule') || guarded(e)) continue;
+    if ((e.type !== 'learn' && e.type !== 'rule') || off(e)) continue;
     const s = overlap(text, e.text);
     if (s > bs) { best = e; bs = s; }
   }
@@ -677,15 +804,16 @@ function inboxLines(items) {
 }
 function review(L) {
   const all = ['owner', 'project', 'old', 'global'].flatMap(live);
-  const un = L.unvoted().map((id) => [id, all.find((e) => idOf(e) === id)]).filter(([, e]) => e);
+  const un = L.unvoted(SID).map((id) => [id, all.find((e) => idOf(e) === id)]).filter(([, e]) => e);
   if (un.length) {
     say('vote: lessons loaded for this task; kaito-mem.sh vote <id> + if it helped, - if it misled you, 0 if it did not matter (unvoted ones stay as they are)');
     for (const [id, e] of un.slice(0, 8)) say(`  [${id}] ${short(e.text, 100)}`);
     if (un.length > 8) say(`  and ${un.length - 8} more; kaito-mem.sh closeout status lists them`);
   }
-  const items = L.inbox();
+  const items = L.inbox(SCOPE);
   if (items.length) {
-    say(`inbox: ${items.length} possible correction${items.length > 1 ? 's' : ''} from the user's prompts; capture each lasting one with printf '%s' "<what to do instead>" | kaito-mem.sh capture correction --src correction, then kaito-mem.sh inbox clear (inbox drop <n> drops a false one)`);
+    const sc = `${SID ? ` --session ${SID}` : ''}${OWNER ? ` --owner ${OWNER}` : ''}`;
+    say(`inbox: ${items.length} possible correction${items.length > 1 ? 's' : ''} from the user's prompts; capture each lasting one with printf '%s' "<what to do instead>" | kaito-mem.sh capture correction --src correction, then kaito-mem.sh inbox clear${sc} (inbox drop <n>${sc} drops a false one)`);
     for (const l of inboxLines(items.slice(0, 5))) say(l);
     if (items.length > 5) say(`  and ${items.length - 5} more; kaito-mem.sh inbox list shows them`);
   }
@@ -694,21 +822,30 @@ function review(L) {
 function ledgerCmd(sub, op, arg) {
   const L = ledger();
   switch (sub) {
-    case 'close': quiet(() => L.close()); return 0;
-    case 'status': for (const l of L.status()) say(l); return 0;
-    case 'closeout': quiet(() => L.close()); say(op); quiet(() => review(L)); return 0;
+    case 'close': quiet(() => L.close(SID)); return 0;
+    case 'status': for (const l of L.status(SID, OWNER)) say(l); return 0;
+    case 'closeout': quiet(() => L.close(SID)); say(op); quiet(() => review(L)); return 0;
+    case 'voted': quiet(() => L.voted(op, arg, SID)); return 0;  // after a vote landed in memory (kaito-mem.sh)
     case 'inbox':
       if (op === 'add') {
         const x = detect(E.KM_TEXT || '');
-        say(x && L.inboxAdd(x) ? 'added' : 'nothing to add');
+        say(x && L.inboxAdd(x, SID, OWNER) ? 'added' : 'nothing to add');
         return 0;
       }
-      if (op === 'list' || !op) { const items = L.inbox(); if (!items.length) say('inbox: empty'); for (const l of inboxLines(items)) say(l); return 0; }
-      if (op === 'drop') { if (!L.inboxDrop(Number(arg))) die(2, 'usage: kaito-mem.sh inbox drop <n> (a number from inbox list)'); say(`dropped ${arg}`); return 0; }
-      if (op === 'clear') { L.inboxClear(); say('cleared'); return 0; }
-      die(2, 'usage: kaito-mem.sh inbox list|add|drop <n>|clear');
+      if (op === 'list' || !op) {
+        if (E.KM_ALL) {  // everything on this machine for this project, each item labelled with its session and owner
+          const all = L.inbox(null);
+          if (!all.length) say('inbox: empty');
+          all.forEach((x, i) => say(`  ${i + 1}. ${x.date} [session ${x.sid || '-'}, owner ${x.owner || '-'}] ${x.text}`));
+          return 0;
+        }
+        const items = L.inbox(SCOPE); if (!items.length) say('inbox: empty'); for (const l of inboxLines(items)) say(l); return 0;
+      }
+      if (op === 'drop') { if (!L.inboxDrop(Number(arg), SCOPE)) die(2, 'usage: kaito-mem.sh inbox drop <n> (a number from inbox list, with the same --session and --owner)'); say(`dropped ${arg}`); return 0; }
+      if (op === 'clear') { L.inboxClear(SCOPE); say('cleared'); return 0; }
+      die(2, 'usage: kaito-mem.sh inbox list [--all]|add|drop <n>|clear');
       break;
-    default: die(2, 'usage: kaito-memory ledger close|status|closeout <result>|inbox ...');
+    default: die(2, 'usage: kaito-memory ledger close|status|closeout <result>|voted <id> <v>|inbox ...');
   }
   return 0;
 }

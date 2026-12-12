@@ -209,10 +209,6 @@ gstack_stage() {
   grep -rl '~/.claude/skills/gstack/' "$STORE/_gstack-claude" | while IFS= read -r f; do
     sed -i.bak "s|~/.claude/skills/gstack/|$G/|g" "$f" && rm "$f.bak"
   done
-  # kaito pins gstack: its own update check and auto-upgrade would pull upstream into the store.
-  for k in update_check auto_upgrade; do
-    "$G/bin/gstack-config" set "$k" false >/dev/null || echo "warning: could not set gstack $k to false"
-  done
   gstack_upgrade_skill
   if [ -d "$HOME/.gstack/repos/gstack" ]; then
     echo "note: $HOME/.gstack/repos/gstack is a separate gstack checkout. kaito does not use or update it; remove it yourself if you no longer need it."
@@ -246,8 +242,22 @@ EOF
   done
 }
 
-# Upstream skills newer than this kaito release; they stay in the store but are not linked or routed.
-GSTACK_SKIP="ci-audit design-taste digital-twin port"
+# Upstream skills newer than this kaito release; they stay in the store but are not linked or routed. One list, kept
+# in kaito-path.sh (the loader honours it too).
+GSTACK_SKIP=$(sh "$REPO/helpmekaito/scripts/kaito-path.sh" --gstack-skip)
+
+# kaito pins gstack: its own update check and auto-upgrade would pull upstream into the store. They live in the user's
+# gstack config, shared with any other gstack install, so they change only when kaito's gstack is the one linked.
+gstack_pin() {
+  [ "$GSTACK" = 1 ] && [ -x "$STORE/gstack/bin/gstack-config" ] || return 0
+  if [ -n "$GS_DUP" ]; then echo "gstack: your own gstack install is linked; its update settings were left as they are"; return 0; fi
+  ch=""
+  for k in update_check auto_upgrade; do
+    [ "$("$STORE/gstack/bin/gstack-config" get "$k" 2>/dev/null)" != false ] || continue
+    if "$STORE/gstack/bin/gstack-config" set "$k" false >/dev/null; then ch="$ch $k"; else echo "warning: could not set gstack $k to false"; fi
+  done
+  [ -z "$ch" ] || echo "gstack: set$ch to false in the gstack config (kaito pins gstack; ./setup --upgrade updates it)"
+}
 
 # Runs again after a takeover moved the user's own gstack out of the way.
 gstack_pick() {
@@ -841,6 +851,7 @@ install_store
 link_all
 prune_store
 takeover_stage
+gstack_pin
 for p in $DUPS; do skip "$p"; done
 write_overrides
 write_state
