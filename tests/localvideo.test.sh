@@ -390,12 +390,13 @@ def val(cmd, flag, n=1):
 t = take("h3-mlx"); c = t["engine"]["cmd"]
 assert val(c, "--resolution") == "480x864" and val(c, "--steps") == "9" and val(c, "--duration") == "5"
 assert val(c, "--image").endswith("still-1.png") and val(c, "--anchor") == "first" and val(c, "--seed") == "7"
-assert "--low-memory" in c and "--stream-blocks" in c and c[-2] == "--" and "lifts the tea bag" in c[-1], c
+assert "--no-low-memory" in c and "--low-memory" not in c and "--stream-blocks" in c and c[-2] == "--" and "lifts the tea bag" in c[-1], c
+assert t["need_gb"] == 80, t["need_gb"]
 t = take("h3-metal"); c = t["engine"]["cmd"]
 assert val(c, "-d").endswith("h3model") and val(c, "--first-frame").endswith("still-1.png")
 assert val(c, "--steps") == "20" and val(c, "--width") == "480" and val(c, "--height") == "864" and val(c, "--seconds") == "5"
 assert "--ssd-streaming" in c and "lifts the tea bag" in val(c, "-p")
-assert t["need_gb"] == 20
+assert t["need_gb"] == 14
 t = take("ltx-mlx"); c = t["engine"]["cmd"]
 assert c[1] == "generate" and val(c, "--frames") == "121" and t["engine"]["frames"] == 121 and t["need_gb"] == 30
 t = take("parallax"); c = t["engine"]["cmd"]
@@ -406,6 +407,36 @@ assert t["prompt"] == "" and t["fallback"] is None
 t = take("kenburns"); c = t["engine"]["cmd"]
 vf = val(c, "-vf"); assert "zoompan" in vf and "1080x1920" in vf and val(c, "-frames:v") == "86", c
 E
+}
+
+# Real runs on the 48 GB M5 Max: h3 compiles h3_shaders.metal from the current folder, and Argus refuses
+# --low-memory with a first frame, so h3-mlx needs its 62 GB text encoder resident.
+test_lv_h3_engines_real_run_rules() {
+  have_py || return 0
+  mk_home; lv_env; mk_project stills
+  mkdir -p "$HOME/h3c" "$HOME/m"; : > "$HOME/h3c/h3_shaders.metal"
+  printf '#!/bin/sh\n[ -f h3_shaders.metal ] || { echo "h3: cannot compile h3_shaders.metal" >&2; exit 1; }\nexec "%s" "$@"\n' "$ENGINE" > "$HOME/h3c/h3"
+  chmod +x "$HOME/h3c/h3"
+  H3_METAL_BIN="$HOME/h3c/h3"; H3_METAL_MODEL="$HOME/m"; export H3_METAL_BIN H3_METAL_MODEL
+  ( cd "$HOME" && python3 "$LV" takes --project proj --shot s01 --backend h3-metal --n 1 --seed 3 ) > "$HOME/out" 2> "$HOME/err" \
+    || { cat "$HOME/err"; exit 1; }
+  assert_file "$PROJ/takes/s01/clip-1.mp4"
+  grep -A1 -x -- '--first-frame' "$FAKE_ENGINE_LOG" | tail -n 1 | grep -q '^/' || { echo "  first frame not absolute"; cat "$FAKE_ENGINE_LOG"; exit 1; }
+  # a failing engine shows its own last lines in the error
+  rm "$HOME/h3c/h3_shaders.metal"
+  python3 "$LV" takes --project "$PROJ" --shot s01 --backend h3-metal --n 1 --seed 4 > /dev/null 2> "$HOME/err"; assert_eq "$?" 1 "h3 fails"
+  grep -q 'h3-metal failed (exit 1): h3: cannot compile h3_shaders.metal' "$HOME/err" || { cat "$HOME/err"; exit 1; }
+  # h3-mlx on 48 GB: refused before anything loads
+  H3_MLX_BIN="$ENGINE"; export H3_MLX_BIN; : > "$FAKE_ENGINE_LOG"
+  python3 "$LV" takes --project "$PROJ" --shot s01 --backend h3-mlx --n 1 > /dev/null 2> "$HOME/err"; assert_eq "$?" 3 "h3-mlx refused"
+  grep -q 'h3-mlx needs 80.0 GB' "$HOME/err" || { cat "$HOME/err"; exit 1; }
+  [ ! -s "$FAKE_ENGINE_LOG" ] || { echo "  h3-mlx started"; exit 1; }
+  # auto skips an engine that cannot fit this Mac: with h3-metal gone, h3-mlx is passed over for ltx-mlx
+  unset H3_METAL_BIN; LTX_MLX_BIN="$ENGINE"; export LTX_MLX_BIN
+  python3 "$LV" takes --project "$PROJ" --shot s01 --dry-run 2> "$HOME/err" | python3 -c "import json,sys;assert json.load(sys.stdin)['takes'][0]['backend']=='ltx-mlx'" \
+    || { cat "$HOME/err"; exit 1; }
+  KAITO_MEM_TOTAL_GB=128 python3 "$LV" takes --project "$PROJ" --shot s01 --dry-run 2> "$HOME/err" | python3 -c "import json,sys;assert json.load(sys.stdin)['takes'][0]['backend']=='h3-mlx'" \
+    || { cat "$HOME/err"; exit 1; }
 }
 
 test_lv_backend_selection() {

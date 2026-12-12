@@ -297,7 +297,7 @@ def engine_env(extra=None):
     return env
 
 
-def run_engine(cmd, env=None, timeout=None, log=None):
+def run_engine(cmd, env=None, timeout=None, log=None, cwd=None):
     """Run an engine, its output streamed to stderr. Returns {rc, seconds, peak_gb, tail}.
 
     On macOS the command runs under /usr/bin/time -l, which reports the peak memory footprint (Metal included)."""
@@ -307,7 +307,7 @@ def run_engine(cmd, env=None, timeout=None, log=None):
     t0 = time.time()
     tail = []
     try:
-        p = subprocess.Popen(full, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True, errors="replace")
+        p = subprocess.Popen(full, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True, errors="replace", cwd=cwd)
     except FileNotFoundError as e:
         raise ToolMissing(f"cannot run {cmd[0]}: {e}")
     killer = None
@@ -325,6 +325,14 @@ def run_engine(cmd, env=None, timeout=None, log=None):
             killer.cancel()
     secs = round(time.time() - t0, 1)
     return {"rc": rc, "seconds": secs, "peak_gb": parse_peak(tail), "tail": tail}
+
+
+TIME_LINE = re.compile(r"^\s*\d+(\.\d+)?\s+(real\b.*|[a-z][a-z /()-]*)$")
+
+
+def engine_lines(lines, n=6):
+    """The last n lines the engine itself printed, without the /usr/bin/time -l report that follows them."""
+    return [ln for ln in lines if ln.strip() and not TIME_LINE.match(ln)][-n:]
 
 
 def parse_peak(lines):

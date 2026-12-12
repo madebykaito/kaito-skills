@@ -617,7 +617,7 @@ def run_backend(a, backend, req, tmp):
     cmd, info = backend.command(req, tmp)
     res = B.run_heavy(backend, cmd, backend.need(opts["need_gb"]), opts["lock_timeout"], opts["timeout"])
     if res["rc"] != 0:
-        raise B.BackendError(f"{backend.name} failed (exit {res['rc']}): " + " | ".join(res["tail"][-6:]))
+        raise B.BackendError(f"{backend.name} failed (exit {res['rc']}): " + " | ".join(M.engine_lines(res["tail"])))
     if not os.path.isfile(tmp) or os.path.getsize(tmp) == 0:
         raise B.BackendError(f"{backend.name} finished but wrote no clip at {tmp}")
     shown = ["<out>" if x == tmp else x for x in cmd]
@@ -918,7 +918,7 @@ def cmd_sound(a):
                     cmd, _ = mma.command(req, td)
                     res = B.run_heavy(mma, cmd, mma.need(a.need_gb), a.lock_timeout, a.timeout)
                     if res["rc"] != 0:
-                        raise B.BackendError("MMAudio failed: " + " | ".join(res["tail"][-6:]))
+                        raise B.BackendError("MMAudio failed: " + " | ".join(M.engine_lines(res["tail"])))
                     made = [os.path.join(td, f) for f in os.listdir(td) if f.endswith((".flac", ".wav"))]
                     if not made:
                         raise B.BackendError("MMAudio wrote no audio file")

@@ -43,7 +43,7 @@ Useful flags: `--n` (default `brief.take_budget.clip`, 1 for parallax and Ken Bu
 | `parallax` | A still that only needs depth and one camera move. Better than flat Ken Burns. | `DEPTHFLOW_PYTHON` or `depthflow` on PATH |
 | `kenburns` | The fallback move on a still. Seconds, no model. | `FFMPEG_BIN` or `ffmpeg` |
 
-`--backend auto` (the default, or `KAITO_VIDEO_BACKEND`) takes the first installed of `h3-metal`, `h3-mlx`, `h3`, `ltx-mlx`; a shot with a last frame prefers `ltx-mlx`. `KAITO_VIDEO_ORDER` changes the order once `bench` shows which is fastest. A `parallax` shot falls back to Ken Burns when DepthFlow is missing and says so in the sidecar. Details, install notes and what was verified upstream: `references/backends.md`.
+`--backend auto` (the default, or `KAITO_VIDEO_BACKEND`) takes the first installed of `h3-metal`, `h3-mlx`, `h3`, `ltx-mlx`; a shot with a last frame prefers `ltx-mlx`. Auto skips an engine whose memory need is above the Mac's total, so on a 48 GB Mac it passes over `h3-mlx` (a first frame needs its 62 GB text encoder resident). `KAITO_VIDEO_ORDER` changes the order once `bench` shows which is fastest. A `parallax` shot falls back to Ken Burns when DepthFlow is missing and says so in the sidecar. Details, install notes and what was verified upstream: `references/backends.md`.
 
 ## Motion prompts
 

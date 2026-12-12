@@ -187,6 +187,10 @@ class Backend:
     def command(self, req, out):
         raise NotImplementedError
 
+    def workdir(self):
+        """The folder the engine must run in, or None for the caller's folder."""
+        return None
+
     def model_label(self, req):
         return self.label
 
@@ -306,7 +310,10 @@ class H3Mlx(Backend):
     label = "MiniMax H3 (MLX, minimax-h3-mac)"
     env = ("H3_MLX_BIN", "H3_MLX_DIR", "MINIMAX_H3_CHECKPOINT", "MINIMAX_H3_TRANSFORMER", "MINIMAX_H3_TEXT_ENCODER",
            "MINIMAX_H3_TURBO_LORA")
-    need_gb = 18.0  # upstream measured 12 GB max RSS at 768x448 (INT8 + Turbo), 15.8 GB footprint for BF16
+    # Argus 3fcc9f8 refuses --low-memory with --image ("low-memory mode currently supports text-to-video only",
+    # pipeline.py), and every take starts from a still. The resident path keeps the 62 GB BF16 text encoder
+    # loaded, so a 48 GB Mac cannot run it: a real run on the 48 GB M5 Max failed on 2026-12-12. Estimate.
+    need_gb = 80.0
     supports_last = True
     makes_audio = True
     default_steps = 8
@@ -344,7 +351,7 @@ class H3Mlx(Backend):
         secs = min(15.0, max(5.0, req["seconds"]))  # upstream accepts 5 to 15 seconds
         cmd = list(base) + ["--output", out, "--resolution", f"{w}x{h}", "--duration", f"{secs:g}",
                             "--steps", str(steps + 1),  # upstream counts sigma grid points: NFE + 1
-                            "--seed", str(req["seed"]), "--low-memory", "--stream-blocks", "--require-muxed-mp4",
+                            "--seed", str(req["seed"]), "--no-low-memory", "--stream-blocks", "--require-muxed-mp4",
                             "--memory-limit-gb", f"{env_float('H3_MLX_MEMORY_LIMIT_GB', 24.0):g}",
                             "--image", req["still"], "--anchor", "first"]
         if req.get("last"):
@@ -361,7 +368,7 @@ class H3Metal(Backend):
     name = "h3-metal"
     label = "MiniMax H3 (Metal, h3.c)"
     env = ("H3_METAL_BIN", "H3_METAL_MODEL", "H3_METAL_SSD")
-    need_gb = 20.0  # with --ssd-streaming; upstream measured about 40 GB peak fully resident on a 128 GB M5 Max
+    need_gb = 14.0  # with --ssd-streaming: 10.5 GB peak measured on the 48 GB M5 Max (480x864, 5 s, 20 steps); about 40 GB fully resident
     supports_last = True
     makes_audio = True
     default_steps = 20
@@ -369,6 +376,12 @@ class H3Metal(Backend):
 
     def ssd(self):
         return os.environ.get("H3_METAL_SSD", "1") != "0"
+
+    def workdir(self):
+        # h3 compiles h3_shaders.metal from the current folder and has no flag for its path,
+        # so it runs inside its own checkout (found on the 48 GB M5 Max, 2026-12-12).
+        b = which_exec(os.environ.get("H3_METAL_BIN"))
+        return os.path.dirname(os.path.realpath(b)) if b else None
 
     def need(self, override=None):
         if override is not None:
@@ -406,11 +419,12 @@ class H3Metal(Backend):
         if w % 32 or h % 32:
             raise BadRequest(f"h3-metal needs width and height in multiples of 32, got {w}x{h}")
         steps = req.get("steps") or self.default_steps
-        cmd = [f["path"], "-d", os.environ["H3_METAL_MODEL"], "-p", req["prompt"], "-o", out,
+        ab = os.path.abspath  # the engine runs in its own folder, so every path is absolute
+        cmd = [f["path"], "-d", ab(os.environ["H3_METAL_MODEL"]), "-p", req["prompt"], "-o", out if out == "<out>" else ab(out),
                "--width", str(w), "--height", str(h), "--seconds", f"{req['seconds']:g}", "--steps", str(steps),
-               "--seed", str(req["seed"]), "--first-frame", req["still"]]
+               "--seed", str(req["seed"]), "--first-frame", ab(req["still"])]
         if req.get("last"):
-            cmd += ["--last-frame", req["last"]]
+            cmd += ["--last-frame", ab(req["last"])]
         if self.ssd():
             cmd.append("--ssd-streaming")
         return cmd, {"frames": h3_frames(req["seconds"])}
@@ -592,9 +606,11 @@ def choose(shot_type, wanted=None, last=False, draft=False):
         order = ["ltx-mlx", "h3-metal", "h3-mlx", "h3"]
     else:
         order = list(VIDEO)
+    total = lv_media.memory().get("total_gb")
     for name in order:
         b = get(name)
-        if b.find()["found"]:
+        # Auto never picks an engine that cannot fit this Mac at all (h3-mlx on 48 GB); naming it still can.
+        if b.find()["found"] and not (total and b.need() > total):
             return b, None
     raise NotFound("no video backend is installed (" + ", ".join(order) + "). Run doctor to see what each needs.")
 
@@ -672,7 +688,7 @@ def free_comfy_first():
 def run_heavy(backend, cmd, need_gb, lock_timeout=3600, timeout=None, env=None):
     """Hold the heavy-model lock, refuse when free memory is below the need, keep the Mac awake, run the engine."""
     if not backend.heavy:
-        return lv_media.run_engine(cmd, env=lv_media.engine_env(env), timeout=timeout)
+        return lv_media.run_engine(cmd, env=lv_media.engine_env(env), timeout=timeout, cwd=backend.workdir())
     with comfy.heavy_lock(lock_timeout):
         free_comfy_first()
         m = lv_media.memory()
@@ -683,7 +699,7 @@ def run_heavy(backend, cmd, need_gb, lock_timeout=3600, timeout=None, env=None):
         print(f"memory ok: {m.get('free_gb')} GB free, {need_gb:.1f} GB needed ({backend.name})", file=sys.stderr, flush=True)
         caf = lv_media.caffeinate()
         try:
-            return lv_media.run_engine(cmd, env=lv_media.engine_env(env), timeout=timeout)
+            return lv_media.run_engine(cmd, env=lv_media.engine_env(env), timeout=timeout, cwd=backend.workdir())
         finally:
             if caf:
                 caf.terminate()

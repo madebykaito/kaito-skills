@@ -29,16 +29,16 @@ Every flag below was read from the upstream source on 12 Dec 2026, at the commit
 - Upstream: `Argus-AiTeam/minimax-h3-mac`. Verified in `minimax_h3_mlx/generate_cli.py` at commit `3fcc9f8` (12 Aug 2026), called through `scripts/generate.py`.
 - Install: clone it, make `.venv`, `pip install -r requirements.txt`, download the FL2VA assets and either the BF16 transformer or the Argus INT8 transformer as its README says. Set `H3_MLX_DIR` to the checkout (the skill runs `.venv/bin/python scripts/generate.py`) or `H3_MLX_BIN` to a wrapper.
 - Its own variables: `MINIMAX_H3_CHECKPOINT` (the FL2VA folder), `MINIMAX_H3_TRANSFORMER`, `MINIMAX_H3_TEXT_ENCODER`, `MINIMAX_H3_TURBO_LORA`. Doctor warns when the checkpoint or the Turbo LoRA is not set.
-- Call: `generate.py --output O --resolution 480x864 --duration 5 --steps 9 --seed S --low-memory --stream-blocks --require-muxed-mp4 --memory-limit-gb 24 --image STILL --anchor first [--image LAST --anchor last] [--turbo-lora L] [--turbo-lora-scale X] -- PROMPT`. Upstream counts `--steps` as sigma grid points, so 8 denoising steps is `--steps 9`. Duration is 5 to 15 s.
-- Need: 18 GB (estimate; upstream measured 12 GB peak resident at 768x448 with INT8 and Turbo on a 24 GB M4 Pro, in about 23 minutes).
+- Call: `generate.py --output O --resolution 480x864 --duration 5 --steps 9 --seed S --no-low-memory --stream-blocks --require-muxed-mp4 --memory-limit-gb 24 --image STILL --anchor first [--image LAST --anchor last] [--turbo-lora L] [--turbo-lora-scale X] -- PROMPT`. Upstream counts `--steps` as sigma grid points, so 8 denoising steps is `--steps 9`. Duration is 5 to 15 s.
+- Need: 80 GB (estimate). Upstream's `--low-memory` path streams the text encoder, but at `3fcc9f8` it refuses any `--image` ("low-memory mode currently supports text-to-video only", `pipeline.py`), and every take here starts from a still. The resident path keeps the 62 GB BF16 text encoder loaded, so the 48 GB M5 Max cannot run it: the real run there failed on 12 Dec 2026. Upstream's 12 GB figure is for text-to-video only. Use `h3-metal` or `h3` on a 48 GB Mac.
 - `H3_MLX_MEMORY_LIMIT_GB` sets `--memory-limit-gb` (default 24).
 
 ## h3-metal: MiniMax H3 in C and Metal
 
 - Upstream: `antirez/h3.c`. Verified in the getopt table of `main.c` at commit `8974cc0` (11 Aug 2026). Tuned for M3 Max and M5 Max.
-- Install: clone, `make -j8`, download the MiniMax-H3 snapshot. Set `H3_METAL_BIN` to the `h3` binary and `H3_METAL_MODEL` to the snapshot folder. Doctor runs `h3 --info -d MODEL`, which checks the layout without mapping the weights.
+- Install: clone, `make -j8`, download the MiniMax-H3 snapshot (`hf download MiniMaxAI/MiniMax-H3 --include "FL2VA/**"`, 144 GB). Set `H3_METAL_BIN` to the `h3` binary and `H3_METAL_MODEL` to the snapshot folder. `h3` compiles `h3_shaders.metal` from the current folder and has no flag for it, so the skill runs it inside the folder that holds the binary. Doctor runs `h3 --info -d MODEL`, which checks the layout without mapping the weights.
 - Call: `h3 -d MODEL -p PROMPT -o O --width 480 --height 864 --seconds 5 --steps 20 --seed S --first-frame STILL [--last-frame LAST] --ssd-streaming`.
-- No LoRA support, so the default is upstream's 20 steps. `H3_METAL_SSD=0` drops `--ssd-streaming` (faster, needs about 44 GB; upstream measured about 40 GB peak on a 128 GB M5 Max). With streaming the need is 20 GB (estimate).
+- No LoRA support, so the default is upstream's 20 steps. `H3_METAL_SSD=0` drops `--ssd-streaming` (faster, needs about 44 GB; upstream measured about 40 GB peak on a 128 GB M5 Max). With streaming the need is 14 GB: a real take on the 48 GB M5 Max (480x864, 5 s, 20 steps, first frame) took 817 s and peaked at 10.5 GB, with audio.
 
 ## parallax: DepthFlow
 
@@ -74,12 +74,12 @@ The same moves as the older `kenburns` command, at the project size. Seconds, no
 
 | Backend | Need (GB) | Source |
 |---|---|---|
-| ltx-mlx | 30, or 14 with `LTX_MLX_LOW_RAM=1` | upstream RAM table; estimate |
-| h3 | 26 | the template, from the earlier ComfyUI runs |
-| h3-mlx | 18 | upstream measurement on a 24 GB M4 Pro, plus headroom |
-| h3-metal | 20 with SSD streaming, 44 without | upstream M5 Max numbers, plus headroom |
+| ltx-mlx | 30, or 14 with `LTX_MLX_LOW_RAM=1` | bench, 48 GB M5 Max: 28.2 GB peak, 386 s for 5 s at 512x896 (q8, distilled) |
+| h3 | 26 | the template; bench, 48 GB M5 Max: 551 s for 5 s at 480x864, 11.5 GB ComfyUI RSS (ps, misses Metal memory) |
+| h3-mlx | 80 | estimate: first-frame runs need the 62 GB text encoder resident |
+| h3-metal | 14 with SSD streaming, 44 without | bench, 48 GB M5 Max: 10.5 GB peak, 817 s for 5 s |
 | parallax | 3 | bench, 48 GB M5 Max: 2.1 GB first run, 0.5 GB warm |
-| seedvr2 | 24 (7B), 14 (3B) | estimate |
+| seedvr2 | 24 (7B), 14 (3B) | estimate; bench, 48 GB M5 Max: 2x of a 3 s 480x864 clip took 393 s (7B) and 373 s (3B) |
 | musetalk | 6 | upstream targets 4 GB |
 | mmaudio | 10 | estimate |
 
