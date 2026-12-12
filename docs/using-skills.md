@@ -35,7 +35,7 @@ Claude Code lists most skills by name only, to keep its prompt small. They still
 | SEO and marketing | "Audit this site's SEO." "Plan a set of comparison pages." |
 | Video | "Make a 30-second product video from this site." "Add captions and a voiceover." |
 | Media | "Generate a YouTube thumbnail for this title." (Needs a Higgsfield account.) |
-| Engineering | "Plan this feature." "Debug this failing test." "QA the signup flow." "/ship" |
+| Engineering | "Plan this feature." "Debug this failing test." "QA the signup flow." "/gstack-ship" |
 | Research | "Start a literature review on X." "Draft the methods section from my notes." |
 
 ## Chains
@@ -50,7 +50,7 @@ Some goals need several skills in order. `helpmekaito` knows these chains, calle
 | Page that does not convert | `cro`, `copy-editing`, `analytics` |
 | Product video | `stageshow`, `hyperframes`, `hyperframes-media`, `hyperframes-cli` |
 | Research project | `brainstorming-research`, `writing-research-plan`, `literature-review`, `ingest-source`, `drafting-manuscript`, `requesting-peer-review` |
-| Ship a change safely | `adversarial-review`, gstack `/qa`, then `/ship` |
+| Ship a change safely | `adversarial-review`, gstack `/qa`, then `/gstack-ship` |
 
 Ask for the goal and the router runs the chain one step at a time. You can stop it after any step.
 

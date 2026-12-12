@@ -349,6 +349,7 @@ EOF
       mlock
       index_line
       { grep -v -e '^board:' -e '^tracking: never' "$pf" 2>/dev/null || :; echo "board: $mgr $id $name"; } > "$pf.$$.tmp"
+      memory_lock_held || { rm -f "$pf.$$.tmp"; die "memory is busy; try again after the other write finishes"; }
       mv "$pf.$$.tmp" "$pf"
     ) || die "could not write $pf"
     if [ -x "$here/kaito-obsidian.sh" ]; then "$here/kaito-obsidian.sh" push "projects/$MS.md" >/dev/null 2>&1 || :; fi

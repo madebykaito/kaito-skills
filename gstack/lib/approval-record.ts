@@ -16,9 +16,10 @@
  * branches share a file, and the key is always one contained path segment).
  * On Capy (GSTACK_CAPY=1) the state root is thrown away with the machine, so
  * every write is mirrored: to GSTACK_APPROVALS_DIR when set, else to the
- * directory the Captain named by creating `approvals/` in its drive
+ * `approvals/` directory inside the single mounted Captain drive
  * (`~/.capy/drive/captain-<name>/approvals/<slug>/<branch key>.jsonl`, which every
- * crew thread can read), else to the private project-user Drive folder
+ * crew thread can read; skipped when more than one `captain-*` drive is mounted),
+ * else to the private project-user Drive folder
  * (`<drive>/approvals/<slug>/<branch key>.jsonl`). GSTACK_APPROVALS_MIRROR=0
  * turns the mirror off. Reads take the union of both. A fixture (bun test, or a
  * state root or repository in the temp directory) only mirrors inside the temp
@@ -139,18 +140,30 @@ export function locate(o: { cwd: string; env: Env; branch?: string }): StoreLoca
 }
 
 /**
- * The approvals directory a Captain named for its crew: exactly one mounted Captain drive
- * (`~/.capy/drive/captain-*`) holding an `approvals/` directory. Two Captains with one each
- * is ambiguous, so neither is taken and the private project-user folder stays the mirror.
+ * The approvals directory a Captain named for its crew: the `approvals/` directory inside
+ * the single mounted Captain drive (`~/.capy/drive/captain-*`). When more than one Captain
+ * drive is mounted (even if only one has created `approvals/`), gstack cannot tell which
+ * Captain controls this lane, so neither is taken and the private project-user folder stays
+ * the mirror unless `GSTACK_APPROVALS_DIR` names the controlling Captain's directory.
  */
 export function captainApprovalsDir(env: Env): string | undefined {
   if (env.GSTACK_CAPY !== '1') return undefined;
   const drive = path.join(env.HOME || os.homedir(), '.capy', 'drive');
-  let found: string[];
+  let captains: string[];
   try {
-    found = fs.readdirSync(drive).filter(d => d.startsWith('captain-')).map(d => path.join(drive, d, 'approvals')).filter(p => { try { return fs.statSync(p).isDirectory(); } catch { return false; } });
+    captains = fs.readdirSync(drive)
+      .filter(d => d.startsWith('captain-'))
+      .map(d => path.join(drive, d))
+      .filter(p => {
+        try { return fs.statSync(p).isDirectory(); } catch (e: any) {
+          if (e?.code !== 'ENOENT' && e?.code !== 'ELOOP') return true;
+          try { const l = fs.lstatSync(p); return l.isDirectory() || l.isSymbolicLink(); } catch (le: any) { return le?.code !== 'ENOENT'; }
+        }
+      });
   } catch { return undefined; }
-  return found.length === 1 ? found[0] : undefined;
+  if (captains.length !== 1) return undefined;
+  const approvals = path.join(captains[0]!, 'approvals');
+  try { return fs.statSync(approvals).isDirectory() ? approvals : undefined; } catch { return undefined; }
 }
 
 function readRows(file: string | undefined): ApprovalRow[] {
@@ -196,7 +209,8 @@ const MINTED_RUN_ID = /^[A-Za-z0-9._-]{1,64}-(?:\d{14}|\d{4}(?:0[1-9]|1[0-2])(?:
 const RUN_ID_STAMP = /(?:(?<!\d)\d{1,6}-)?(?:\d{14}|\d{8}-\d{6})$/;
 
 /**
- * A fix-check round grant's scope as gstack-approvals round-grant writes it (lib/review-round-grant.ts): its stop= token is the
+ * A fix-check round grant's scope as the retired gstack-approvals round-grant wrote it (removed in GST-3562 part 4; rows
+ * recorded before still render in Approvals tables): its stop= token is the
  * /ship run id, often a PR number, a dash and a short sha (`507-7192673`), which pii.phone.e164 reads as a phone number
  * (harness-evals #507). Only a phone finding that starts inside that token of the scope field is skipped; the reason, the words
  * and every other field, a grant-shaped excerpt pasted into them included, are scanned as usual.
@@ -296,10 +310,10 @@ export type RepoVisibility = 'public' | 'private' | 'unknown';
 
 /**
  * The repository's visibility as GitHub reports it through gh, for the repository gh acts on by default (GH_REPO, its
- * default repo, an upstream remote) and for the origin remote a PR is opened against: private only when every one
- * asked is private, public when any is public, and unknown for anything gh cannot answer.
+ * default repo, an upstream remote) and for the origin remote a PR is opened against, plus `target` when a command publishes to an
+ * explicit --repo: private only when every one asked is private, public when any is public, and unknown for anything gh cannot answer.
  */
-export function repoVisibility(cwd: string, env: Env = process.env): RepoVisibility {
+export function repoVisibility(cwd: string, env: Env = process.env, target?: string): RepoVisibility {
   const ask = (repo: string[]): RepoVisibility => {
     const r = spawnSync('gh', ['repo', 'view', ...repo, '--json', 'visibility', '-q', '.visibility'], { cwd, env, encoding: 'utf8', timeout: 15_000 });
     if (r.status !== 0) return 'unknown';
@@ -308,7 +322,7 @@ export function repoVisibility(cwd: string, env: Env = process.env): RepoVisibil
   };
   const origin = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd, env, encoding: 'utf8', timeout: 15_000 });
   const slug = origin.status === 0 ? /([^/:]+\/[^/]+?)(?:\.git)?\/*$/.exec(origin.stdout.trim())?.[1] : undefined;
-  const seen = [ask([]), ...(slug ? [ask([slug])] : [])];
+  const seen = [ask([]), ...(slug ? [ask([slug])] : []), ...(target ? [ask([target])] : [])];
   return seen.includes('public') ? 'public' : seen.every(v => v === 'private') ? 'private' : 'unknown';
 }
 

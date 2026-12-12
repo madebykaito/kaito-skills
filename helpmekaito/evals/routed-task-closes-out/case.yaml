@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: routed-task-closes-out
+expected_outcome: |
+  Closeout test. A routed task ends with the closeout from step 6: a kaito-mem.sh closeout call (saved,
+  nothing_to_save or skipped), after any captures. The ledger and the hooks are covered by tests/closeout.test.sh
+  and tests/hooks.test.sh.

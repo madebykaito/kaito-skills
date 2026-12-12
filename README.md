@@ -82,12 +82,15 @@ It asks before each optional step. With no terminal, the default is used.
 | `ponytail` always-on SessionStart hook | no |
 | Let Codex write to `~/.kaito` | no |
 
+It also adds the helpmekaito learning-loop hooks to Claude Code, and to Codex when `~/.codex` exists. `--no-hooks` leaves them out ([install](docs/install.md#learning-loop-hooks)).
+
 Flags:
 
 | Flag | Effect |
 |---|---|
 | `--yes` | Take the default without asking. |
-| `--upgrade` | Re-install without asking anything. Every earlier answer is kept and nothing new is turned on. |
+| `--upgrade` | Re-install without asking anything. Every earlier answer is kept and no optional step is turned on. |
+| `--no-hooks` | Leave out the learning-loop hooks, now and on later runs (`"hooks": false` in `~/.kaito/config.json`). |
 | `--duplicates` | Ask again about same-name skills and plugins you said no to. |
 | `--no-gstack` | Skip the gstack build and links. |
 | `--no-codegraph` | Skip the codegraph install. |
@@ -317,7 +320,7 @@ Voice and caption tracks for Reels, Shorts and ads. Local first, ffmpeg required
 
 | Skill | What it does |
 |---|---|
-| [`gstack`](gstack/) | Garry Tan's workflow suite: plan reviews, `/review`, `/qa`, `/ship`, `/cso`, browser QA. Built and linked by `./setup`. |
+| [`gstack`](gstack/) | Garry Tan's workflow suite: plan reviews, `/review`, `/qa`, `/gstack-ship`, browser QA. Built and linked by `./setup`. |
 | [`systematic-debugging`](systematic-debugging/) | Find the root cause before proposing a fix. |
 | [`test-driven-development`](test-driven-development/) | Write the failing test first, then the code. |
 | [`using-git-worktrees`](using-git-worktrees/) | Isolated workspace for feature work. |

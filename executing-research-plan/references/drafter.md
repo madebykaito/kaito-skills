@@ -26,7 +26,11 @@ frontmatter.
 - Cite only bibkeys present in the supplied source-pages list. If you need an
   unsupported claim, flag it under "Flagged issues" — do NOT invent
 - Max. 2 direct quotes per 1000 words, always with page number, always from a
-  source page's `### Direct quotes` section
+  source page's `### Direct quotes` section — and only quotes the parent lists
+  as passed by `check-quotes.py`. A quote you draw from the PDF is copied from
+  its text with the printed page, never retyped; if the parent supplied no check
+  result, run `python scripts/check-quotes.py --key <bibkey> --problems-only`
+  and flag every finding under "Flagged issues" instead of quoting it
 - Keep positions in their time. The parent supplies a timeline per contested
   concept (sources in publication order, who answered whom, what was
   superseded); follow its order. A researcher's view is their latest one in the
@@ -57,6 +61,13 @@ Your job is to carry it out, not to improve on it.
 - The counter-position is engaged the way the sketch says it is handled.
 - The section ends where "Hands to next" says it ends. Do not annex the next
   section's ground because the sources happen to be rich here.
+- **If the parent supplies a paragraph plan**, write one prose paragraph per
+  planned paragraph, in that order and with that function and main statement,
+  using the named material. Split or merge only where the plan cannot be carried
+  out as written — and report it.
+- **Evidence-gap decisions are binding.** A step decided `narrow` uses the
+  narrowed wording; a step decided `bracket` is said openly in the text ("this
+  is not shown here"); do not fill a `research` gap that is still open — flag it.
 - **If the sketch is wrong** — a step does not survive contact with the source,
   the evidence does not carry what it was meant to carry — do not silently route
   around it. Draft what the sources support and report the divergence. Naming a
@@ -112,9 +123,10 @@ concession, definition, method, significance, transition, handoff). A paragraph
 you can only label `facts` is knowledge telling: rewrite it before returning.>
 
 ### Deviations from the sketch
-<Per approved step: carried out as sketched, or how it departed and why. Plus
-anything in the prose that was not in the sketch. If nothing departed, write
-"none" — but check before writing it.>
+<Per approved step: carried out as sketched, or how it departed and why. Where
+a paragraph plan was supplied, also per planned paragraph: written as planned,
+split, merged, moved, dropped, or added. Plus anything in the prose that was not
+in the sketch. If nothing departed, write "none" — but check before writing it.>
 
 ### Flagged issues
 - <claims without a matching source in the allowed list>

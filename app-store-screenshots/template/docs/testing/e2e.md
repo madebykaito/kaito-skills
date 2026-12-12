@@ -4,7 +4,7 @@ The product under test is this Next.js editor template. `promo/` demo applicatio
 
 ## Run it
 
-Requires Node.js >=22.12, Bun 1.3.9 and installed Google Chrome. App runtime itself supports Node >=20.9. Tester Army is pinned to `e2e@0.16.0`, `@e2e-dev/web@0.11.2`, `playwright@1.63.0`. No `agent.*` steps or model credentials are used in this deterministic suite.
+Requires Node.js ^22.22.3 or >=24.8.0, Bun 1.3.9 and installed Google Chrome. App runtime itself supports Node >=20.9. Tester Army is pinned to `e2e@0.26.1`, `@e2e-dev/web@0.17.2`, `playwright@1.66.0`. No `agent.*` steps or model credentials are used in this deterministic suite.
 
 ```bash
 bun install --frozen-lockfile

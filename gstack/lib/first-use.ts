@@ -22,7 +22,14 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { lineText, parseDayOne, parseOwnerWords, quoteGaps, quoteWhen } from './autoplan-owner-text';
 import { resolveStateRoot } from './state-root';
-import { checkPlaySpec, renderTryText, type PlaySpec } from './first-use-message';
+import { checkPlaySpec, localHost, renderTryText, type FullHouse, type PlaySpec } from './first-use-message';
+import { isGitHubHttpsUrl, probePrivateGitHubLink, type GitHubLinkProbe, type GitHubProbeResult } from './first-use-github-probe';
+export { isGitHubHttpsUrl, parseGitHubUrl, probePrivateGitHubLink, type GitHubLinkProbe, type GitHubProbeResult, type ProbeCommandResult, type ProbeCommandRunner } from './first-use-github-probe';
+import { AppUsageError, parseStateFile, parseViewport, parseWaiverFile, type AppStateInput, type AppWaiver } from './design-lint/app-input';
+import { ruleMeta } from './design-lint/rules/ids';
+import { MODEL_FAMILIES, PARTICLE_MODEL_RE } from './model-families';
+import { checkVisualGate, type VisualGateReceipt } from './first-use-visual-gate';
+export { checkVisualGate, detectImageFormat, inspectImage, isUiPlatform, KNOWN_VISUAL_JUDGE_FAMILIES, knownVisualJudgeFamily, MIN_SCREENSHOT_DIMENSION, parseVisualGateCli, recommendedVisualJudges, recordVisualGate, uiBuilderOf, UI_PLATFORMS, type BenchmarkSource, type ImageInfo, type ParsedVisualGateCli, type UiPlatform, type VisualBenchmark, type VisualDefect, type VisualDefectCategory, type VisualDefectSeverity, type VisualDefectStatus, type VisualGateCheckResult, type VisualGateInput, type VisualGateReceipt, type VisualImageFormat, type VisualJudge, type VisualJudgeInput, type VisualJudgeVerdict, type VisualScreenshotEvidence, type VisualScreenshotInput } from './first-use-visual-gate';
 
 export const FIRST_USE_ACTIONS = 5;
 export const LINK_FRESH_MS = 15 * 60 * 1000;
@@ -42,15 +49,23 @@ const fail = (code: FirstUseCode, detail: string) => ({ error: { code, detail } 
 
 export interface FrozenQuote { n: number; who: string; when: string; text: string; line: string }
 export interface FrozenAction { n: number; action: string; frequency: string; feature: string; route: string; first_build: string; check: string; source: string; quote: number }
-/** One step of the try-it message: a play-spec step, or one of the five day-one actions (which cite a quote). */
-export interface FrozenStep { n: number; kind: 'step' | 'action'; text: string; writes: string; approved_write?: string; check?: string; quote?: number }
+/** One step of the try-it message: a play-spec step, one of the five day-one actions (which cite a quote), or the one user task finished start to finish. */
+export interface FrozenStep { n: number; kind: 'step' | 'action' | 'task'; text: string; writes: string; approved_write?: string; check?: string; quote?: number }
 export interface BuildId { platform: typeof PLATFORMS[number]; commit: string; testflight?: string; deploy?: string }
 export interface Holding { build: string; defects: string }
+/** The play spec's crowded screens as frozen at start: the parsed states and waivers with the hash of each file's bytes. */
+export interface FrozenFullHouse extends FullHouse { states_parsed: AppStateInput[]; waivers_parsed: AppWaiver[]; states_sha256: string; waivers_sha256: string | null }
+/** One `gstack-first-use layout` run: design-lint's --full-house verdict on the frozen states, bound to the build and the frozen files. */
+export interface LayoutReceipt {
+  schema_version: 1; kind: 'first-use-layout'; at: string; build_fingerprint: string; states_sha256: string; waivers_sha256: string | null;
+  viewports: string[]; within: string; origins: string[]; gstack_version: string; verdict: 'clean' | 'open' | 'incomplete'; code: string; open: number; waived: number;
+  findings: Array<{ rule: string; evidence: string; locator?: string; waiver?: string }>; incomplete: Array<{ state: string; viewport: string; code: string; detail: string }>;
+}
 export interface Manifest {
-  schema_version: 2; kind: 'first-use-manifest'; app: string; created_at: string;
+  schema_version: 3; kind: 'first-use-manifest'; app: string; created_at: string;
   source: { path: string; rows_sha256: string }; quotes: FrozenQuote[]; actions: FrozenAction[]; steps: FrozenStep[];
   try_text: string; try_sha256: string; build: BuildId & { fingerprint: string }; phone_build?: string; play: PlaySpec; holding: Holding;
-  builder: { model: string; family: string }; checker: { model: string; family: string };
+  builder: { model: string; family: string }; ui_builder?: { model: string; family: string }; checker: { model: string; family: string }; full_house?: FrozenFullHouse;
 }
 export interface StepResult {
   schema_version: 2; kind: 'first-use-result'; step: number; step_text: string; step_kind: FrozenStep['kind']; build_fingerprint: string; at: string;
@@ -62,14 +77,21 @@ export interface StepResult {
 export interface Audience { account: string; device_class: BuildId['platform'] }
 export const audienceOf = (m: Manifest): Audience => ({ account: m.play.account, device_class: m.build.platform });
 const sameAudience = (a: Partial<Audience> | undefined, b: Audience) => a?.account === b.account && a?.device_class === b.device_class;
-export interface LinkReceipt { schema_version: 1; kind: 'first-use-link'; url: string; build_fingerprint: string; audience: Audience; checked_at: string; status: number; login_gated: boolean; verdict: 'live' | 'down'; error?: string }
+export interface LinkReceipt { schema_version: 1; kind: 'first-use-link'; url: string; build_fingerprint: string; audience: Audience; checked_at: string; status: number; login_gated: boolean; verdict: 'live' | 'down'; probe?: 'gh-api' | 'git-ls-remote'; error?: string }
 export interface Prediction { schema_version: 1; kind: 'first-use-prediction'; score: number; why: string; by: { model: string; family: string }; at: string; build_fingerprint: string }
 export interface OwnerScore { schema_version: 1; kind: 'first-use-owner-score'; score: number; words: string; by: string; at: string; build_fingerprint: string }
 
+const SHORT_FAMILY_ALIASES: ReadonlyMap<string, string> = new Map<string, string>([
+  ...MODEL_FAMILIES.map(entry => [entry.family, entry.provider === 'particle' ? 'deepseek' : entry.provider] as const),
+  ['particle-ai', 'deepseek'],
+  ['argon', 'google'],
+  ['hydrogen', 'google'],
+]);
+
 const FAMILY_WORDS: Array<[string, RegExp]> = [
   ['anthropic', /\b(claude|opus|sonnet|haiku|fable)\b/],
-  ['openai', /\b(gpt|codex|chatgpt)\b/],
-  ['google', /\bgemini\b/],
+  ['openai', /\b(gpt|codex|chatgpt|astra|sol|luna|terra)\b/],
+  ['google', /\b(gemini|carbon|neon|argon|hydrogen)\b/],
   ['xai', /\bgrok\b/],
   ['meta', /\b(llama|muse)\b/],
   ['deepseek', /\bdeepseek\b/],
@@ -82,12 +104,15 @@ const FAMILY_WORDS: Array<[string, RegExp]> = [
  * provider before the slash, or undefined.
  */
 export function modelFamily(model: string): string | undefined {
-  const s = model.trim().toLowerCase();
+  const s = model.trim().toLowerCase().replace(/\[[^\]\s]*\]$/, '').trim();
   if (!s) return undefined;
+  const alias = SHORT_FAMILY_ALIASES.get(s);
+  if (alias) return alias;
+  if (PARTICLE_MODEL_RE.test(s)) return 'deepseek';
   const slash = s.indexOf('/');
   const prefix = slash > 0 ? s.slice(0, slash) : s;
   if (FAMILY_WORDS.some(([f]) => f === prefix)) return prefix;
-  return FAMILY_WORDS.find(([, re]) => re.test(s))?.[0] ?? (slash > 0 ? prefix : undefined);
+  return FAMILY_WORDS.find(([, re]) => re.test(s))?.[0] ?? (slash > 0 ? (SHORT_FAMILY_ALIASES.get(prefix) ?? prefix) : undefined);
 }
 
 /** Checker free text as one plain line: Markdown links keep their text, HTML tags and line breaks go, at most NOTE_MAX characters. */
@@ -128,6 +153,7 @@ export function buildFingerprint(b: Partial<BuildId>): Result<BuildId & { finger
   if (!/^[0-9a-f]{40}$/.test(b.commit ?? '')) return fail('FIRST_USE_RECORD_INVALID', '--commit must be the full 40-character commit the build was made from');
   const tf = b.testflight?.trim(), dep = b.deploy?.trim();
   if (!!tf === !!dep) return fail('FIRST_USE_RECORD_INVALID', 'give exactly one of --testflight <build number> or --deploy <version>');
+  if (dep && localHost(dep)) return fail('FIRST_USE_RECORD_INVALID', `--deploy ${dep} names a build on the machine running the check; give the version of the delivered build the owner will use`);
   const id: BuildId = { platform: b.platform!, commit: b.commit!, ...(tf ? { testflight: tf } : { deploy: dep }) };
   return { ...id, fingerprint: sha256(JSON.stringify([id.platform, id.commit, id.testflight ?? '', id.deploy ?? ''])).slice(0, 16) };
 }
@@ -162,7 +188,27 @@ function checkHolding(h: Partial<Holding> | undefined): Result<{ holding: Holdin
   return { holding: { build, defects } };
 }
 
-export interface StartInput { root: string; app: string; planPath: string; build: Partial<BuildId>; phoneBuild?: string; play: unknown; holding: Partial<Holding>; builder: string; checker: string; now?: Date }
+/** Reads and parses the play spec's state file and waivers (relative to the play spec), so the layout check measures exactly what start saw. */
+function freezeFullHouse(fh: FullHouse, playDir: string): Result<{ frozen: FrozenFullHouse }> {
+  const read = (rel: string, what: string): Result<{ text: string }> => {
+    try { return { text: fs.readFileSync(path.resolve(playDir, rel), 'utf8') }; } catch { return fail('FIRST_USE_PLAY_SPEC_INCOMPLETE', `full_house.${what} ${rel} can't be read (paths are relative to the play spec)`); }
+  };
+  const states = read(fh.states, 'states');
+  if ('error' in states) return states;
+  const waivers = fh.waivers ? read(fh.waivers, 'waivers') : undefined;
+  if (waivers && 'error' in waivers) return waivers;
+  try {
+    (fh.viewports ?? []).forEach(parseViewport);
+    const parsed = parseStateFile(states.text);
+    const waived = waivers ? parseWaiverFile(waivers.text, id => !!ruleMeta(id)?.app) : [];
+    return { frozen: { ...fh, states_parsed: parsed.states, waivers_parsed: waived, states_sha256: sha256(states.text), waivers_sha256: waivers ? sha256(waivers.text) : null } };
+  } catch (e) {
+    if (e instanceof AppUsageError) return fail('FIRST_USE_PLAY_SPEC_INCOMPLETE', `full_house: ${e.code}: ${e.message} | fix: ${e.fix}`);
+    throw e;
+  }
+}
+
+export interface StartInput { root: string; app: string; planPath: string; build: Partial<BuildId>; phoneBuild?: string; play: unknown; playDir?: string; holding: Partial<Holding>; builder: string; uiBuilder?: string; checker: string; now?: Date }
 /** Freezes the owner's quotes, the steps and the try-it text, and writes the run's manifest once; returns the run directory. */
 export function startRun(o: StartInput): Result<{ dir: string; manifest: Manifest }> {
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(o.app)) return fail('FIRST_USE_RECORD_INVALID', '--app must be a lowercase slug like ghome');
@@ -170,8 +216,11 @@ export function startRun(o: StartInput): Result<{ dir: string; manifest: Manifes
   try { planText = fs.readFileSync(o.planPath, 'utf8'); } catch { return fail('FIRST_USE_PLAN_UNREADY', `cannot read ${o.planPath}`); }
   const frozen = freezeActions(planText);
   if ('error' in frozen) return frozen;
-  const play = checkPlaySpec(o.play);
+  const play = checkPlaySpec(o.play, o.build.platform);
   if ('error' in play) return play;
+  const fh = play.spec.full_house;
+  const fullHouse = fh && typeof fh === 'object' ? freezeFullHouse(fh, o.playDir ?? process.cwd()) : undefined;
+  if (fullHouse && 'error' in fullHouse) return fullHouse;
   const build = buildFingerprint(o.build);
   if ('error' in build) return build;
   const phone = build.platform === 'ios' || build.platform === 'android';
@@ -181,14 +230,23 @@ export function startRun(o: StartInput): Result<{ dir: string; manifest: Manifes
   const builder = modelFamily(o.builder), checker = modelFamily(o.checker);
   if (!builder || !checker) return fail('FIRST_USE_SAME_FAMILY', `unknown model family for ${!builder ? `--builder ${o.builder}` : `--checker ${o.checker}`}`);
   if (builder === checker) return fail('FIRST_USE_SAME_FAMILY', `builder and checker are both ${builder}`);
+  let ui_builder: { model: string; family: string } | undefined;
+  if (o.uiBuilder !== undefined) {
+    const uiFamily = modelFamily(o.uiBuilder);
+    if (!uiFamily) return fail('FIRST_USE_SAME_FAMILY', `unknown model family for --ui-builder ${o.uiBuilder}`);
+    if (uiFamily === checker) return fail('FIRST_USE_SAME_FAMILY', `ui-builder and checker are both ${checker}`);
+    ui_builder = { model: o.uiBuilder, family: uiFamily };
+  }
   const now = o.now ?? new Date();
   const steps: FrozenStep[] = [
     ...play.spec.steps.map((s, i) => ({ n: i + 1, kind: 'step' as const, text: s.text, writes: s.writes, ...(s.approved_write ? { approved_write: s.approved_write } : {}) })),
     ...frozen.actions.map((a, i) => ({ n: play.spec.steps.length + i + 1, kind: 'action' as const, text: a.action, ...(play.spec.action_writes?.[i] ?? { writes: 'unknown' }), check: a.check, quote: a.quote })),
+    { n: play.spec.steps.length + frozen.actions.length + 1, kind: 'task' as const, ...play.spec.task },
   ];
-  const base = { schema_version: 2 as const, kind: 'first-use-manifest' as const, app: o.app, created_at: now.toISOString(),
+  const base = { schema_version: 3 as const, kind: 'first-use-manifest' as const, app: o.app, created_at: now.toISOString(),
     source: { path: path.resolve(o.planPath), rows_sha256: frozen.rows_sha256 }, quotes: frozen.quotes, actions: frozen.actions, steps,
-    build, ...(phone ? { phone_build: o.phoneBuild } : {}), play: play.spec, holding: holding.holding, builder: { model: o.builder, family: builder }, checker: { model: o.checker, family: checker } };
+    build, ...(phone ? { phone_build: o.phoneBuild } : {}), play: play.spec, holding: holding.holding, builder: { model: o.builder, family: builder }, ...(ui_builder ? { ui_builder } : {}), checker: { model: o.checker, family: checker },
+    ...(fullHouse ? { full_house: fullHouse.frozen } : {}) };
   const try_text = renderTryText(base);
   const manifest: Manifest = { ...base, try_text, try_sha256: sha256(try_text) };
   const dir = path.join(o.root, o.app, `${stamp(now)}-${build.fingerprint.slice(0, 8)}`);
@@ -199,7 +257,8 @@ export function startRun(o: StartInput): Result<{ dir: string; manifest: Manifes
 export function readManifest(dir: string): Result<{ manifest: Manifest }> {
   const m = readJson<Omit<Manifest, 'schema_version'> & { schema_version: number }>(path.join(dir, 'manifest.json'));
   if (m?.kind === 'first-use-manifest' && m.schema_version === 1) return fail('FIRST_USE_RECORD_INVALID', `${dir} is a schema-1 run from before the try-it steps and the owner's quotes were checked; start a new run`);
-  if (!m || m.schema_version !== 2 || m.kind !== 'first-use-manifest' || !Array.isArray(m.steps) || !m.build?.fingerprint) return fail('FIRST_USE_RECORD_INVALID', `no readable manifest.json in ${dir}`);
+  if (m?.kind === 'first-use-manifest' && m.schema_version === 2) return fail('FIRST_USE_RECORD_INVALID', `${dir} is a schema-2 run from before the install route and one finished user task were checked; start a new run`);
+  if (!m || m.schema_version !== 3 || m.kind !== 'first-use-manifest' || !Array.isArray(m.steps) || !m.build?.fingerprint) return fail('FIRST_USE_RECORD_INVALID', `no readable manifest.json in ${dir}`);
   if ((m.build.platform === 'ios' || m.build.platform === 'android') && !/^[0-9A-Za-z]{26}$/.test(m.phone_build ?? '')) return fail('FIRST_USE_RECORD_INVALID', `${dir} is a ${m.build.platform} run with no --phone-build, so its checker can't install the build on a cloud phone; start a new run with --phone-build`);
   return { manifest: m as Manifest };
 }
@@ -267,9 +326,16 @@ export const liveFetcher: Fetcher = async url => {
 
 /**
  * Checks every play link once for the run's audience (the owner-equivalent account and device class) and writes a
- * dated receipt per link bound to that audience; a login-gated link passes on 401 or 403 only when the play spec marks it.
+ * dated receipt per link bound to that audience; a login-gated link passes on 401 or 403 only when the play spec marks
+ * it, and a login-gated `https://github.com/...` link returning 404 is verified through an authenticated GitHub probe.
  */
-export async function checkLinks(dir: string, as: Partial<Audience>, fetcher: Fetcher = liveFetcher, now: () => Date = () => new Date()): Promise<Result<{ receipts: LinkReceipt[] }>> {
+export async function checkLinks(
+  dir: string,
+  as: Partial<Audience>,
+  fetcher: Fetcher = liveFetcher,
+  now: () => Date = () => new Date(),
+  githubProbe: GitHubLinkProbe = probePrivateGitHubLink,
+): Promise<Result<{ receipts: LinkReceipt[] }>> {
   const read = readManifest(dir);
   if ('error' in read) return read;
   const m = read.manifest, audience = audienceOf(m);
@@ -279,9 +345,21 @@ export async function checkLinks(dir: string, as: Partial<Audience>, fetcher: Fe
     let status = 0, error: string | undefined;
     try { status = (await fetcher(link.url)).status; } catch (e) { error = (e as Error).message || String(e); }
     const gated = !!link.login_gated;
-    const live = (status >= 200 && status < 400) || (gated && (status === 401 || status === 403));
+    let live = (status >= 200 && status < 400) || (gated && (status === 401 || status === 403));
+    let probe: LinkReceipt['probe'];
+    if (!live && gated && status === 404 && isGitHubHttpsUrl(link.url)) {
+      let probed: GitHubProbeResult;
+      try { probed = await githubProbe(link.url); } catch { probed = { live: false, status: 404, error: 'authenticated GitHub probe failed' }; }
+      if (probed.live) {
+        live = true;
+        status = probed.status;
+        probe = probed.via;
+      } else if (probed.error) {
+        error = probed.error;
+      }
+    }
     const at = now();
-    const receipt: LinkReceipt = { schema_version: 1, kind: 'first-use-link', url: link.url, build_fingerprint: m.build.fingerprint, audience, checked_at: at.toISOString(), status, login_gated: gated, verdict: live ? 'live' : 'down', ...(error ? { error } : {}) };
+    const receipt: LinkReceipt = { schema_version: 1, kind: 'first-use-link', url: link.url, build_fingerprint: m.build.fingerprint, audience, checked_at: at.toISOString(), status, login_gated: gated, verdict: live ? 'live' : 'down', ...(probe ? { probe } : {}), ...(error ? { error } : {}) };
     const file = path.join(dir, 'links', `${stamp(at)}-${i + 1}-${crypto.randomBytes(3).toString('hex')}.json`);
     try { writeOnce(file, receipt); } catch (e) { return fail('FIRST_USE_RECORD_INVALID', `cannot write ${file}: ${(e as Error).message}`); }
     receipts.push(receipt);
@@ -327,7 +405,7 @@ function readDir<T>(dir: string): { rows: T[]; unreadable: string[] } {
 const newest = <T extends { at?: string; checked_at?: string }>(rows: T[]) => [...rows].sort((a, b) => (a.at ?? a.checked_at ?? '').localeCompare(b.at ?? b.checked_at ?? '')).at(-1);
 
 export interface StepVerdict { n: number; kind: FrozenStep['kind']; text: string; verdict: Verdict; line: string; notice?: string }
-export interface Decision { ok: boolean; reasons: string[]; manifest?: Manifest; passed: number; verdicts: StepVerdict[]; links: LinkReceipt[]; prediction?: Prediction; owner?: OwnerScore }
+export interface Decision { ok: boolean; reasons: string[]; manifest?: Manifest; passed: number; verdicts: StepVerdict[]; links: LinkReceipt[]; prediction?: Prediction; owner?: OwnerScore; layout?: LayoutReceipt; visual_gate?: VisualGateReceipt }
 /**
  * Whether this run clears the build about to be sent: the same build, unchanged day-one rows and quotes, a newest result
  * with intact evidence for every step on the play spec's target, none wrong, broken or needing something an agent could
@@ -365,7 +443,7 @@ export function decide(dir: string, build: Partial<BuildId>, now: Date = new Dat
     if (r.verdict === 'wrong' || r.verdict === 'broken') { reasons.push(`step_${s.n}_${r.verdict}: ${r.line}`); continue; }
     if (r.verdict !== 'useful' && r.verdict !== 'thin') { reasons.push(`step_${s.n}_verdict_unknown: ${String(r.verdict)}`); continue; }
     if (r.needs_lookup) { reasons.push(`step_${s.n}_needs_lookup: ${r.needs_lookup} (an agent looks it up or does it; the owner is never asked)`); continue; }
-    if (r.verdict === 'thin' && s.kind === 'action') { reasons.push(`step_${s.n}_thin: ${r.line} (a day-one action comes from the owner's own words)`); continue; }
+    if (r.verdict === 'thin' && s.kind !== 'step') { reasons.push(`step_${s.n}_thin: ${r.line} (${s.kind === 'task' ? 'the one user task is finished start to finish on the delivered build' : "a day-one action comes from the owner's own words"})`); continue; }
     passed++;
   }
   const receipts = readDir<LinkReceipt>(path.join(dir, 'links'));
@@ -374,11 +452,22 @@ export function decide(dir: string, build: Partial<BuildId>, now: Date = new Dat
     const r = newest(receipts.rows.filter(x => x.url === link.url && x.build_fingerprint === m.build.fingerprint && sameAudience(x.audience, audienceOf(m))));
     if (!r) { reasons.push(`link_unchecked: ${link.url} (as ${m.play.account} on ${m.build.platform})`); continue; }
     links.push(r);
-    if (r.verdict !== 'live') reasons.push(`link_down: ${link.url} (status ${r.status || r.error || 'none'})`);
+    if (r.verdict !== 'live') reasons.push(`link_down: ${link.url} (status ${r.status ? (r.error ? `${r.status}: ${r.error}` : r.status) : r.error || 'none'})`);
     else if (now.getTime() - Date.parse(r.checked_at) > LINK_FRESH_MS) reasons.push(`link_stale: ${link.url} was checked at ${r.checked_at}, over 15 minutes ago`);
   }
+  const fh = m.full_house;
+  const layoutDir = fh ? readDir<LayoutReceipt>(path.join(dir, 'layout')) : undefined;
+  if (layoutDir?.unreadable.length) reasons.push(`record_unreadable: layout/${layoutDir.unreadable.join(', layout/')}`);
+  const layout = fh && layoutDir ? newest(layoutDir.rows.filter(x => x.kind === 'first-use-layout' && x.build_fingerprint === m.build.fingerprint
+    && x.states_sha256 === fh.states_sha256 && x.waivers_sha256 === fh.waivers_sha256)) : undefined;
+  if (fh && !layout) reasons.push(`full_house_unchecked: measure the crowded screens (${fh.limits}) with gstack-first-use layout --run <dir>`);
+  else if (layout?.verdict === 'open') reasons.push(`full_house_open: ${layout.open} cut-off or overlapping text at the declared limits; first: ${layout.findings.find(x => !x.waiver)?.evidence ?? 'see gstack-first-use layout'}`);
+  else if (layout?.verdict === 'incomplete') reasons.push(`full_house_incomplete: ${layout.code}: ${layout.incomplete[0] ? `${layout.incomplete[0].state} at ${layout.incomplete[0].viewport} was not measured (${layout.incomplete[0].detail})` : 'nothing was measured'}`);
+  else if (layout && layout.verdict !== 'clean') reasons.push(`full_house_unchecked: the newest layout record has no clean, open or incomplete verdict (${String(layout.verdict)}); rerun gstack-first-use layout --run <dir>`);
+  const vg = checkVisualGate(dir, m);
+  reasons.push(...vg.reasons);
   const prediction = readJson<Prediction>(path.join(dir, 'prediction.json'));
   if (!prediction) reasons.push('no_predicted_score');
   const owner = newest(readDir<OwnerScore>(path.join(dir, 'owner')).rows);
-  return { ok: reasons.length === 0, reasons, manifest: m, passed, verdicts, links, prediction, owner };
+  return { ok: reasons.length === 0, reasons, manifest: m, passed, verdicts, links, prediction, owner, ...(layout ? { layout } : {}), ...(vg.receipt ? { visual_gate: vg.receipt } : {}) };
 }

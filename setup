@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install kaito-skills into $KAITO_HOME/store and link them per agent.
-# Usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--uninstall] [--purge]
+# Usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--no-hooks] [--uninstall] [--purge]
 set -eu
 
 # Windows runs this under Git Bash (MSYS2). Paths stay in /c/Users form here; cygpath converts.
@@ -30,7 +30,7 @@ NUDGE_LINE='For design, motion, copy, SEO, video, media, research or code-qualit
 J="$REPO/helpmekaito/scripts/kaito-json.mjs"
 SYNC="$REPO/helpmekaito/scripts/kaito-sync.mjs"
 
-GSTACK=1 CODEGRAPH=1 UNINSTALL=0 PURGE=0 YES=0 UPGRADE=0 REASK=0
+GSTACK=1 CODEGRAPH=1 HOOKS=1 UNINSTALL=0 PURGE=0 YES=0 UPGRADE=0 REASK=0
 for a in "$@"; do
   case "$a" in
     --yes) YES=1 ;;
@@ -38,13 +38,14 @@ for a in "$@"; do
     --upgrade) UPGRADE=1 YES=1 ;;  # unattended re-install: every question keeps what is there
     --no-gstack) GSTACK=0 ;;
     --no-codegraph) CODEGRAPH=0 ;;
+    --no-hooks) HOOKS=0 ;;  # kept as "hooks": false in config.json, so later upgrades leave them off
     --uninstall) UNINSTALL=1 ;;
     --purge) UNINSTALL=1 PURGE=1 ;;
-    *) echo "usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--uninstall] [--purge]" >&2; exit 2 ;;
+    *) echo "usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--no-hooks] [--uninstall] [--purge]" >&2; exit 2 ;;
   esac
 done
 
-GS="" GS_DUP="" N_SKILLS=0 N_LINKED=0 N_UNLINKED=0 N_OVERRIDES=0 N_SKIPPED=0
+GS="" GS_DUP="" GS_DUP_REAL="" GS_DIRS="" N_SKILLS=0 N_LINKED=0 N_UNLINKED=0 N_OVERRIDES=0 N_SKIPPED=0
 has() { case " $2 " in *" $1 "*) return 0 ;; esac; return 1; }
 json_list() { tr -cd 'A-Za-z0-9_.,-' | tr , ' '; }  # ["a","b"] -> a b
 to_json() { s=""; for x in $1; do s="$s,\"$x\""; done; echo "[${s#,}]"; }
@@ -208,23 +209,82 @@ gstack_stage() {
   grep -rl '~/.claude/skills/gstack/' "$STORE/_gstack-claude" | while IFS= read -r f; do
     sed -i.bak "s|~/.claude/skills/gstack/|$G/|g" "$f" && rm "$f.bak"
   done
+  gstack_upgrade_skill
+  if [ -d "$HOME/.gstack/repos/gstack" ]; then
+    echo "note: $HOME/.gstack/repos/gstack is a separate gstack checkout. kaito does not use or update it; remove it yourself if you no longer need it."
+  fi
   gstack_pick
+}
+
+# /gstack-upgrade would pull upstream gstack into the store. In a kaito install it runs the kaito upgrade.
+gstack_upgrade_skill() {
+  for d in "$STORE/_gstack-claude/gstack-upgrade" "$STORE/_gstack-codex/.agents/skills/gstack-upgrade"; do
+    [ -d "$d" ] || continue
+    rm -rf "$d" && mkdir "$d"
+    cat > "$d/SKILL.md" <<EOF
+---
+name: gstack-upgrade
+description: "Upgrade gstack. Here gstack ships inside kaito-skills, so this upgrades kaito-skills. Use for: upgrade gstack, update gstack version."
+---
+
+# Upgrade gstack
+
+This gstack was installed by kaito-skills, which pins its version. Do not git pull gstack, run gstack's own setup or edit $G: the next kaito setup overwrites those changes.
+
+To get a newer gstack, upgrade kaito-skills:
+
+\`\`\`sh
+KAITO_HOME=$KAITO_HOME sh $STORE/helpmekaito/scripts/kaito-self.sh upgrade
+\`\`\`
+
+Tell the user the result in one line. \`up to date: A\` means no newer kaito-skills release exists, so this is the newest gstack kaito ships. New sessions use the upgraded skills.
+EOF
+  done
+}
+
+# Upstream skills newer than this kaito release; they stay in the store but are not linked or routed. One list, kept
+# in kaito-path.sh (the loader honours it too).
+GSTACK_SKIP=$(sh "$REPO/helpmekaito/scripts/kaito-path.sh" --gstack-skip)
+
+# kaito pins gstack: its own update check and auto-upgrade would pull upstream into the store. They live in the user's
+# gstack config, shared with any other gstack install, so they change only when kaito's gstack is the one linked.
+gstack_pin() {
+  [ "$GSTACK" = 1 ] && [ -x "$STORE/gstack/bin/gstack-config" ] || return 0
+  if [ -n "$GS_DUP" ]; then echo "gstack: your own gstack install is linked; its update settings were left as they are"; return 0; fi
+  ch=""
+  for k in update_check auto_upgrade; do
+    [ "$("$STORE/gstack/bin/gstack-config" get "$k" 2>/dev/null)" != false ] || continue
+    if "$STORE/gstack/bin/gstack-config" set "$k" false >/dev/null; then ch="$ch $k"; else echo "warning: could not set gstack $k to false"; fi
+  done
+  [ -z "$ch" ] || echo "gstack: set$ch to false in the gstack config (kaito pins gstack; ./setup --upgrade updates it)"
 }
 
 # Runs again after a takeover moved the user's own gstack out of the way.
 gstack_pick() {
-  GS="" GS_DUP=""
+  GS="" GS_DUP="" GS_DIRS=""
   if foreign "$CLAUDE_SKILLS/gstack"; then
     GS_DUP="$CLAUDE_SKILLS/gstack"
-    echo "warning: $GS_DUP is not ours, skipping all gstack links"; return 0
+    GS_DUP_REAL=$(cd "$GS_DUP" 2>/dev/null && pwd -P) || GS_DUP_REAL=$GS_DUP
+    echo "warning: $GS_DUP is another gstack install, so kaito links no gstack skills. Run ./setup and say yes to replacing it: yours moves to $KAITO_HOME/backup."
+    return 0
   fi
   # The router is the render root; sub-skills are its folders with a SKILL.md.
   [ -f "$STORE/_gstack-claude/SKILL.md" ] && GS=gstack
   for d in "$STORE/_gstack-claude"/*/; do
     d=${d%/} n=${d##*/}
     [ -f "$d/SKILL.md" ] || continue
-    if has "$n" "$SKILLS"; then echo "warning: gstack skill $n skipped, kaito skill $n wins"; else GS="$GS $n"; fi
+    has "$n" "$GSTACK_SKIP" && continue
+    # Claude names a skill by its frontmatter, so ship/ (name: gstack-ship) is linked as gstack-ship.
+    m=$(sed -n 's/^name: *//p' "$d/SKILL.md" | head -n 1 | tr -cd 'A-Za-z0-9_-')
+    [ -n "$m" ] || m=$n
+    [ "$m" = "$n" ] || GS_DIRS="$GS_DIRS $m=$n"
+    if has "$m" "$SKILLS"; then echo "warning: gstack skill $m skipped, kaito skill $m wins"; else GS="$GS $m"; fi
   done
+}
+# gs_dir <name>: the render folder a linked gstack skill name comes from.
+gs_dir() {
+  for e in $GS_DIRS; do [ "${e%%=*}" = "$1" ] && { echo "${e#*=}"; return; }; done
+  echo "$1"
 }
 
 # link_dir <dir> <names>: link each name to the store, remove our links not in names.
@@ -233,7 +293,7 @@ link_dir() {
   for n in $2; do
     p="$1/$n"
     skill_target "$n"; t=$target
-    has "$n" "$GS" && t="$STORE/_gstack-claude/$n"
+    has "$n" "$GS" && t="$STORE/_gstack-claude/$(gs_dir "$n")"
     [ "$t" = "$STORE/_gstack-claude/gstack" ] && t="$STORE/_gstack-claude"
     if [ -L "$p" ] && [ "$(rl "$p")" = "$t" ]; then :
     elif [ -L "$p" ] && ours "$(rl "$p")"; then re_link "$t" "$p"; N_LINKED=$((N_LINKED + 1))
@@ -356,8 +416,24 @@ takeover_stage() {
     fi
   done
   [ "$moved" = 1 ] || return 0
-  if [ -n "$GS_DUP" ] && ! foreign "$GS_DUP"; then gstack_pick; fi
+  gs_old=""
+  if [ -n "$GS_DUP" ] && ! foreign "$GS_DUP"; then gs_old=$GS_DUP; gstack_pick; fi
   link_all
+  [ -n "$gs_old" ] || return 0
+  # The replaced gstack's own skill entries (qa, review, ...) point into it: they go to the backup with it.
+  moved=0
+  for p in $DUPS; do if gstack_entry "$p" "$gs_old" && take_over "$p"; then moved=1; fi; done
+  [ "$moved" = 0 ] || link_all
+}
+
+# gstack_entry <path> <old gstack>: an entry another gstack install made for one of its skills.
+gstack_entry() {
+  [ -f "$1/.gstack-owned" ] && return 0
+  for l in "$1" "$1/SKILL.md"; do
+    [ -L "$l" ] || continue
+    case "$(readlink "$l")" in "$2"/*|"$GS_DUP_REAL"/*|gstack/*) return 0 ;; esac
+  done
+  return 1
 }
 
 # Uninstall: put taken-over skills back and switch plugins we disabled back on. Our links are gone by now.
@@ -545,6 +621,34 @@ hook_stage() {
   node "$J" add "$SETTINGS" hooks.SessionStart "$e"
 }
 
+# The learning-loop hooks (helpmekaito/scripts/kaito-hook.mjs): Claude Code settings.json, and Codex hooks.json when
+# Codex is here. On by default. --no-hooks, or "hooks": false in config.json, removes them. Groups are ours when their
+# command runs kaito-hook.mjs; the user's own hooks and settings are left as they are.
+learn_hooks_stage() {
+  [ "$HOOKS" = 1 ] || node "$J" set "$CONFIG" hooks false
+  if [ "$(node "$J" get "$CONFIG" hooks)" = false ]; then
+    remove_learn_hooks; echo "hooks: off (\"hooks\": false in $CONFIG)"; return 0
+  fi
+  hk="$STORE/helpmekaito/scripts/kaito-hook.mjs"
+  [ -f "$hk" ] || return 0
+  r=$(node "$hk" install "$SETTINGS" claude "$hk") || { echo "warning: could not add the kaito hooks to $SETTINGS"; r=""; }
+  rc="" where="Claude Code"
+  if [ -d "$CODEX_DIR" ]; then
+    if rc=$(node "$hk" install "$CODEX_DIR/hooks.json" codex "$hk" 2>&1); then where="Claude Code and Codex (trust them once with /hooks in Codex)"
+    else echo "warning: could not add the kaito hooks to Codex: $rc"; rc=""; fi
+  fi
+  if [ "$r" = installed ] || [ "$rc" = installed ]; then echo "hooks: learning-loop hooks added for $where. Turn off: ./setup --no-hooks"; fi
+}
+remove_learn_hooks() {
+  hk="$REPO/helpmekaito/scripts/kaito-hook.mjs"
+  [ -f "$hk" ] || hk="$STORE/helpmekaito/scripts/kaito-hook.mjs"
+  [ -f "$hk" ] || return 0
+  node "$hk" uninstall "$SETTINGS" claude >/dev/null || echo "warning: could not remove the kaito hooks from $SETTINGS"
+  if [ -f "$CODEX_DIR/hooks.json" ]; then
+    node "$hk" uninstall "$CODEX_DIR/hooks.json" codex >/dev/null || echo "warning: could not remove the kaito hooks from $CODEX_DIR/hooks.json"
+  fi
+}
+
 codexwrite_stage() {
   ask codexwrite "Let Codex write to ~/.kaito (adds it to Codex writable_roots)?" n || return 0
   c="$CODEX_DIR/config.toml"
@@ -565,6 +669,7 @@ consent_uninstall() {
   done
   e=$(node "$J" get "$STATE" managed_hook)
   if [ -n "$e" ]; then node "$J" rm "$SETTINGS" hooks.SessionStart "$e"; fi
+  remove_learn_hooks
   remove_block "$HOME/.claude/CLAUDE.md" "<!-- kaito:begin -->" "<!-- kaito:end -->"
   remove_block "$CODEX_DIR/AGENTS.md" "<!-- kaito:begin -->" "<!-- kaito:end -->"
   remove_block "$CODEX_DIR/config.toml" "# kaito:begin" "# kaito:end"
@@ -746,6 +851,7 @@ install_store
 link_all
 prune_store
 takeover_stage
+gstack_pin
 for p in $DUPS; do skip "$p"; done
 write_overrides
 write_state
@@ -754,5 +860,6 @@ write_state
 perms_stage
 nudge_stage
 hook_stage
+learn_hooks_stage
 codexwrite_stage
 summary

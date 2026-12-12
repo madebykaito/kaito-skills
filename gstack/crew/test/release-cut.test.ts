@@ -4,7 +4,7 @@
  * publishes notes from the CHANGELOG headlines; a hotfix --ref promotes a
  * named main commit; stable never moves backwards; a frozen queue, a pending
  * check run or a red one keeps a commit out; a cut that stopped half-way is
- * finished by the next run (docs/releases.md).
+ * finished by the next run (crew/docs/release-cut.md).
  */
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -14,10 +14,11 @@ import { bunIsolationArgs } from '../../lib/bun-isolation';
 import { PR303, PR303_RERUN_PASSED, ciRest, ciShimCases, type CiAtCommit } from '../../test/helpers/ci-attempts-fixture';
 import { gitFixtureTemplate, rebindGitDir } from '../../test/helpers/git-fixture-template';
 import {
-  BACKSTOP_CHECK, CUT_WORKFLOW, FLOOR_HOURS, NEVER_GATING_WORKFLOWS, NOTES_CAP, NOTES_REF, REQUIRED_CHECK, SCHEDULED_GRACE_HOURS, changelogEntries, compareVersions, cutRelease, describePlan, floorStatus,
-  gateVerdict, gitIn, planRelease, readTrainNotes, releaseNotes, sanitizeReason, stableMovedAt, verifyRegression, verifySecurity, type Gh, type Git, type TrainEvidence,
+  BACKSTOP_CHECK, CUT_WORKFLOW, FLOOR_HOURS, NEVER_GATING_WORKFLOWS, NOTES_CAP, NOTES_REF, REQUIRED_CHECK, RETIRED_NEVER_GATING_WORKFLOWS, SCHEDULED_GRACE_HOURS, changelogEntries, compareVersions, cutRelease, describePlan, floorStatus,
+  gateVerdict, gitIn, planRelease, readTrainNotes, releaseName, releaseNotes, sanitizeReason, stableMovedAt, verifyRegression, verifySecurity, type Gh, type Git, type TrainEvidence,
 } from '../scripts/release-cut';
 import { changeLine, changeSources, changesIn, type NotesSources } from '../scripts/release-notes';
+import { BENCHMARK, waiverFromTag } from '../lib/release-benchmark';
 
 const bases: string[] = [];
 // A cut made a moment ago clears the 72-hour floor at this clock.
@@ -415,6 +416,66 @@ describe('release-cut: the cut sets aside its own check runs (GST-2463)', () => 
       .toEqual({ green: false, why: 'red check runs: windows-free-shard (4)', pending: false });
   });
 
+  // Value: protects=a red or running check run from the weekly report-only mutation report (or the other never-gating workflows) never keeps a gated
+  // commit out of the cut, while a red free-tests, a red main-backstop and a same-named job outside those workflows still refuse; fails_when=the
+  // mutation report's failure on 778934c0 (run 46115058363) holds the v1.104.2.0 daily cut, or the exclusion is keyed on the check name;
+  // why_new=only the Windows nightly was set aside; seam=gh is faked with the check-runs, actions/runs and jobs payload shapes; no_claim=a live workflow run
+  test('gateVerdict: the report-only mutation report\'s red check run is set aside; red free-tests and main-backstop still refuse (GST-4095)', () => {
+    const evidence = gatedBy(sha, '46088945889');
+    const mutation = { id: 9200, path: '.github/workflows/mutation-report.yml', jobs: [72001] };
+    expect(NEVER_GATING_WORKFLOWS).toContain(mutation.path);
+    const api = workflowRuns(sha, [ownWorkflow, mutation, { id: 555, path: '.github/workflows/evals.yml', jobs: [70555] }]);
+    const report = (status: string, conclusion: string | null, id = 72001) => ({ id, name: 'Mutation report', status, conclusion }) as CheckRun;
+    for (const run of [report('completed', 'failure'), report('completed', 'timed_out'), report('in_progress', null)]) {
+      expect(gateVerdict(ghFor([...unbacked, run], api), 'o/r', sha, { evidence })).toEqual({ green: true, via: 'release gate run 46088945889' });
+      expect(gateVerdict(ghFor([...GREEN, run], api), 'o/r', sha)).toEqual({ green: true, via: BACKSTOP_CHECK });
+    }
+    expect(gateVerdict(ghFor([{ name: REQUIRED_CHECK, status: 'completed', conclusion: 'failure' }, ...unbacked.filter(c => c.name !== REQUIRED_CHECK), report('completed', 'failure')], api), 'o/r', sha, { evidence }))
+      .toEqual({ green: false, why: REQUIRED_CHECK + ' concluded failure', pending: false });
+    expect(gateVerdict(ghFor([...unbacked, { name: BACKSTOP_CHECK, status: 'completed', conclusion: 'failure' }, report('completed', 'failure')], api), 'o/r', sha, { evidence }))
+      .toEqual({ green: false, why: 'red check runs: ' + BACKSTOP_CHECK, pending: false });
+    expect(gateVerdict(ghFor([...unbacked, report('completed', 'failure', 70555)], api), 'o/r', sha, { evidence }))
+      .toEqual({ green: false, why: 'red check runs: Mutation report', pending: false });
+    expect(gateVerdict(ghFor([...unbacked, report('completed', 'failure')], {}), 'o/r', sha, { evidence }))
+      .toEqual({ green: false, why: 'red check runs: Mutation report', pending: false });
+  });
+
+  // Value: protects=only a workflow that cannot gate is set aside: every NEVER_GATING_WORKFLOWS entry exists, never runs on pull requests or pushes, and
+  // says in its own header that it does not block; fails_when=a typo'd path silently sets nothing aside, or a gating workflow is added to the list;
+  // why_new=the list had no wiring check and missed mutation-report.yml (GST-4095); seam=the workflow files themselves; no_claim=GitHub's required checks
+  test('every never-gating workflow exists, has no pull_request or push trigger, and its header says it never blocks', () => {
+    const root = path.resolve(import.meta.dir, '../..');
+    expect(NEVER_GATING_WORKFLOWS).toEqual(expect.arrayContaining(['.github/workflows/windows-free-tests.yml', '.github/workflows/mutation-report.yml']));
+    for (const wf of NEVER_GATING_WORKFLOWS) {
+      const text = fs.readFileSync(path.join(root, wf), 'utf-8');
+      const on = /^on:\n((?:[ #].*\n|\n)*)/m.exec(text)?.[1] ?? '';
+      expect(on).toMatch(/^  [a-z_]+:/m);
+      expect(on).not.toMatch(/^  (pull_request|pull_request_target|push|merge_group):/m);
+      const header = text.slice(0, text.search(/^on:/m)).split('\n').filter(l => l.startsWith('#')).join(' ');
+      expect(header).toMatch(/never blocks|not a PR gate|report-only|DETECTION ONLY|NON-BLOCKING|no verdict/);
+    }
+    expect(RETIRED_NEVER_GATING_WORKFLOWS).toContain('.github/workflows/trunk-flaky-tests.yml');
+    for (const wf of RETIRED_NEVER_GATING_WORKFLOWS) {
+      expect(NEVER_GATING_WORKFLOWS).not.toContain(wf);
+      expect(fs.existsSync(path.join(root, wf))).toBe(false);
+    }
+  });
+
+  // Value: protects=historical check runs from retired non-blocking workflows (such as a cancelled trunk-flaky-tests.yml run on an older commit in the 7-day scan window or a hotfix pin) stay set aside after the workflow file is deleted; fails_when=gateVerdict rejects a green commit because a historical retired-workflow check run was cancelled or failed; seam=crew/scripts/release-cut.ts gateVerdict; no_claim=live GitHub API retention
+  test('gateVerdict: historical check runs from retired non-blocking workflows stay set aside', () => {
+    const evidence = gatedBy(sha, '46088945889');
+    const retired = { id: 9300, path: '.github/workflows/trunk-flaky-tests.yml', jobs: [73001] };
+    expect(RETIRED_NEVER_GATING_WORKFLOWS).toContain(retired.path);
+    const api = workflowRuns(sha, [ownWorkflow, retired, { id: 555, path: '.github/workflows/evals.yml', jobs: [70555] }]);
+    const runOf = (status: string, conclusion: string | null, id = 73001) => ({ id, name: 'Trunk Flaky Tests (detection only)', status, conclusion }) as CheckRun;
+    for (const run of [runOf('completed', 'cancelled'), runOf('completed', 'failure'), runOf('in_progress', null)]) {
+      expect(gateVerdict(ghFor([...unbacked, run], api), 'o/r', sha, { evidence })).toEqual({ green: true, via: 'release gate run 46088945889' });
+      expect(gateVerdict(ghFor([...GREEN, run], api), 'o/r', sha)).toEqual({ green: true, via: BACKSTOP_CHECK });
+    }
+    expect(gateVerdict(ghFor([...unbacked, runOf('completed', 'cancelled', 70555)], api), 'o/r', sha, { evidence }))
+      .toEqual({ green: false, why: 'red check runs: Trunk Flaky Tests (detection only)', pending: false });
+  });
+
   const note = (f: ReturnType<typeof fixture>, record: unknown, on: string) => {
     git(f.seed, 'notes', '--ref=' + NOTES_REF, 'add', '-f', '-m', JSON.stringify(record), on);
     git(f.seed, 'push', '-q', '-f', 'origin', NOTES_REF);
@@ -577,6 +638,63 @@ describe('release-cut: train evidence gates a commit whose backstop never settle
 });
 
 describe('release-cut: cutting, hotfixes and the forward-only stable', () => {
+  // Value: protects=a benchmark waiver cutRelease writes into the annotated tag is the one waiverFromTag reads back, so a retry of a half-finished cut is not
+  // held again; fails_when=the tag message's waiver label or layout drifts from the reader's pattern; why_new=the waiverFromTag test parses a hand-written
+  // message; seam=none; no_claim=none beyond protects
+  test('a waiver cutRelease writes into the tag is read back by waiverFromTag', () => {
+    const f = fixture();
+    const first = planRelease({ repo: f.repo, git: f.git, gh: f.gh });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(waiverFromTag(f.git, first.plan.tag)).toBeNull();
+    const cut = cutRelease(first.plan, { repo: f.repo, git: f.git, gh: f.gh, notesDir: f.base, waiver: 'accepted after review' });
+    expect(cut.ok, cut.lines.join('\n')).toBe(true);
+    expect(waiverFromTag(f.git, first.plan.tag)).toBe('accepted after review');
+  });
+
+  test('tag messages, release titles, dry-run commands, and notes headings use the target repo name and keep gstack as fallback (#5019)', () => {
+    const f = fixture();
+    const downstream = planRelease({ repo: 'acme/my-product', git: f.git, gh: f.gh });
+    expect(downstream.ok).toBe(true);
+    if (!downstream.ok) return;
+    expect(downstream.plan.notes).toContain('## my-product v1.0.3\n');
+    expect(describePlan(downstream.plan, true)).toContain('  gh release create v1.0.3 --verify-tag --title "my-product v1.0.3" --notes-file <notes>');
+    const cut = cutRelease(downstream.plan, { repo: 'acme/my-product', git: f.git, gh: f.gh, notesDir: f.base });
+    expect(cut.ok, cut.lines.join('\n')).toBe(true);
+    expect(git(f.origin, 'cat-file', '-p', 'v1.0.3')).toContain('my-product v1.0.3 (regular release)');
+    const create = f.state.calls.find(c => c[0] === 'release' && c[1] === 'create')!;
+    expect(create[create.indexOf('--title') + 1]).toBe('my-product v1.0.3');
+
+    const own = fixture();
+    const gstackPlan = planRelease({ repo: 'garrytan/gstack', git: own.git, gh: own.gh });
+    expect(gstackPlan.ok).toBe(true);
+    if (!gstackPlan.ok) return;
+    expect(gstackPlan.plan.notes).toContain('## gstack v1.0.3\n');
+    expect(describePlan(gstackPlan.plan, true)).toContain('  gh release create v1.0.3 --verify-tag --title "gstack v1.0.3" --notes-file <notes>');
+    const ownCut = cutRelease(gstackPlan.plan, { repo: 'garrytan/gstack', git: own.git, gh: own.gh, notesDir: own.base });
+    expect(ownCut.ok, ownCut.lines.join('\n')).toBe(true);
+    expect(git(own.origin, 'cat-file', '-p', 'v1.0.3')).toContain('gstack v1.0.3 (regular release)');
+    const ownCreate = own.state.calls.find(c => c[0] === 'release' && c[1] === 'create')!;
+    expect(ownCreate[ownCreate.indexOf('--title') + 1]).toBe('gstack v1.0.3');
+
+    const fakeRemote = (url: string | null): Git => (args) =>
+      args[0] === 'remote' && args[1] === 'get-url' && url !== null ? { ok: true, out: url } : { ok: false, out: '' };
+    expect(releaseName('acme/widget')).toBe('widget');
+    expect(releaseName('acme/widget.git')).toBe('widget');
+    expect(releaseName('ghe.corp.com/acme/widget')).toBe('widget');
+    expect(releaseName('garrytan/gstack')).toBe('gstack');
+    expect(releaseName('', fakeRemote('https://github.com/acme/from-https.git'))).toBe('from-https');
+    expect(releaseName('', fakeRemote('git@github.com:acme/from-ssh.git'))).toBe('from-ssh');
+    expect(releaseName('', fakeRemote('ssh://git@github.com:22/acme/from-ssh-url.git'))).toBe('from-ssh-url');
+    expect(releaseName('', fakeRemote('/tmp/gstack-release-cut-123/origin.git'))).toBe('gstack');
+    expect(releaseName('', fakeRemote(null))).toBe('gstack');
+    expect(releaseName('owner/bad"name', fakeRemote(null))).toBe('gstack');
+    expect(releaseName('/tmp/local/origin.git', fakeRemote(null))).toBe('gstack');
+    expect(releaseName('owner/..', fakeRemote(null))).toBe('gstack');
+    expect(describePlan({ ...downstream.plan, name: undefined }, true)).toContain('  gh release create v1.0.3 --verify-tag --title "gstack v1.0.3" --notes-file <notes>');
+    expect(describePlan({ ...downstream.plan, name: undefined }, true, 'acme/override')).toContain('  gh release create v1.0.3 --verify-tag --title "override v1.0.3" --notes-file <notes>');
+  });
+
   test('a cut tags, moves stable and publishes; re-running reports nothing new; a hotfix ref promotes a later main commit with a compare link', () => {
     const f = fixture();
     const first = planRelease({ repo: f.repo, git: f.git, gh: f.gh });
@@ -606,7 +724,7 @@ describe('release-cut: cutting, hotfixes and the forward-only stable', () => {
     expect(promo.plan.hotfix).toBe(true);
     expect(promo.plan.prevStable).toBe(f.shas['1.0.3']);
     expect(promo.plan.prevTag).toBe('v1.0.3');
-    expect(promo.plan.notes).toContain('## gstack v1.0.4 (hotfix release)');
+    expect(promo.plan.notes).toContain('## r v1.0.4 (hotfix release)');
     expect(promo.plan.notes).not.toContain('First tagged release');
     expect(promo.plan.notes).toContain('compare/v1.0.3...v1.0.4');
     expect(promo.plan.notes).toContain('- Hotfix: the lease never blocks.');
@@ -737,13 +855,18 @@ describe.skipIf(process.platform === 'win32')('release-cut: the workflow entry p
     expect(dry.stdout).toContain('CANDIDATE: ' + f.shas['1.0.3'] + ' (');
     expect(dry.stdout).toContain('VERSION: 1.0.3 -> tag v1.0.3');
     expect(dry.stdout).toContain('DRY_RUN: nothing pushed, nothing created.');
+    expect(dry.stdout).toContain('  gh release create v1.0.3 --verify-tag --title "r v1.0.3" --notes-file <notes>');
     expect(dry.stdout).not.toContain('--- notes ---');
     const written = fs.readFileSync(summary, 'utf8');
     expect(written).toContain('- CANDIDATE: ' + f.shas['1.0.3']);
     expect(written).toContain('<details><summary>Release notes</summary>');
     expect(written).toContain('- Fourth trims the preamble.');
     expect(execFileSync('git', ['ls-remote', f.origin, 'refs/heads/stable', 'refs/tags/v1.0.3'], { encoding: 'utf8', timeout: 30_000 }).trim()).toBe('');
-    expect(fs.readFileSync(path.join(f.base, 'gh.log'), 'utf8')).not.toContain('gh release');
+    // The only release calls a dry run makes read gstack-evals' weekly benchmark records; none touches this repo's releases.
+    const releaseCalls = fs.readFileSync(path.join(f.base, 'gh.log'), 'utf8').split('\n').filter(l => l.startsWith('gh release'));
+    expect(releaseCalls.length).toBeGreaterThan(0);
+    expect(releaseCalls.filter(l => !l.startsWith('gh release list --repo ' + BENCHMARK.repo + ' '))).toEqual([]);
+    expect(dry.stdout).toContain('BENCHMARK: unreadable (gh release list failed');
 
     const usage = run('--dry-run');
     expect(usage.status).toBe(2);
@@ -820,7 +943,7 @@ describe('release-cut: the 72-hour floor', () => {
     if (!schedEarly.ok) { expect(schedEarly.code).toBe('REFUSED_FLOOR'); expect(schedEarly.message).toContain('a scheduled run needs 69 h (72 h less 3 h cron grace)'); }
     const schedOk = plan(FLOOR_HOURS - SCHEDULED_GRACE_HOURS, true);
     expect(schedOk.ok, JSON.stringify(schedOk)).toBe(true);
-    if (schedOk.ok) expect(schedOk.plan.notes).toContain('## gstack v1.0.4\n');
+    if (schedOk.ok) expect(schedOk.plan.notes).toContain('## r v1.0.4\n');
     const handInGrace = plan(70);
     expect(handInGrace.ok).toBe(false);
     if (!handInGrace.ok) expect(handInGrace.code).toBe('REFUSED_FLOOR');
@@ -1024,14 +1147,14 @@ describe('release-cut: the security exception', () => {
     expect(verified.plan.exception).toEqual({ kind: 'security', reason, evidence: 'commit ' + fix.slice(0, 12) + ' names GHSA-2345-cfgh-jmpq' });
     expect(verified.plan.floor.verdict).toBe('security');
     expect(verified.plan.ridingAlong).toBe(0);
-    expect(verified.plan.notes).toContain('## gstack v1.0.4 (security release)\n\n**Security release:** \`' + reason + '\` (verified: commit ' + fix.slice(0, 12) + ' names GHSA-2345-cfgh-jmpq).');
+    expect(verified.plan.notes).toContain('## r v1.0.4 (security release)\n\n**Security release:** \`' + reason + '\` (verified: commit ' + fix.slice(0, 12) + ' names GHSA-2345-cfgh-jmpq).');
     expect(describePlan(verified.plan, false)).toEqual(expect.arrayContaining(['SECURITY: `' + reason + '` (verified: commit ' + fix.slice(0, 12) + ' names GHSA-2345-cfgh-jmpq)', 'RIDING_ALONG: 0 other versions ship with the fix']));
 
     // The release step fails; a scheduled retry with no --security finishes it with the same reason, read back from the tag.
     f.state.createFails = 'v1.0.4';
     expect(cutRelease(verified.plan, { repo: f.repo, git: f.git, gh: f.gh, notesDir: f.base }).ok).toBe(false);
     delete f.state.createFails;
-    expect(git(f.origin, 'cat-file', '-p', 'v1.0.4')).toContain('gstack v1.0.4 (security release)\n\nSecurity: ' + reason + '\nVerified: commit ' + fix.slice(0, 12));
+    expect(git(f.origin, 'cat-file', '-p', 'v1.0.4')).toContain('r v1.0.4 (security release)\n\nSecurity: ' + reason + '\nVerified: commit ' + fix.slice(0, 12));
     f.refresh();
     const retry = planRelease({ repo: f.repo, ref: fix, git: f.git, gh: f.gh, now, scheduled: true });
     expect(retry.ok, JSON.stringify(retry)).toBe(true);
@@ -1054,7 +1177,7 @@ describe('release-cut: the security exception', () => {
     if (!next.ok) return;
     expect(next.plan.exception).toBeNull();
     expect(next.plan.prevTag).toBe('v1.0.4');
-    expect(next.plan.notes).toContain('## gstack v1.0.6\n');
+    expect(next.plan.notes).toContain('## r v1.0.6\n');
     expect(next.plan.ridingAlong).toBe(1);
     expect(next.plan.notes).toContain('compare/v1.0.4...v1.0.6');
     expect(next.plan.notes).not.toContain('Hardens tar extraction.');
@@ -1162,14 +1285,14 @@ describe('release-cut: the regression exception', () => {
     const evidence = '#91 carries the regression label and commit ' + fix.slice(0, 12) + ' references it; v1.0.3 (' + f.shas['1.0.3']!.slice(0, 12) + ') is an earlier stable release';
     expect(verified.plan.exception).toEqual({ kind: 'regression', reason, evidence });
     expect(verified.plan.floor).toEqual({ verdict: 'regression', line: 'FLOOR: bypassed by the regression exception (stable moved to v1.0.4 at ' + isoZ(moved.at) + ', 1.0 h ago)' });
-    expect(verified.plan.notes).toContain('## gstack v1.0.5 (regression release)\n\n**Regression release:** \`' + reason + '\` (verified: ' + evidence + ').');
+    expect(verified.plan.notes).toContain('## r v1.0.5 (regression release)\n\n**Regression release:** \`' + reason + '\` (verified: ' + evidence + ').');
     expect(describePlan(verified.plan, false)).toContain('REGRESSION: \`' + reason + '\` (verified: ' + evidence + ')');
 
     // The release step fails; a scheduled retry with no flag finishes it with the record read back from the tag.
     f.state.createFails = 'v1.0.5';
     expect(cutRelease(verified.plan, { repo: f.repo, git: f.git, gh: f.gh, notesDir: f.base }).ok).toBe(false);
     delete f.state.createFails;
-    expect(git(f.origin, 'cat-file', '-p', 'v1.0.5')).toContain('gstack v1.0.5 (regression release)\n\nRegression: ' + reason + '\nVerified: ' + evidence);
+    expect(git(f.origin, 'cat-file', '-p', 'v1.0.5')).toContain('r v1.0.5 (regression release)\n\nRegression: ' + reason + '\nVerified: ' + evidence);
     f.refresh();
     f.state.api = {};
     const retry = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: () => moved.at + 2 * H, scheduled: true });
@@ -1313,7 +1436,7 @@ describe('release-cut: notes', () => {
     if (!notes.ok) return;
     expect(notes.versions).toBe(2);
     expect(notes.body).toBe([
-      '## gstack v2.1.0.0', '',
+      '## r v2.1.0.0', '',
       "### What's new", '',
       '- /review now reads Rust files. ([#11](https://github.com/o/r/pull/11))',
       '- `gstack-redact` now says its 16 MiB limit.',
@@ -1338,6 +1461,14 @@ describe('release-cut: notes', () => {
     expect(changeLine('**Browse no longer follows symlinks out of the profile dir (CVE-2026-41234).** More.')).toBe('Browse no longer follows symlinks out of the profile dir (CVE-2026-41234).');
     expect(changeLine('**The tar path is safe again (GHSA-4x5v-abcd-1234, reported by a user).** More.')).toBe('The tar path is safe again (GHSA-4x5v-abcd-1234, reported by a user).');
     expect(changeLine('**/review now reads Rust files (GST-101).** More.')).toBe('/review now reads Rust files.');
+  });
+
+  // Value: protects=a release note line never reads "...files, ([#12](...))" when a change has no sentence end and stops on a comma or semicolon;
+  // fails_when=changeLine keeps the stray trailing punctuation the PR link is appended after; why_new=GST-4095 polish; seam=changeLine; no_claim=a live cut
+  test('a change line drops a stray trailing comma or semicolon', () => {
+    expect(changeLine('/ship now reads worktrees, ')).toBe('/ship now reads worktrees');
+    expect(changeLine('**Retries stop after three tries;**')).toBe('Retries stop after three tries');
+    expect(changeLine('Keeps a comma, in the middle.')).toBe('Keeps a comma, in the middle.');
   });
 
   // Value: protects=a cut fails loudly instead of publishing a stub; fails_when=a version with an empty entry or a span with no entry still
