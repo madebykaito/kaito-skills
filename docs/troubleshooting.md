@@ -53,6 +53,10 @@ Install bun (see [install](install.md)) or run `./setup --no-gstack`. To turn gs
 
 gstack downloads Chromium for its browser skills. Behind a proxy or offline this can fail. Run setup again once you are online, or use `--no-gstack`.
 
+## gstack updates and another gstack install
+
+kaito-skills pins gstack, so setup turns off gstack's own update check and auto-upgrade, and `/gstack-upgrade` runs the kaito upgrade instead. If `~/.claude/skills/gstack` belongs to another gstack install, setup links no gstack skills until you run `./setup` and say yes to replacing it: that install and its skill folders move to `~/.kaito/backup`, and uninstall puts them back. Setup also reports a checkout at `~/.gstack/repos/gstack` but leaves it alone; turn its update check back on with `gstack-config set update_check true` if you go back to it.
+
 ## Windows
 
 ### `must not contain spaces`

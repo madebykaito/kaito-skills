@@ -317,7 +317,7 @@ Voice and caption tracks for Reels, Shorts and ads. Local first, ffmpeg required
 
 | Skill | What it does |
 |---|---|
-| [`gstack`](gstack/) | Garry Tan's workflow suite: plan reviews, `/review`, `/qa`, `/ship`, `/cso`, browser QA. Built and linked by `./setup`. |
+| [`gstack`](gstack/) | Garry Tan's workflow suite: plan reviews, `/review`, `/qa`, `/gstack-ship`, browser QA. Built and linked by `./setup`. |
 | [`systematic-debugging`](systematic-debugging/) | Find the root cause before proposing a fix. |
 | [`test-driven-development`](test-driven-development/) | Write the failing test first, then the code. |
 | [`using-git-worktrees`](using-git-worktrees/) | Isolated workspace for feature work. |

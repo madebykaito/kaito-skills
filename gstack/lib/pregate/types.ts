@@ -54,7 +54,7 @@ export interface PregateContext {
   platform: NodeJS.Platform;
   allowRepoCommands: boolean;
   timeoutMs: number;
-  /** Where timeoutMs came from: `--timeout`, `timeout_s from <policy>`, or the 600 s default. */
+  /** Where timeoutMs came from: `--timeout`, `--step-timeout`, `timeout_s from <policy>`, `step_timeout_s from <policy>`, or the 600 s default. */
   timeoutSource?: string;
   /** No output and no CPU activity for this long kills a test-tier process group (`--stall-timeout`, `stall_timeout_s`); 0 disables. */
   stallTimeoutMs: number;
@@ -100,6 +100,8 @@ export interface CheckResult extends PregateCheck {
   code?: string;
   /** Per-file or per-item lines for the table body. */
   lines?: string[];
+  /** Byte range inside `log` for the failing subprocess chunk (in-memory only; omitted from pregate.json). */
+  logRange?: { start: number; end: number };
   remote?: RemoteObligation[];
   /** With `cause: 'environment'` (declared on PregateCheck): the kind and the line that proves it. */
   environment?: EnvironmentCause;

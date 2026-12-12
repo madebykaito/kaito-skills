@@ -287,3 +287,4 @@ describe('bisect red cases: the ids the gate plan holds (#3580)', () => {
     expect(redCasesOutsidePlan({ red_cases: ['c2'], panels: [FAIL('c1')] })).toBe("red case c2 is not in the gate's plan");
   });
 });
+

@@ -13,7 +13,7 @@ require. Everything else in this repository is covered by [`LICENSE`](LICENSE).
 | `stageshow` | [benjitaylor/skills](https://github.com/benjitaylor/skills), Benji Taylor | MIT |
 | `stageshow/kit/brands` artwork | [SVGL](https://github.com/pheralb/svgl) (MIT), [payment-icons](https://github.com/aaronfagan/svg-credit-card-payment-icons) (Apache-2.0), [Cryptocurrency Icons](https://github.com/spothq/cryptocurrency-icons) (CC0 1.0), [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0); per-file sources in `stageshow/kit/brands/SOURCES.md` | as listed |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable), Paul Bakaus | Apache-2.0 |
-| `gstack` | [garrytan/gstack](https://github.com/garrytan/gstack) v1.103.1.0, Garry Tan; its own `gstack/LICENSE` and `gstack/NOTICE.md` ship with it | MIT |
+| `gstack` | [garrytan/gstack](https://github.com/garrytan/gstack) v1.110.3.0, Garry Tan; its own `gstack/LICENSE` and `gstack/NOTICE.md` ship with it | MIT |
 | `hyperframes/hyperframes`, `hyperframes/hyperframes-cli`, `hyperframes/hyperframes-media`, `hyperframes/hyperframes-registry`, `hyperframes/website-to-hyperframes`, `hyperframes/remotion-to-hyperframes`, `contribute-catalog`, `gsap`, `animejs`, `waapi`, `css-animations`, `lottie`, `three`, `typegpu`, `tailwind` | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) v0.9.90 (refreshed core skills and pinned CLI), HeyGen, Inc. | Apache-2.0, also in [hyperframes/LICENSE](hyperframes/LICENSE) |
 | `frontend-design` | Anthropic | Apache-2.0 |
 | `vercel-react-best-practices`, `web-design-guidelines` | Vercel | MIT |

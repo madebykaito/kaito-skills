@@ -1,6 +1,7 @@
 // ─── Shared Design Constants ────────────────────────────────
 
 import { DESIGN_SLOP_CATALOG } from '../../lib/design-catalog';
+import { newestModel } from '../../lib/model-families';
 
 /**
  * gstack's AI slop anti-patterns — shared between DESIGN_METHODOLOGY and DESIGN_HARD_RULES.
@@ -69,7 +70,7 @@ export const CODEX_WEB_SEARCH_FLAG = `-c 'web_search="cached"'`;
  * default (#2914). The selection is printed before the first paid call and the
  * probe checks the same record the flags below pass.
  */
-export const CODEX_FRONTIER_MODEL = 'gpt-6-astra';
+export const CODEX_FRONTIER_MODEL = newestModel('astra');
 /**
  * Nested gstack Codex calls are one-shot reviews: keep installed skills (gstack's
  * own included) out of the model's context so the reviewer cannot re-run a whole
@@ -101,7 +102,7 @@ export const CODEX_PROBE_PATH = '~/.claude/skills/gstack/bin/gstack-codex-probe'
  */
 export function codexSelect(kind: 'exec' | 'review', probe: string = CODEX_PROBE_PATH, role?: { budgetSecs: number; optional?: boolean }): string {
   const select = `_CODEX_OUT=$("$_CODEX_PROBE" select-model ${kind}) || exit 1`;
-  const ready = `export _CODEX_DEADLINE=$(($(date +%s)+${role?.budgetSecs})); _CODEX_OUT=$("$_CODEX_PROBE" role-ready ${kind}) || exit $?`;
+  const ready = `export _CODEX_DEADLINE=$(($(date +%s)+${role?.budgetSecs})); _CODEX_OUT=$("$_CODEX_PROBE" role-ready ${kind}${role?.optional ? ' --user-invoked' : ''}) || exit $?`;
   return `_CODEX_PROBE=${probe}
 ${!role ? select : role.optional ? `_CODEX_ROLE=''\nif [ -n "$_CODEX_ROLE" ]; then ${ready}\nelse ${select}; fi` : ready}
 _CODEX_SEL=$(echo "$_CODEX_OUT" | sed -n 's/^CODEX_SEL: //p')
@@ -155,13 +156,14 @@ On any error: continue — ${feature} is informational, not a gate.`;
  *   - `codex-only` (diff adversarial): disabled gates only the Codex passes; the
  *     free Claude adversarial subagent still runs.
  */
-export function codexPreflight(opts: { modeVar?: string; disabledBehavior: 'skip-all' | 'codex-only'; nativeReview?: boolean; role?: boolean; nativeDispatched?: boolean }): string {
+export function codexPreflight(opts: { modeVar?: string; disabledBehavior: 'skip-all' | 'codex-only'; nativeReview?: boolean; role?: boolean; nativeDispatched?: boolean; nativePassName?: string; nativeInlineSmallLowRisk?: boolean }): string {
   const m = opts.modeVar ?? '_CODEX_MODE';
+  const passName = opts.nativePassName ?? 'adversarial';
   const disabledLine = opts.disabledBehavior === 'codex-only'
-    ? (opts.nativeDispatched ? 'Skip the Codex passes only; the Claude adversarial subagent below still follows its DISPATCH line. Print: "Codex passes skipped (codex_reviews disabled)."' : 'Skip the Codex passes only; the Claude adversarial subagent below STILL runs (it is free and fast). Print: "Codex passes skipped (codex_reviews disabled) — running Claude adversarial only."')
+    ? (opts.nativeDispatched ? `Skip the Codex passes only; the Claude ${passName} subagent below still follows its DISPATCH line. Print: "Codex passes skipped (codex_reviews disabled)."` : opts.nativeInlineSmallLowRisk ? `Skip the Codex passes only; the Claude ${passName} below STILL runs (inline in the main thread by default, or as a subagent on --army/--deep opt-in). Print: "Codex passes skipped (codex_reviews disabled) — running Claude ${passName} only."` : `Skip the Codex passes only; the Claude ${passName} subagent below STILL runs (it is free and fast). Print: "Codex passes skipped (codex_reviews disabled) — running Claude ${passName} only."`)
     : 'Skip this section entirely; do NOT fall back to a Claude subagent — disabled means no extra review step. Print: "Codex review skipped (codex_reviews disabled). Re-enable: `gstack-config set codex_reviews enabled`."';
   const nativeRoute = opts.disabledBehavior === 'codex-only'
-    ? (opts.nativeDispatched ? 'The Claude adversarial pass follows its own DISPATCH line.' : 'Keep the required Claude adversarial pass; do not dispatch a duplicate.')
+    ? (opts.nativeDispatched ? `The Claude ${passName} pass follows its own DISPATCH line.` : `Keep the required Claude ${passName} pass; do not dispatch a duplicate.`)
     : 'Fall back to the Claude subagent path.';
   return `\`\`\`bash
 # Codex preflight: the probe runs as a command, so any shell works.
@@ -225,7 +227,7 @@ Plan-review readiness probes the [policy](https://github.com/garrytan/gstack/blo
 
 /**
  * Canonical foreground-dispatch guidance (#497 → #2440 → a third recurrence at
- * a /ship documentation dispatch). Claude Code v2.1.198 made Agent-tool subagents run in the
+ * a /gstack-ship documentation dispatch). Claude Code v2.1.198 made Agent-tool subagents run in the
  * BACKGROUND by default; a synchronous dispatch site must pass the flag
  * explicitly or the parent waits on output that never arrives. Rendered via
  * {{FOREGROUND_DISPATCH_NOTE}} in section templates; resolver sites may

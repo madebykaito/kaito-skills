@@ -20,8 +20,10 @@ case "$*" in
     fi
     # Like the real Claude render: router at the root, a non-skill bin/, one stray home path.
     echo "name: gstack" > "$out/SKILL.md"
+    # Like upstream, ship/ is named gstack-ship (Claude Code keeps /ship for itself).
     for n in ${BUN_STUB_SKILLS:-qa ship}; do
-      mkdir -p "$out/$n" && echo "name: $n" > "$out/$n/SKILL.md"
+      m=$n; [ "$n" = ship ] && m=gstack-ship
+      mkdir -p "$out/$n" && echo "name: $m" > "$out/$n/SKILL.md"
     done
     echo 'run ~/.claude/skills/gstack/bin/x' > "$out/qa-ref.md" ;;
 esac

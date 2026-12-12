@@ -56,9 +56,9 @@ test_path_hooks_codex_exit4() {
 test_check_routes_accepts_gstack_names() {
   mk_home; R="$HOME/kaito-skills"; H="$R/helpmekaito"
   mkdir -p "$H/scripts" "$H/references/domains"; cp "$REPO/helpmekaito/scripts/check-routes.sh" "$REPO/helpmekaito/scripts/kaito-catalog.mjs" "$H/scripts/"
-  skill "$H"; skill "$R/gstack"; skill "$R/gstack/qa"
+  skill "$H"; skill "$R/gstack"; skill "$R/gstack/qa"; skill "$R/gstack/ship"
   skill "$R/gstack/careful" 'hooks:'; skill "$R/gstack/land-and-deploy" 'disable-model-invocation: true'
-  printf '| `gstack` | r |\n| `qa` | q |\n| `careful` | c |\n| `land-and-deploy` | l |\n' > "$H/references/domains/eng.md"
+  printf '| `gstack` | r |\n| `qa` | q |\n| `gstack-ship` | s |\n| `careful` | c |\n| `land-and-deploy` | l |\n' > "$H/references/domains/eng.md"
   o=$(sh "$H/scripts/check-routes.sh") || { echo "$o"; exit 1; }
   echo "$o" | grep -qx 'routes ok' || { echo "$o"; exit 1; }
   echo "$o" | grep -qx 'user-only: land-and-deploy' || { echo "$o"; exit 1; }

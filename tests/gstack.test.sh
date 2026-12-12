@@ -11,6 +11,9 @@ mk_repo() {
   printf 'node_modules/\ndist/\n!lib/diagram-render/dist/\n' > "$R/gstack/.gitignore"
   touch "$R/gstack/node_modules/from-repo"
   mkdir -p "$R/gstack/lib/diagram-render/dist" && touch "$R/gstack/lib/diagram-render/dist/bundle.html"
+  # The real config tool, so setup's update-check switch is tested against gstack's own state files.
+  mkdir -p "$R/gstack/bin"
+  for f in gstack-config gstack-state-root.sh gstack-lock.sh; do cp "$REPO/gstack/bin/$f" "$R/gstack/bin/"; done
   git -C "$R" init -q && git -C "$R" add -A && git -C "$R" -c user.name=t -c user.email=t@t commit -qm init
 }
 run_setup() {
@@ -39,8 +42,9 @@ bun run gen:skill-docs:user --host codex --install-root $st/gstack --out-dir $st
 test_gstack_links() {
   mk_home; mk_repo
   mkdir -p "$HOME/.claude/skills/ship"; echo mine > "$HOME/.claude/skills/ship/SKILL.md"
+  mkdir -p "$HOME/.claude/skills/gstack-ship"; echo mine > "$HOME/.claude/skills/gstack-ship/SKILL.md"
   mkdir -p "$KAITO_HOME"; echo '{"hot":["qa"]}' > "$KAITO_HOME/config.json"
-  BUN_STUB_SKILLS="qa ship better-ui review" run_setup
+  BUN_STUB_SKILLS="qa ship better-ui review design-taste port" run_setup
   assert_eq "$(readlink "$HOME/.claude/skills/gstack")" "$(S)/_gstack-claude" router
   assert_no "$HOME/.claude/skills/bin"
   assert_eq "$(cat "$(S)/_gstack-claude/qa-ref.md")" "run $(S)/gstack/bin/x" home_path_rewritten
@@ -52,14 +56,60 @@ test_gstack_links() {
   assert_eq "$(ov gstack)" '"name-only"' router_override
   assert_eq "$(ov review)" '"name-only"' sub_override
   assert_eq "$(ov qa)" "" hot_visible
-  assert_eq "$(ov ship)" "" foreign_no_override
-  assert_eq "$(cat "$HOME/.claude/skills/ship/SKILL.md")" mine foreign_kept
-  grep -q 'skip.*ship' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  assert_eq "$(ov gstack-ship)" "" foreign_no_override
+  assert_eq "$(cat "$HOME/.claude/skills/gstack-ship/SKILL.md")" mine foreign_kept
+  assert_eq "$(cat "$HOME/.claude/skills/ship/SKILL.md")" mine other_name_kept
+  grep -q 'skip.*gstack-ship' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  grep -q 'skip.*skills/ship$' "$HOME/out" && { echo "  ship is no longer a gstack name"; exit 1; }
+  # Upstream skills newer than this release stay unlinked.
+  assert_file "$(S)/_gstack-claude/design-taste/SKILL.md"
+  assert_no "$HOME/.claude/skills/design-taste"; assert_no "$HOME/.claude/skills/port"
   grep -q 'warning.*better-ui' "$HOME/out" || { cat "$HOME/out"; exit 1; }
   assert_eq "$(ls "$HOME/.agents/skills")" helpmekaito no_codex_gstack
   before=$(ls -l "$HOME/.claude/skills")
-  BUN_STUB_SKILLS="qa ship better-ui review" run_setup
+  BUN_STUB_SKILLS="qa ship better-ui review design-taste port" run_setup
   assert_eq "$(ls -l "$HOME/.claude/skills")" "$before" idempotent
+}
+
+# ship/ renders as gstack-ship; Claude Code drops a user skill named ship.
+test_gstack_ship_linked_by_frontmatter_name() {
+  mk_home; mk_repo
+  run_setup
+  assert_link "$HOME/.claude/skills/gstack-ship" "$(S)/_gstack-claude/ship"
+  assert_file "$HOME/.claude/skills/gstack-ship/SKILL.md"
+  assert_no "$HOME/.claude/skills/ship"
+  assert_eq "$(ov gstack-ship)" '"name-only"' override
+  assert_eq "$(sh "$REPO/helpmekaito/scripts/kaito-path.sh" gstack-ship)" "$(S)/_gstack-claude/ship/SKILL.md" loader
+  # An older install linked ship: the stale link goes.
+  ln -s "$(S)/_gstack-claude/ship" "$HOME/.claude/skills/ship"
+  run_setup
+  assert_no "$HOME/.claude/skills/ship"
+}
+
+# gstack's own update check and auto-upgrade are off after every install and upgrade.
+test_gstack_update_check_off() {
+  mk_home; mk_repo
+  run_setup
+  gc="$(S)/gstack/bin/gstack-config"
+  assert_eq "$("$gc" get update_check)" false update_check
+  assert_eq "$("$gc" get auto_upgrade)" false auto_upgrade
+  grep -qx 'update_check: false' "$HOME/.gstack/config.yaml" || { echo "  not in the temp home"; exit 1; }
+  "$gc" set update_check true >/dev/null; "$gc" set auto_upgrade true >/dev/null
+  run_setup --upgrade
+  assert_eq "$("$gc" get update_check)" false upgrade_update_check
+  assert_eq "$("$gc" get auto_upgrade)" false upgrade_auto_upgrade
+}
+
+# /gstack-upgrade runs the kaito upgrade instead of pulling upstream into the store.
+test_gstack_upgrade_points_at_kaito() {
+  mk_home; mk_repo
+  BUN_STUB_SKILLS="qa gstack-upgrade" run_setup
+  assert_link "$HOME/.claude/skills/gstack-upgrade" "$(S)/_gstack-claude/gstack-upgrade"
+  f="$HOME/.claude/skills/gstack-upgrade/SKILL.md"
+  grep -qx 'name: gstack-upgrade' "$f" || { cat "$f"; exit 1; }
+  grep -qF "KAITO_HOME=$KAITO_HOME sh $(S)/helpmekaito/scripts/kaito-self.sh upgrade" "$f" || { cat "$f"; exit 1; }
+  assert_file "$(S)/helpmekaito/scripts/kaito-self.sh"
+  assert_eq "$(ls -A "$(S)/_gstack-claude/gstack-upgrade")" SKILL.md only_skill
 }
 
 test_no_gstack_flag() {
@@ -109,7 +159,29 @@ test_foreign_gstack_untouched() {
   assert_eq "$(cat "$HOME/.claude/skills/gstack/SKILL.md")" theirs kept
   assert_no "$HOME/.claude/skills/qa"; assert_no "$HOME/.claude/skills/ship"
   assert_eq "$(ov qa)" "" no_override
-  grep -q 'warning.*\.claude/skills/gstack' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  grep -q 'warning.*\.claude/skills/gstack is another gstack install' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  assert_no "$KAITO_HOME/backup"
+}
+
+# With a yes, the other gstack and its skill entries move to the backup; uninstall puts them back.
+test_foreign_gstack_takeover() {
+  mk_home; mk_repo
+  mkdir -p "$HOME/.gstack/repos/gstack/qa"; echo 'name: qa' > "$HOME/.gstack/repos/gstack/qa/SKILL.md"
+  mkdir -p "$HOME/.claude/skills/qa"; ln -s "$HOME/.gstack/repos/gstack" "$HOME/.claude/skills/gstack"; touch "$HOME/.claude/skills/qa/.gstack-owned"
+  ln -s "$HOME/.claude/skills/gstack/qa/SKILL.md" "$HOME/.claude/skills/qa/SKILL.md"
+  mkdir -p "$HOME/.claude/skills/mine"; echo mine > "$HOME/.claude/skills/mine/SKILL.md"
+  KAITO_ANSWERS=takeover_skills=y run_setup
+  grep -q 'note:.*\.gstack/repos/gstack' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  assert_link "$HOME/.claude/skills/gstack" "$(S)/_gstack-claude"
+  assert_link "$HOME/.claude/skills/qa" "$(S)/_gstack-claude/qa"
+  assert_eq "$(readlink "$KAITO_HOME/backup/.claude/skills/gstack")" "$HOME/.gstack/repos/gstack" gstack_backed_up
+  assert_file "$KAITO_HOME/backup/.claude/skills/qa/.gstack-owned"
+  assert_eq "$(cat "$HOME/.gstack/repos/gstack/qa/SKILL.md")" 'name: qa' checkout_untouched
+  assert_eq "$(cat "$HOME/.claude/skills/mine/SKILL.md")" mine unrelated_kept
+  run_setup --uninstall
+  assert_eq "$(readlink "$HOME/.claude/skills/gstack")" "$HOME/.gstack/repos/gstack" gstack_restored
+  assert_file "$HOME/.claude/skills/qa/.gstack-owned"
+  assert_no "$KAITO_HOME/backup"
 }
 
 test_gstack_copy_excludes_build() {

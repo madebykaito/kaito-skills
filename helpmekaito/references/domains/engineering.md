@@ -19,10 +19,9 @@ Route straight to these gstack sub-skills. For a gstack job not listed here, han
 | `ios-fix` | Fixing an iOS bug end to end. |
 | `build-check` | Running the checks and tests until green while coding. |
 | `review` | A standard pre-landing review of a diff. |
-| `cso` | A security audit. |
 | `health` | A code quality dashboard for the repo. |
-| `ship` | Merge base, test, review, bump version, push and open a PR. |
-| `land-and-deploy` | Merge, deploy and verify as one flow. User-invoked: never run it or `ship` for this; tell the user to type `/land-and-deploy`. |
+| `gstack-ship` | Merge base, test, review, bump version, push and open a PR. The user types `/gstack-ship`: Claude Code keeps `/ship` for its own command. |
+| `land-and-deploy` | Merge, deploy and verify as one flow. User-invoked: never run it or `gstack-ship` for this; tell the user to type `/land-and-deploy`. |
 | `modernize` | Rebasing or reviving a stale PR. User-invoked: tell the user to type `/modernize`. |
 | `document-release` | Updating docs after a release. |
 | `retro` | A weekly engineering retrospective. |
@@ -32,6 +31,8 @@ Route straight to these gstack sub-skills. For a gstack job not listed here, han
 | `guard` | `careful` plus `freeze`. Has hooks. |
 
 Skills with hooks run only through the Skill tool, so only on Claude.
+
+A security audit has no gstack skill: gstack removed `/cso` because a plain audit request found more real problems. Audit the code directly, or use `review` for a diff.
 
 ## Code review
 

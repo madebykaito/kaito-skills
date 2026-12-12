@@ -17,10 +17,10 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from './spawn-sync';
 import * as fs from 'node:fs';
-import { appendRows, locate, readRecord, type ApprovalRow, type Env, type RecordError, type StoreLocation } from './approval-record';
+import { appendRows, locate, readRecord, repoVisibility, type ApprovalRow, type Env, type RecordError, type RepoVisibility, type StoreLocation } from './approval-record';
 import type { ShipReceipt } from './headless-artifacts';
 import type { ResultCodeName } from './result-codes';
-import { isGstackActor, type RuledNote } from './ruled-notes';
+import { fingerprintAliases, isGstackActor, redactInternalIds, shiftedFinding, type RuledNote } from './ruled-notes';
 import { isSecurityFinding, REDACTED_FINDING, REDACTED_REASON, REDACTED_WORDS } from './security-findings';
 import { openRun, readRunRecord, withGateLock } from './ship-run-record';
 
@@ -129,7 +129,7 @@ export function recordGateDisposition(cwd: string, loc: StoreLocation, row: Appr
   if (!gateDispositions([signed], loc.branch).length) return { code: 'APPROVAL_RECORD_INVALID', message: 'the row would not count as a gate disposition (gstack-approvals dispositions would not list it: a 40-hex --head and one-line fields are required), so it would close nothing; nothing was written' };
   const held = withGateLock(cwd, () => {
     const open = openShipRunsOn(cwd, loc.branch);
-    if (open.length) return { code: 'APPROVAL_RECORD_INVALID' as const, message: `/ship run ${open.map(o => o.text).join('; /ship run ')} (branch ${loc.branch}): a gate disposition is the owner's, never the lane's own runner's; record it from the owner's session once no /ship run is open on the branch (${open.map(o => o.detail).filter(Boolean).join('; ')})` };
+    if (open.length) return { code: 'APPROVAL_RECORD_INVALID' as const, message: `/gstack-ship run ${open.map(o => o.text).join('; /gstack-ship run ')} (branch ${loc.branch}): a gate disposition is the owner's, never the lane's own runner's; record it from the owner's session once no /gstack-ship run is open on the branch (${open.map(o => o.detail).filter(Boolean).join('; ')})` };
     return appendRows(loc, [signed]);
   });
   return held;
@@ -140,11 +140,12 @@ export type GateAcceptanceCode = Extract<ResultCodeName, 'QUEUE_GATE_DISPOSITION
  * The lander's check (docs/ship-policy.md#gate-dispositions), one function for `land --pin`, `verify --pin` and `ready`: the
  * dispositions `branch`'s store applies at `pin`, re-derived here, each printed as GATE_DISPOSITION. It refuses when the
  * receipt's gate_dispositions or the PR body's `Gate disposition:` lines differ from them, and, with `accepted` (land and
- * verify; ready passes none), when an applied disposition is not accepted or an accepted id is not applied.
+ * verify; ready passes none), when an applied disposition is not accepted or an accepted id is not applied. On a repository gh
+ * reports private, a body written before GST-1955 that carries the line with its Capy ids unredacted still counts (GST-4105).
  */
 export function gateAcceptance(o: { cwd: string; branch: string; pin: string; body: string; receipt?: ShipReceipt; accepted?: readonly string[]; env?: Env; noted?: readonly ApprovalRow[] }):
   { lines: string[]; applied: GateDisposition[]; noteRows?: ApprovalRow[]; failure?: { code: GateAcceptanceCode; message: string; fix: string } } {
-  const fix = 'the lander reads each GATE_DISPOSITION line and reruns with --accept-gate-disposition <approval id> for each one it accepts; a receipt or body that differs from the store is rewritten by /ship at the pin (docs/troubleshooting.md#queue-gate-disposition)';
+  const fix = 'the lander reads each GATE_DISPOSITION line and reruns with --accept-gate-disposition <approval id> for each one it accepts; a receipt or body that differs from the store is rewritten by /gstack-ship at the pin (crew/docs/troubleshooting.md#queue-gate-disposition)';
   let got: ReturnType<typeof appliedGateDispositions>;
   try { got = appliedGateDispositions(o.cwd, o); }
   catch (e: any) { return { lines: [], applied: [], failure: { code: 'QUEUE_GATE_DISPOSITION', message: `the gate dispositions for ${o.branch} at the pin cannot be derived (${e.message}); an unreadable store or a git error refuses, never reads as none`, fix } }; }
@@ -154,13 +155,16 @@ export function gateAcceptance(o: { cwd: string; branch: string; pin: string; bo
   const listed = recorded ?? [];
   const where = `the store at ${loc.mirror ?? loc.file}${o.noted?.length ? ' with the READY note\'s rows' : ''}`;
   const lines = applied.map(d => `GATE_DISPOSITION: ${gateDispositionText(d)}`);
+  const bodyHas = (text: string) => o.body.split(/\r?\n/).some(b => b.trim() === `Gate disposition: ${text}`);
+  let visibility: RepoVisibility | undefined;
+  const isPrivate = () => (visibility ??= repoVisibility(o.cwd, o.env ?? process.env)) === 'private';
   if (!applied.length && !listed.length && !o.accepted?.length) return { lines, applied, noteRows };
   const problems: string[] = [];
   for (const d of applied) {
-    const r = listed.find(l => l.approval === d.approval);
+    const r = listed.find(l => l.approval === d.approval), legacy = dispositionLine(securityRedacted(d));
     if (!r) problems.push(recorded ? `the receipt omits applied disposition ${d.approval}` : `the receipt has no gate_dispositions field (written before receipts always recorded it, or edited), but ${where} applies disposition ${d.approval}`);
     else if (gateDispositionText(r as GateDisposition) !== gateDispositionText(d)) problems.push(`the receipt's disposition ${d.approval} differs from the store's row`);
-    if (!o.body.split(/\r?\n/).some(b => b.trim() === `Gate disposition: ${gateDispositionText(d)}`)) problems.push(`the PR body lacks the line "Gate disposition: ${gateDispositionText(d)}"`);
+    if (!bodyHas(gateDispositionText(d)) && !(legacy !== gateDispositionText(d) && bodyHas(legacy) && isPrivate())) problems.push(`the PR body lacks the line "Gate disposition: ${gateDispositionText(d)}"`);
   }
   for (const l of listed) if (!applied.some(d => d.approval === l.approval)) problems.push(`the receipt lists disposition ${l.approval}, which ${where} does not apply at ${o.pin.slice(0, 12)}: this lander may read another GSTACK_STATE_ROOT or approvals mirror than the one the owner recorded into (set GSTACK_APPROVALS_DIR to it), or the row was removed after the receipt was written`);
   if (o.accepted) {
@@ -171,11 +175,20 @@ export function gateAcceptance(o: { cwd: string; branch: string; pin: string; bo
   return problems.length ? { lines, applied, noteRows, failure: { code: 'QUEUE_GATE_DISPOSITION', message: problems.join('; '), fix } } : { lines, applied, noteRows };
 }
 
-/** The disposition as public text may carry it: a security-class finding's fingerprint, reason and owner words stay in the approval record (GST-3076). */
-export const publicGateDisposition = (d: GateDisposition): GateDisposition => isSecurityFinding(d.finding) ? { ...d, finding: REDACTED_FINDING, reason: REDACTED_REASON, words: REDACTED_WORDS } : d;
+/**
+ * The disposition as public text may carry it: a security-class finding's fingerprint, reason and owner words stay in the approval
+ * record (GST-3076), and a Capy thread or message id in its recorder, reason or words reads PRIVATE_REF on every repository
+ * (GST-1955), so the dispositions command, finish, the receipt and the queue's store check render one line.
+ */
+export const publicGateDisposition = (d: GateDisposition): GateDisposition => {
+  const p = securityRedacted(d);
+  return { ...p, by: redactInternalIds(p.by), reason: redactInternalIds(p.reason), words: redactInternalIds(p.words) };
+};
+const securityRedacted = (d: GateDisposition): GateDisposition => isSecurityFinding(d.finding) ? { ...d, finding: REDACTED_FINDING, reason: REDACTED_REASON, words: REDACTED_WORDS } : d;
+const dispositionLine = (d: GateDisposition) => `${d.finding} [gate ${d.gate_id}] at ${d.head.slice(0, 12)} by ${d.by} at ${d.at}: ${d.reason} — "${d.words}" (approval ${d.approval})`;
 
 /** The one-line form finish prints after `GATE_DISPOSITION: ` and the PR body carries after `Gate disposition: `, from publicGateDisposition. */
-export const gateDispositionText = (disposition: GateDisposition) => { const d = publicGateDisposition(disposition); return `${d.finding} [gate ${d.gate_id}] at ${d.head.slice(0, 12)} by ${d.by} at ${d.at}: ${d.reason} — "${d.words}" (approval ${d.approval})`; };
+export const gateDispositionText = (disposition: GateDisposition) => dispositionLine(publicGateDisposition(disposition));
 
 /**
  * The dispositions that close a review row's gate findings: the same fingerprint and gate_id on a gate finding the logger left
@@ -195,11 +208,17 @@ export function dispositionedOn(cwd: string, row: Record<string, any>, dispositi
 /**
  * The owner's rulings that apply to a review row, as gstack-review-read reads it for Step 11.5 (harness-evals#498, HARN-1): a
  * ruling for a finding the row carries that is not a gate finding (a ruling never closes one), recorded at a head inside the
- * row's range by the same test dispositions use.
+ * row's range by the same test dispositions use. A ruling whose line only moved by the row's commit (shiftedFinding, GSKI-1 #5) applies
+ * under the fingerprint the row carries, so receipt write and Step 11.5 read the same rulings.
  */
 export function ruledOn(cwd: string, row: Record<string, any>, notes: readonly RuledNote[]): RuledNote[] {
   const fingerprints = new Set((Array.isArray(row?.findings) ? row.findings : []).flatMap((f: any) => f && !f.gate && typeof f.fingerprint === 'string' ? [f.fingerprint] : []));
-  const mine = notes.filter(n => fingerprints.has(n.finding));
+  const at = typeof row?.commit_full === 'string' && /^[0-9a-f]{40}$/.test(row.commit_full) ? row.commit_full : '';
+  const moved = (n: RuledNote) => { const m = at ? /^(.+):[1-9]\d*:([^:\s]+)$/.exec(n.finding) : null;
+    const fp = m && [...fingerprints].some(f => f.startsWith(`${m[1]}:`) && f.endsWith(`:${m[2]}`)) ? shiftedFinding(cwd, n.finding, n.head, at) : null;
+    return fp && fp !== n.finding && fingerprints.has(fp) ? [{ ...n, finding: fp }] : []; };
+  const direct = (n: RuledNote) => { const hit = fingerprintAliases(n.finding).find(fp => fingerprints.has(fp)); return hit ? [{ ...n, finding: hit }] : null; };
+  const mine = notes.flatMap(n => direct(n) ?? moved(n));
   const holds = mine.length ? rowRange(cwd, row) : null;
   return holds ? mine.filter(n => holds(n.head)) : [];
 }

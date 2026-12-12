@@ -13,8 +13,8 @@ export const CODEX_SUBAGENT_CALL = "`spawn_agent` with `fork_turns: \"none\"`, t
 const codex = defineHost({
   name: 'codex',
   displayName: 'OpenAI Codex CLI',
-  tier: 'experimental',
-  capabilities: { toolExecution: true, questions: 'prose', planMode: false, delegation: false, browser: true, safetyHooks: 'advisory' },
+  tier: 'full',
+  capabilities: { toolExecution: true, questions: 'prose', planMode: false, delegation: false, browser: true, safetyHooks: 'enforced' },
   cliAliases: ['agents'],
   defaultModel: 'gpt',
 
@@ -40,10 +40,16 @@ const codex = defineHost({
     skipSkills: ['codex'],
   },
 
-  // Non-mechanical rewrites: the global path becomes $GSTACK_ROOT (resolved by
-  // the preamble env vars), plus an extra review-path rewrite the derived trio
-  // doesn't cover.
+  // Non-mechanical rewrites: the global path (~, $HOME, ${HOME}) becomes
+  // $GSTACK_ROOT (resolved by the preamble env vars), gstack-upgrade resolves
+  // the checkout behind the runtime root via .source-path, and the remaining
+  // relative paths target .agents/skills.
   pathRewrites: [
+    { from: 'if [ -d "$HOME/.claude/skills/gstack/.git" ]', to: 'if _SRC=$(cat "$GSTACK_ROOT/.source-path" 2>/dev/null) && [ -n "$_SRC" ] && [ -e "$_SRC/.git" ]' },
+    { from: 'elif [ -d "$HOME/.claude/skills/gstack" ]; then\n  INSTALL_TYPE="vendored-global"\n  INSTALL_DIR="$HOME/.claude/skills/gstack"', to: 'elif _SRC=$(cat "$GSTACK_ROOT/.source-path" 2>/dev/null) && [ -n "$_SRC" ] && [ -d "$_SRC" ] && [ ! -e "$_SRC/.git" ]; then\n  INSTALL_TYPE="vendored-global"\n  INSTALL_DIR="$_SRC"' },
+    { from: 'INSTALL_DIR="$HOME/.claude/skills/gstack"', to: 'INSTALL_DIR="$_SRC"' },
+    { from: '${HOME}/.claude/skills/gstack', to: '$GSTACK_ROOT' },
+    { from: '$HOME/.claude/skills/gstack', to: '$GSTACK_ROOT' },
     { from: '~/.claude/skills/gstack', to: '$GSTACK_ROOT' },
     { from: '.claude/skills/gstack', to: '.agents/skills/gstack' },
     { from: '.claude/skills/review', to: '.agents/skills/gstack/review' },
