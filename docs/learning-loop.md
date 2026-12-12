@@ -61,20 +61,20 @@ Project scope is the default. Global scope requires the user to say that a corre
 
 `learn` remains for explicit or separately confirmed learning. Repeating it raises the count and date as before. Automatic closeout retries on the same day do not add another confirmation. `+`, `#` and a dot inside a word are kept in comparison, so `C++`, `C#` and `Node.js` stay apart.
 
-If capture reports that memory is read-only, check write access from the running host. On a fresh Codex CLI session, `--add-dir` can grant access to the configured memory directory under the workspace-write sandbox. The `.lock` folder records the writer's pid, host and start time. A lock older than a minute, or one whose writer has exited on this machine, is removed with a notice, so a force-quit does not block later writes. The lock coordinates sessions on one machine; a synced folder can still produce conflict copies, which `where` reports in one `conflicts:` line.
+If capture reports that memory is read-only, check write access from the running host. On a fresh Codex CLI session, `--add-dir` can grant access to the configured memory directory under the workspace-write sandbox. The `.lock` folder records the writer's pid, host, start time and a token. A lock whose writer has exited on this machine is removed with a notice, so a force-quit does not block later writes. A lock from another machine is removed after five minutes (`KAITO_LOCK_STALE`, in seconds). A writer checks its token before each rename and stops with exit 74 when its lock was taken, so it never overwrites a later write. The lock coordinates sessions on one machine; a synced folder can still produce conflict copies, which `where` reports in one `conflicts:` line.
 
 Text that looks like a secret is refused: `token: x`, `password is x`, bearer tokens, common key prefixes (`sk-`, `ghp_`, `glpat-`, `AKIA`, `xox?-`), PEM blocks, JWTs, and any run of 32 or more characters that mixes letters and digits. That last rule also refuses a full commit hash. The check is a net, not a guarantee.
 
 ## Apply
 
-`helpmekaito` runs `kaito-mem.sh where task` at the start of every routed task. The output fits one byte budget (6000 by default, `memory.where_bytes`). After the header and tracker lines it prints:
+`helpmekaito` runs `kaito-mem.sh where task` at the start of a routed task. With the hooks on, the SessionStart hook runs it once for the session and the router reuses that output for the first task. The output fits one byte budget (6000 by default, `memory.where_bytes`), the header and the `more:` line included; header lines are cut to 300 characters. After the header and tracker lines it prints:
 
-1. `rule:` lines of the project, the owner and `global.md` (twelve, then `rules_more:`).
+1. `rule:` lines of the project, the owner and `global.md` (twelve, then `rules_more:`). Rules use at most half of the budget, and rules with learnings at most 80%, so facts always get room.
 2. Up to ten learnings: seven from the project or owner, three from `global.md`, ranked by votes, times seen and the last confirmation.
 3. Facts, newest first, one per topic.
 4. `more: <n> entries not shown` for whatever did not fit; `kaito-mem.sh show` lists everything.
 
-Each entry ends with its `[id]`. Entries scoped to a path, skill or tool load only through `where --path <file>`, `--skill <name>` or `--tool <name>`. `MEMORY.md` and the archive are never printed, and the repo's local skills show as a count (`where --skills` lists them).
+Each entry ends with its `[id]`. Guarded entries, and copies of a guarded entry (the same text, or 80% of the same words in the same scope), are not printed. Entries scoped to a path, skill or tool load only through `where --path <file>`, `--skill <name>` or `--tool <name>`. `MEMORY.md` and the archive are never printed, and the repo's local skills show as a count (`where --skills` lists them).
 
 The agent uses them to pick the route, the skill and the model, and passes the relevant ones to work it hands off. A rule is settled. A learning yields to what you say now. The closeout asks for a vote on each one that was loaded.
 

@@ -103,6 +103,8 @@ Every routed task ends here, even with nothing learned. Read [learning.md](refer
    ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh closeout nothing_to_save  # nothing durable
    ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh closeout skipped  # the user said keep nothing
    ```
+
+   When the session hook printed a `--session <id>`, add it to `closeout`, `vote` and `inbox` here, so another session in the same project keeps its own task.
 3. For each lesson it lists, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh vote <id> +` (helped), `-` (misled) or `0` (did not matter). Capture each lasting correction it lists with `capture correction --src correction` as in 1, then run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh inbox clear`.
 
 Durable: a correction, a preference, a non-obvious project fact, a lesson with its trigger. Never save task status, ticket ids or anything already in git or the tracker. `rejected:` means rewrite it or let it go; name `blocked` or read-only memory in the final answer.

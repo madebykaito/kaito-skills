@@ -199,3 +199,16 @@ test_gstack_copy_excludes_build() {
   assert_no "$(S)/_gstack-claude/qa"   # render is fresh each run
   assert_no "$HOME/.claude/skills/qa"
 }
+
+# S10: with another gstack install kept (takeover declined), its shared update settings stay as they are
+test_declined_takeover_keeps_gstack_update_settings() {
+  mk_home; mk_repo
+  mkdir -p "$HOME/.claude/skills/gstack"; echo theirs > "$HOME/.claude/skills/gstack/SKILL.md"
+  mkdir -p "$HOME/.gstack"; printf '%s\n' 'update_check: true' 'auto_upgrade: true' > "$HOME/.gstack/config.yaml"
+  KAITO_ANSWERS=takeover_skills=n run_setup
+  grep -qx 'update_check: true' "$HOME/.gstack/config.yaml" && grep -qx 'auto_upgrade: true' "$HOME/.gstack/config.yaml" || { cat "$HOME/.gstack/config.yaml"; exit 1; }
+  grep -q '^gstack: your own gstack install is linked; its update settings were left as they are' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  # once kaito's gstack is the one linked, setup pins it and says so
+  KAITO_ANSWERS=takeover_skills=y run_setup --duplicates
+  grep -q '^gstack: set update_check auto_upgrade to false' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+}

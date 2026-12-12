@@ -9,7 +9,7 @@ dir() { d="$(mktemp -d)/$1"; mkdir -p "$d"; d=$(cd "$d" && pwd -P); }
 lumen() { node "$OW" add lumen-tea --name "Lumen Tea Co." --kind company --gstin 19ABCDE1234F1Z5 > /dev/null || exit 1; }
 ira() { node "$OW" add ira-das --name "Ira Das" --kind person > /dev/null || exit 1; }
 # where ends each entry with its [id]; has compares without it
-has() { printf '%s\n' "$1" | sed 's/ \[[FLR][0-9a-f]\{6\}\]$//' | grep -qx -- "$2" || { echo "  missing line: $2"; printf '%s\n' "$1" | sed 's/^/    /'; exit 1; }; }
+has() { printf '%s\n' "$1" | sed 's/ \[[FLR][0-9a-f]\{6,\}\]$//' | grep -qx -- "$2" || { echo "  missing line: $2"; printf '%s\n' "$1" | sed 's/^/    /'; exit 1; }; }
 
 test_no_owner_exits_4() {
   mk_home

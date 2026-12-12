@@ -20,9 +20,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - `where` fits a byte budget (6000 by default, `memory.where_bytes`). It shows rules, then learnings with slots kept for global ones, then the newest facts. It no longer prints the index of other projects or the full local skill list.
 - `note` and `capture` reconcile before writing. The same topic replaces the old entry, the same text on a later day confirms it and raises its count, and replaced entries move to an archive that is never loaded.
 - `note` and `capture` refuse task status, ticket ids, commit hashes, home paths and text that is too short or too long. `--force` overrides this, but never the secret check.
-- A second `where task` in the same session no longer marks the task missed. `learn` and `note` close a task. The router's closeout is now its own last step in `helpmekaito/SKILL.md`.
+- A second `where task` in the same session no longer marks the task missed, and a second session in the same project keeps its own task, closeout, votes, Stop reminder and inbox. Pass `--session <id>` (printed by the session hook) to `closeout`, `vote` and `inbox`; `inbox list --all` shows every session's items, labelled. `learn` and `note` close a task. The router's closeout is now its own last step in `helpmekaito/SKILL.md`.
 - Outside git, memory uses the nearest parent folder that already has a project file. A folder that only holds git repos refuses project writes. A repo with no `origin` uses its first remote.
-- Bundled gstack 1.110.3.0. Its ship skill is now `/gstack-ship`. Setup turns off gstack's own update check, `/gstack-upgrade` runs the kaito-skills upgrade, and setup offers to replace another gstack install after backing it up.
+- Bundled gstack 1.110.3.0. Its ship skill is now `/gstack-ship`. Setup turns off gstack's own update check when its gstack is the one linked, and says so, `/gstack-upgrade` runs the kaito-skills upgrade, and setup offers to replace another gstack install after backing it up.
 - HyperFrames skills and the pinned CLI are at 0.10.35. The CLI now needs Node.js 22.19 or newer.
 - Synced Research Superpowers 0.50.1, Marketing Skills 2.14.59, Impeccable 4.13.8, the Emil Kowalski skills, `better-layout`, `better-accessibility` and `vercel-react-best-practices` (its guide is now `REFERENCE.md`).
 - CodeGraph pin 1.6.7. Run `codegraph index` again in each project after upgrading.
@@ -32,7 +32,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - Facts no longer drop out of `where` in large projects, and the newest facts are kept first.
 - A corrected fact replaces the old one instead of sitting beside it.
-- A stale memory lock no longer blocks every writer. Memory writes are atomic.
+- A stale memory lock no longer blocks every writer. Memory writes are atomic. A lock is never broken while its writer runs on the same machine; one from another machine is broken after five minutes, and a writer that lost its lock stops with exit 74 instead of overwriting a later write.
+- New entry ids have 8 hex characters; an older entry still answers to its 6-character id, and an id that matches two entries is refused with both listed.
 - Repeating a lesson now raises its count, so promotion to a rule works.
 
 ### Removed

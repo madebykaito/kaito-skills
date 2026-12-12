@@ -25,7 +25,7 @@ test_where_outside_git() {
   out=$(cd "$P" && sh "$MEM" where)
   # the index names other projects: it is never printed (it used to fill every project's output)
   ! echo "$out" | grep -q 'other' || { echo "$out"; exit 1; }
-  echo "$out" | grep -q '^- global fact \[F[0-9a-f]\{6\}\]$' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^- global fact \[F[0-9a-f]\{6,\}\]$' || { echo "$out"; exit 1; }
 }
 
 test_no_index_offer_for_home() {
@@ -226,7 +226,7 @@ test_writes_leave_no_temp_files_and_record_the_lock_owner() {
   assert_no "$KAITO_HOME/memory/.lock"
   . "$REPO/helpmekaito/scripts/kaito-memory-lock.sh"
   ( memory_lock "$KAITO_HOME/memory" && cat "$KAITO_HOME/memory/.lock/owner" ) > "$HOME/owner" || exit 1
-  grep -qx "[0-9]* $(uname -n | tr ' ' '-') [0-9]*" "$HOME/owner" || { cat "$HOME/owner"; exit 1; }
+  grep -qx "[0-9]* $(uname -n | tr ' ' '-') [0-9]* [0-9]*-[0-9]*-[0-9a-f]*" "$HOME/owner" || { cat "$HOME/owner"; exit 1; }
   assert_no "$KAITO_HOME/memory/.lock"
 }
 
@@ -238,4 +238,29 @@ test_where_reports_sync_conflict_copies_once() {
   out=$(cd "$P" && sh "$MEM" where)
   assert_eq "$(echo "$out" | grep -c '^conflicts:')" 1 once
   echo "$out" | grep -qx 'conflicts: 2 sync conflict copies (global 2.md, projects/app (conflicted copy 2026-06-01).md); merge them by hand, then delete them' || { echo "$out"; exit 1; }
+}
+
+# B6: a writer whose lock was broken stops with 74 instead of overwriting the later write; a running writer on this
+# host keeps its lock however old it is
+test_a_writer_that_lost_its_lock_does_not_commit() {
+  mk_home; proj app; pf="$KAITO_HOME/memory/projects/$(sh "$CG" slug "$P").md"
+  (cd "$P" && sh "$MEM" note project "the first fact before the race") || exit 1
+  mkdir "$HOME/slow"  # writer A pauses in the engine, after it took the lock and before its rename
+  printf '#!/bin/sh\ncase "$*" in *"kaito-memory.mjs put"*) sleep 5 ;; esac\nexec "%s" "$@"\n' "$(command -v node)" > "$HOME/slow/node"
+  chmod +x "$HOME/slow/node"
+  ( cd "$P" && PATH="$HOME/slow:$PATH" KAITO_LOCK_HOST=host-a sh "$MEM" note project "writer a paused before its rename" 2> "$HOME/a.err"; echo $? > "$HOME/a.rc" ) &
+  a=$!
+  sleep 3  # A's lock is now older than B's stale limit; B acts as another machine
+  (cd "$P" && KAITO_LOCK_HOST=host-b KAITO_LOCK_STALE=1 sh "$MEM" note project "writer b saved after breaking the lock" 2>/dev/null) || exit 1
+  wait "$a"
+  assert_eq "$(cat "$HOME/a.rc")" 74 a_stopped
+  grep -q 'memory is busy' "$HOME/a.err" || { cat "$HOME/a.err"; exit 1; }
+  grep -q 'writer b saved' "$pf" || { cat "$pf"; exit 1; }
+  if grep -q 'writer a paused' "$pf"; then echo "A overwrote B"; cat "$pf"; exit 1; fi
+  grep -q 'the first fact' "$pf" || exit 1
+  # this host, a live pid, an old start time: still live
+  lock="$KAITO_HOME/memory/.lock"; mkdir -p "$lock"
+  printf '%s %s %s %s\n' "$$" "$(uname -n | tr ' ' '-')" 1000000000 old-token > "$lock/owner"
+  (cd "$P" && KAITO_LOCK_STALE=1 sh "$MEM" note project "must wait for the old live writer" >/dev/null 2>&1); assert_eq "$?" 74 old_but_live
+  rm -r "$lock"
 }

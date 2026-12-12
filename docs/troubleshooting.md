@@ -38,7 +38,9 @@ sh ~/.kaito/store/helpmekaito/scripts/kaito-self.sh mode off
 - Start a new session after `./setup`; a running one keeps the hooks it started with.
 - Claude Code: `/hooks` lists them. Look for `kaito-hook.mjs` under SessionStart, UserPromptSubmit, Stop, PreCompact and SessionEnd. If they are missing, check that `~/.kaito/config.json` does not say `"hooks": false` and run `./setup` again.
 - Codex: hooks run only after you trust them. Open `/hooks` in Codex and trust the `kaito-hook.mjs` entries. `[features] hooks = false` in `~/.codex/config.toml` turns all Codex hooks off.
-- `node` must be on the `PATH` the host gives its hooks.
+- `node` must be on the `PATH` the host gives its hooks. The hooks run `kaito-mem.sh` with `/bin/sh`, or on Windows with Git Bash found beside `git.exe` (as `setup.ps1` does). Set `"shell": "<path>"` in `~/.kaito/config.json` to use another shell.
+- Codex does not add PreCompact output to the conversation. After Codex compacts a session, the memory comes back only when the SessionStart hook runs again; if it does not, run `kaito-mem.sh where task --session <id>` by hand.
+- Two sessions in one project each keep their own task. Pass the session id the SessionStart hook printed (`--session <id>`) to `closeout`, `vote` and `inbox`, so one session never closes or clears another's.
 - Test one by hand: `echo '{"session_id":"x","cwd":"'"$PWD"'"}' | node ~/.kaito/store/helpmekaito/scripts/kaito-hook.mjs SessionStart` prints the memory for the folder.
 
 To stop them, run `./setup --no-hooks`. It removes them and keeps them off through upgrades.

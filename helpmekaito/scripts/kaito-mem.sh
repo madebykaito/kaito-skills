@@ -6,13 +6,15 @@
 #   | learn <kind> "<text>" [global]             | propose ["<text>"]                  | apply add|update|confirm|retire ...
 #   | forget|promote "<id or text>" [global|project|owner] | vote <id> +|-|0 | guard <id> "<enforced by>" | show
 #   | archive list|restore <id> | curate | compact [--apply] [--days <n>] [--orphans] | stats | merge <old-slug>
-#   | closeout saved|nothing_to_save|skipped|status | inbox list|add|drop <n>|clear (add reads a user prompt on stdin)
+#   | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear (add reads a user prompt on stdin)
 #   | codegraph-decision yes|no | set board|brief_fp "<value>" | local-skills (name<TAB>path<TAB>desc lines on stdin)
+#   | brief <fp> (brief_fp and the local_skill lines on stdin, in one write)
 # kinds: correction|preference|worked|failed|convention. Options anywhere on the line: --owner <id> (one business owner's
 # memory; from business/scripts/kaito-owner.mjs, no other owner's memory is read), --topic <kebab>, --scope <s>[,<s>]
 # (project, global, path:<glob>, skill:<name>, tool:<name>), --replaces "<id or text>", --force (skips the write gate,
-# never the secret check), --src <word>, --type fact|learn|rule (show), --session <id> (where task: the host session),
-# --hook (where task from kaito-hook.mjs: opens the session, not yet a routed task).
+# never the secret check), --src <word>, --type fact|learn|rule (show), --session <id> (the host session: where, vote,
+# closeout and inbox act on that session's task and items), --hook (where task from kaito-hook.mjs: opens the session,
+# not yet a routed task), --all (inbox list: every session's and owner's items, labelled).
 # The project file is keyed on the repo's network remote (origin, else the first remote) when it has one, else on the
 # checkout path. Entry work (parse, rank, reconcile, archive, compact) is in kaito-memory.mjs; this script finds the
 # files, holds the lock and renames what the engine wrote.
@@ -21,7 +23,7 @@ here=$(dirname "$0")
 K="${KAITO_HOME:-$HOME/.kaito}"
 # Take the options out of the arguments, wherever they are.
 OWN=""; ow=0; TOPIC=""; SCOPE=""; REPL=""; SRC=""; TYPE=""; DAYS=""; SKILL=""; QPATH=""; TOOL=""
-FORCE=""; APPLY=0; ORPH=0; SKILLS=0; HOOK=0; SID=""; n=$#; i=0
+FORCE=""; APPLY=0; ORPH=0; SKILLS=0; HOOK=0; SID=""; ALL=""; n=$#; i=0
 while [ "$i" -lt "$n" ]; do
   a=$1; shift; i=$((i + 1))
   case "$a" in
@@ -36,7 +38,7 @@ while [ "$i" -lt "$n" ]; do
         --days) DAYS=$v ;; --skill) SKILL=$v ;; --path) QPATH=$v ;; --tool) TOOL=$v ;;
         --session) case "$v" in *[!A-Za-z0-9._-]*) ;; *) SID=$v ;; esac ;;  # anything else is not an id: ignored
       esac ;;
-    --force) FORCE=1 ;; --apply) APPLY=1 ;; --orphans) ORPH=1 ;; --skills) SKILLS=1 ;; --hook) HOOK=1 ;;
+    --force) FORCE=1 ;; --apply) APPLY=1 ;; --orphans) ORPH=1 ;; --skills) SKILLS=1 ;; --hook) HOOK=1 ;; --all) ALL=1 ;;
     *) set -- "$@" "$a" ;;
   esac
 done
@@ -143,14 +145,15 @@ nokey() {
 wsrefuse() {
   [ "$ws" = 0 ] || { echo "kaito-mem: this folder holds $ws git repos, not one project; cd into a repo for project memory (global and owner memory still work)" >&2; exit 2; }
 }
-# put <key> <lines>: replace every "<key>:" line of the project file with <lines>.
+# put <key>[|<key>...] <lines>: replace every "<key>:" line of the project file with <lines>, in one rename.
 put() {
   wsrefuse
   (
     mkdir -p "$M/projects" || exit 1
     memory_lock "$M" || exit $?
     [ -e "$pf" ] || printf "%s\n" "$ix" >> "$M/MEMORY.md"
-    { grep -v "^$1:" "$pf" 2>/dev/null || :; [ -z "$2" ] || printf "%s\n" "$2"; } > "$pf.$$.tmp"
+    { grep -Ev "^($1):" "$pf" 2>/dev/null || :; [ -z "$2" ] || printf "%s\n" "$2"; } > "$pf.$$.tmp"
+    memory_lock_held || { rm -f "$pf.$$.tmp"; exit 74; }
     mv "$pf.$$.tmp" "$pf"
   ) 2>/dev/null || wfail $?
   mirror "projects/$s.md" MEMORY.md
@@ -164,7 +167,10 @@ case "$today" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "kaito-m
 # punctuation and spacing folded, but + and # kept and a dot kept inside a word (C++, C#, .NET, Node.js). The
 # punctuation set is a string, not a /regex/: busybox awk keeps the backslash of "\/" inside a bracket.
 AWKLIB='function rest(l) { sub("\r$", "", l); sub(/^learn:[ \t]+[a-z]+[ \t]+[0-9]+[ \t]+[0-9-]+[ \t]+/, "", l); return l }
-function txt(l) { l = rest(l); sub(/[ \t]*<!--[ \ta-z]*=.*-->[ \t]*$/, "", l); return l }
+function txt(l) { l = rest(l); sub(/[ \t]*<!--[ \t]+id=[^<>]*-->[ \t]*$/, "", l); return l }
+function cm(l) { sub("\r$", "", l); if (match(l, /[ \t]*<!--[ \t]+id=[^<>]*-->[ \t]*$/)) return substr(l, RSTART); return "" }
+function gd(l) { return cm(l) ~ /[ \t]status=guarded[ \t]/ }
+function guard(d, o) { if (!gd(d) && gd(o)) { sub(/[ \t]*<!--[ \t]+id=[^<>]*-->[ \t]*$/, "", d); d = d cm(o) }; return d }
 function key(l) { sub("\r$", "", l); if (l ~ /^rule:/) { sub(/^rule:[ \t]*/, "", l); return "R" norm(txt(l)) }
   if (l ~ /^- /) { sub(/^- /, "", l); sub(/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][ \t]+/, "", l); return "F" norm(txt(l)) }
   return "X" l }
@@ -179,7 +185,7 @@ rewrite() {
   case "$1" in /*) rf=$1 ;; *) rf="$M/$1" ;; esac; shift
   [ -r "$rf" ] || exit 3
   rc=0; LC_ALL=C awk "$@" "$rf" > "$rf.$$.tmp" || rc=$?
-  [ "$rc" = 0 ] && mv "$rf.$$.tmp" "$rf" && return 0
+  [ "$rc" = 0 ] && memory_lock_held && mv "$rf.$$.tmp" "$rf" && return 0
   rm -f "$rf.$$.tmp"; [ "$rc" != 4 ] || exit 4; exit 3
 }
 # wfail <status of a write subshell>: 3 is a failed rewrite, 74 a busy lock, anything else is memory we may not write.
@@ -201,22 +207,24 @@ fold() {
       else if (/^brief_fp:/) bf = 1
       else if (/^codegraph:/) cg = 1
       else if (/^local_skill:/) nl[n] = 1
-      else seen[key($0)] = 1
+      else seen[key($0)] = n
       next }
     /^(tracker|board|tracking):/ { next }
     /^learn:/ { k = norm(txt($0))
-      if (k in L) { i = L[k]; if ($3 + 0 > c[i]) { c[i] = $3 + 0; up[i] = 1 }; if ($4 > d[i]) { d[i] = $4; up[i] = 1 } }
+      if (k in L) { i = L[k]; if ($3 + 0 > c[i]) { c[i] = $3 + 0; up[i] = 1 }; if ($4 > d[i]) { d[i] = $4; up[i] = 1 }
+        if (!gd(o[i]) && gd($0)) { o[i] = guard(o[i], $0); up[i] = 1 } }
       else { o[++n] = $0; L[k] = n; kd[n] = $2; c[n] = $3 + 0; d[n] = $4 }
       next }
     /^(brief_fp|local_skill):/ { o[++n] = $0; ol[n] = 1; if (/^brief_fp:/) obf = 1; next }
     /^codegraph:/ { if (!cg) { o[++n] = $0; cg = 1 }; next }
-    $0 != "" && !(key($0) in seen) { o[++n] = $0; seen[key($0)] = 1 }
+    $0 != "" && (key($0) in seen) { j = seen[key($0)]; if (j) o[j] = guard(o[j], $0); next }  # the guard wins
+    $0 != "" { o[++n] = $0; seen[key($0)] = n }
     END { theirs = !bf && obf  # brief_fp and local_skill lines come from one file
       for (i = 1; i <= n; i++) {
         if (theirs && (i in nl)) continue
         if (!theirs && (i in ol)) continue
         if (i in up) print "learn: " kd[i] " " c[i] " " d[i] " " rest(o[i]); else print o[i] } }' "$@" > "$pf.$$.tmp" 2>/dev/null &&
-    mv "$pf.$$.tmp" "$pf" 2>/dev/null || { rm -f "$pf.$$.tmp" 2>/dev/null; exit 1; }
+    { memory_lock_held || { rm -f "$pf.$$.tmp"; exit 74; }; } && mv "$pf.$$.tmp" "$pf" 2>/dev/null || { rm -f "$pf.$$.tmp" 2>/dev/null; exit 1; }
   KAITO_TODAY=$today node "$here/kaito-trackers.mjs" "$pf" merge "$o" >/dev/null || exit 1
   { [ -e "$M/MEMORY.md" ] || : > "$M/MEMORY.md"; } 2>/dev/null || exit 1
   MA="- projects/$ol.md" MB="- projects/$s.md" MI=$ix; export MA MB MI
@@ -236,6 +244,7 @@ fold() {
   mkdir -p "$M/projects/.migrated" 2>/dev/null || exit 1
   b="$M/projects/.migrated/$ol.md"; i=0
   while [ -e "$b" ]; do i=$((i + 1)); b="$M/projects/.migrated/$ol.md.$i"; done
+  memory_lock_held || exit 74
   mv "$o" "$b" 2>/dev/null || exit 1
 }
 # migrate: fold the path-keyed file in when it is pending. Silent; when it cannot run, reads include the old file.
@@ -249,14 +258,14 @@ co() { engine ledger close >/dev/null 2>&1 || :; }
 # curated: remember that curate or compact ran here, so where stays quiet about it for a week. Best effort.
 curated() { { mkdir -p "$K/closeout" && printf '%s\n' "$today" > "$CO.curated"; } 2>/dev/null || :; }
 
-case "${1:-}" in closeout) ;; *) migrate ;; esac
+case "${1:-}:$APPLY" in closeout:*|compact:0) ;; *) migrate ;; esac  # a compact dry run writes nothing
 po=""; [ "$s" = "$os" ] || [ ! -f "$of" ] || po=$of  # still pending: reads include it, writes go to pf
 
 KM_M=$M KM_PF=$pf KM_PO=$po KM_OF=$OF KM_TODAY=$today KM_ROOT=$p KM_CONFIG="$K/config.json" KM_CURATED="$CO.curated"
 KM_TOPIC=$TOPIC KM_SCOPE=$SCOPE KM_REPLACES=$REPL KM_SRC=$SRC KM_TYPE=$TYPE KM_FORCE=$FORCE
-KM_CO=$CO KM_KHOME=$K KM_SID=$SID KM_SELF="$(cd "$here" && pwd)/kaito-mem.sh" KM_START=""
+KM_CO=$CO KM_KHOME=$K KM_SID=$SID KM_OWN=$OWN KM_ALL=$ALL KM_SELF="$(cd "$here" && pwd)/kaito-mem.sh" KM_START=""
 export KM_M KM_PF KM_PO KM_OF KM_TODAY KM_ROOT KM_CONFIG KM_CURATED KM_TOPIC KM_SCOPE KM_REPLACES KM_SRC KM_TYPE KM_FORCE
-export KM_CO KM_KHOME KM_SID KM_SELF KM_START
+export KM_CO KM_KHOME KM_SID KM_OWN KM_ALL KM_SELF KM_START
 engine() { node "$here/kaito-memory.mjs" "$@"; }
 # target project|global|owner: where a write goes. fp is the file, LD the folder locked, MK the folder made,
 # KM_LOG the learning.log and KM_LS the name it counts the write under.
@@ -268,13 +277,21 @@ target() {
   esac
   export KM_LOG KM_LS
 }
-# commit <plan>: carry out what the engine planned, under the lock: renames first (any failure stops it and removes
-# the temp files), then the log line and the index line.
+# commit <plan>: carry out what the engine planned, under the lock: renames first, then the log line and the index
+# line. A lost lock (74) or a failed rename stops it and removes the temp files: 1 when nothing was renamed yet, 5 when
+# an earlier rename landed (the copy that keeps the data is renamed first, so a rerun finishes the job).
 commit() {
   [ -s "$1" ] || return 0
+  cm=0
   while IFS='	' read -r op a b; do
     case "$op" in
-      mv) mv "$a" "$b" || { sed -n 's/^mv	\([^	]*\)	.*/\1/p' "$1" | while IFS= read -r x; do rm -f "$x"; done; return 1; } ;;
+      mv) cr=0; memory_lock_held || cr=74
+        [ "$cr" != 0 ] || mv "$a" "$b" || cr=1
+        if [ "$cr" != 0 ]; then
+          sed -n 's/^mv	\([^	]*\)	.*/\1/p' "$1" | while IFS= read -r x; do rm -f "$x"; done
+          [ "$cm" = 0 ] || return 5; return "$cr"
+        fi
+        cm=1 ;;
       rm) rm -f "$a" ;;
       log) printf '%s\n' "$b" >> "$a" || echo "kaito-mem: warning: the learning log was not updated" >&2 ;;
       index) printf '%s\n' "$ix" >> "$M/MEMORY.md" || echo "kaito-mem: warning: the project index was not updated" >&2 ;;
@@ -296,7 +313,7 @@ wr() {
     mkdir -p "$wm" 2>/dev/null || exit 73
     memory_lock "$wl" || exit $?
     nrc=0; r=$(KM_PLAN=$plan engine "$@") || nrc=$?
-    if [ "$nrc" = 0 ]; then commit "$plan" || exit 1; fi
+    if [ "$nrc" = 0 ]; then commit "$plan" || exit $?; fi
     [ -z "$r" ] || printf '%s\n' "$r"
     exit "$nrc"
   ) || rc=$?
@@ -316,6 +333,7 @@ wdone() {
     73:quiet) echo "$RO"; exit 0 ;;
     73:*) echo "$RO" >&2; exit 73 ;;
     74:*) echo "kaito-mem: memory is busy; ${2:-nothing was saved}" >&2; exit 74 ;;
+    5:*) echo "kaito-mem: the write stopped part way: the copy that keeps the entry was saved, the rest was not; run the same command again to finish" >&2; exit 1 ;;
     *:quiet) echo "kaito-mem: could not rewrite the memory file; nothing was changed" >&2; exit 1 ;;
     *) echo "kaito-mem: could not write the memory file; ${2:-nothing was changed}" >&2; exit 1 ;;
   esac
@@ -368,6 +386,13 @@ case "${1:-}" in
     in=$(tr -d '\r' | grep -v '^[[:space:]]*$' || :)
     nosecret "$in"
     put local_skill "$(printf "%s\n" "$in" | grep -v '^$' | tr '\t' ' ' | sed 's/^/local_skill: /' || :)"
+    ;;
+  brief)
+    [ $# -eq 2 ] && [ -n "$2" ] || { echo "usage: kaito-mem.sh brief <fp> < local skills (name<TAB>path<TAB>desc lines)" >&2; exit 2; }
+    in=$(tr -d '\r' | grep -v '^[[:space:]]*$' || :)
+    nosecret "$2"; nosecret "$in"
+    sk=$(printf "%s\n" "$in" | grep -v '^$' | tr '\t' ' ' | sed 's/^/local_skill: /' || :)
+    put 'brief_fp|local_skill' "$(printf '%s\n' "brief_fp: $(printf %s "$2" | tr '\n\r' '  ')" "$sk" | grep -v '^$')"
     ;;
   learn)
     ok=1; t=$(printf %s "${3:-}" | tr '\n\r' '  ')
@@ -456,6 +481,7 @@ case "${1:-}" in
     [ -n "${2:-}" ] || { echo "usage: kaito-mem.sh vote <id> +|-|0" >&2; exit 2; }
     lockfor "$2"
     wr "$LD" "$LD" vote "$2" "$3"
+    if [ "$rc" = 0 ]; then vid=${out#voted }; engine ledger voted "${vid%% *}" "$3" >/dev/null 2>&1 || :; fi
     wdone full
     ;;
   show) engine show ;;
@@ -510,5 +536,5 @@ case "${1:-}" in
       *) echo "kaito-mem: the merge did not finish; projects/$2.md was kept, run it again" >&2; exit 1 ;;
     esac
     ;;
-  *) echo "usage: kaito-mem.sh dir | slug | label | where [task] | where --skills|--skill <n>|--path <f>|--tool <n> | note global|project|owner \"<text>\" | capture <kind> [global] < lesson | learn <kind> \"<text>\" [global] | propose | apply add|update|confirm|retire | forget|promote \"<id or text>\" [global|project|owner] | vote <id> +|-|0 | show | archive list|restore <id> | curate | compact [--apply] | guard <id> \"<by>\" | stats | merge <old-slug> | closeout saved|nothing_to_save|skipped|status | inbox list|add|drop <n>|clear | codegraph-decision yes|no | set board|brief_fp \"<value>\" | local-skills; add --owner <id> for one business owner's memory" >&2; exit 2 ;;
+  *) echo "usage: kaito-mem.sh dir | slug | label | where [task] | where --skills|--skill <n>|--path <f>|--tool <n> | note global|project|owner \"<text>\" | capture <kind> [global] < lesson | learn <kind> \"<text>\" [global] | propose | apply add|update|confirm|retire | forget|promote \"<id or text>\" [global|project|owner] | vote <id> +|-|0 | show | archive list|restore <id> | curate | compact [--apply] | guard <id> \"<by>\" | stats | merge <old-slug> | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear | brief <fp> | codegraph-decision yes|no | set board|brief_fp \"<value>\" | local-skills; add --owner <id> for one business owner's memory" >&2; exit 2 ;;
 esac
