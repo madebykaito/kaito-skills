@@ -36,7 +36,7 @@ Options: `--y` top of the caption box in the frame (default 1380, for 1080x1920)
 
 Text fills the box width and wraps only when the next word does not fit.
 
-Chrome is found at `CHROME`, then Google Chrome, Chromium or Edge on macOS, then a headless shell from puppeteer or Playwright. Missing: exit 4 with how to fix it.
+Chrome is found at `CHROME`, then a headless shell from puppeteer or Playwright (made for screenshots), then Google Chrome, Chromium or Edge. Brave is not used: it hangs in headless screenshot mode on macOS. Missing: exit 4 with how to fix it.
 
 ## Captions from word times
 

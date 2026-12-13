@@ -100,8 +100,39 @@ Script changes for the kept set:
 - `local-video`: `upscale` defaults to SeedVR2 3B, and doctor checks the 3B template. `--backend auto` finds only `h3` among the video engines now. The removed engines' code stays and works again if they are reinstalled.
 - Lip sync came back with a minimal LTX pack (about 30 GB of the 87.5 GB repo; see `references/backends.md`). `local-video lipsync` on a real shot made a 2.4 s take with speech in 46 s, 29.9 GB peak.
 
+### End to end on 13 Dec 2026
+
+One Reel through the whole chain with real engines and the kept set, on the Bengali fixture project (`tests/fixtures/reel`, 3 shots). Reference images for the sheets were made first: a portrait with Z-Image Turbo (21 s, 13.3 GB) and a packshot with FLUX.2 klein 4B (6 s, 9.5 GB).
+
+| Stage | Result |
+|---|---|
+| `video-script` validate, lint, lines | ok, script score 100. |
+| `voiceover`, svara, whisper.cpp alignment | 6.9 s of Bengali at 2.58 words/s, all words aligned. `retime` set the shots to 2.17, 2.45 and 2.32 s. |
+| `art-direction` sheets | `c1` (character) and `packshot` (product). |
+| `keyframes takes --n 2` | 6 stills in 71 s on FLUX.2 klein 4B (same-face, hero, product). The face holds across takes, and the pack keeps its label. |
+| `shot-judge still --all` | s01 84, s02 87, s03 88, all ship (after the IMG-1 fix below). 15 to 34 s per shot. |
+| `keyframes finish --all` | Scaled to 1080x1920 in 1 s. |
+| `local-video takes`, s01 on `h3` | First take, 5.2 s, 9 min 41 s: H3 cut to a new shot halfway, and the judge held it (VID-3 drift, VID-14 scene change). Retake from the retry plan (seed 8091, 3 s): 6 min 16 s, judge 100. |
+| `local-video takes`, s02 on `parallax` | Judge 100. |
+| `local-video trim --auto` | s01 kept 0.67 to 2.83 s, s02 0 to 2.45 s. |
+| `reel-assemble` before the gates | Refused: shots not approved. |
+| `shot-judge gate` per shot | Approved by the test runner, noted as such. |
+| `captions render` | 3 Bengali captions in 3 s (after the Chrome fix below). |
+| `music`, ACE-Step in ComfyUI | One 15.8 s bed in 16 s. |
+| `reel-assemble` | 1080x1920, 24 fps, 6.96 s, 3 shots, 2 text overlays, 3 captions. -13.9 LUFS, -2.2 dBTP, voice at -16.2 LUFS. 4 s. |
+| `shot-judge final` | Score 94, ship. Only EDT-1 failed (shot lengths vary by 0.05, want 0.15): the three lines are close in length. |
+| InsightFace identity | Distance 0.23 between the finished s01 still and the `c1` sheet. |
+
+The person's final gate is left for the owner to watch `out/final.mp4`.
+
+Bugs this run found, now fixed:
+
+- `shot-judge` IMG-1 blocked every product shot: OCR read the pack's own label (`LUMEN | FIRST FLUSH | 100 g`) as generated text. On a shot with `visual.product`, words that OCR also reads on the product sheet now pass, and the note names them. New test: `test_product_label_is_not_generated_text`.
+- `shot-judge` VID-9 blocked every H3 take: H3 works at 480x864, which is 1.2% off 9:16, and clips allowed only 1%. Clip takes now pass within 2%. Stills keep 1%.
+- `captions render` timed out when Brave was the only full browser: Brave hangs in headless screenshot mode on macOS. The lookup now takes a puppeteer or Playwright headless shell first, then Chrome, Chromium or Edge, and no longer uses Brave.
+
 ### Still open
 
 - FLUX 3 Image Klein and Krea 2 Turbo: gated on Hugging Face, so the owner must accept their terms before the takes can run.
 - MuseTalk, once upstream fixes the failures above.
-- `shot-judge calibrate` on 30 or more labelled takes, the InsightFace identity check against a character sheet, the listening test, and the three reference Reels.
+- `shot-judge calibrate` on 30 or more labelled takes, the listening test, and the three reference Reels (the Bengali fixture Reel above is a shorter stand-in for the explainer).

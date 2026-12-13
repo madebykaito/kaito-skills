@@ -733,16 +733,43 @@ def identity_checks(rules, rid, proj, shot, cand, thr):
 
 # ---------- still ----------
 
-def size_check(rules, rid, w, h, W, H, final, later):
+def size_check(rules, rid, w, h, W, H, final, later, tol=0.01):
     """A finished still must be the project size. A draft take is made at the model's own generation size,
-    so it passes when its aspect matches (within 1%); finishing or the edit scales it."""
+    so it passes when its aspect matches (within tol, 1% for stills); finishing or the edit scales it."""
     if (w, h) == (W, H):
         return check(rules, rid, True, f"{w}x{h}", f"{w}x{h}, the project size")
     if final or not (w and h and W and H):
         return check(rules, rid, False, f"{w}x{h}", f"want {W}x{H}")
-    ok = abs((w / h) / (W / H) - 1) <= 0.01
+    ok = abs((w / h) / (W / H) - 1) <= tol
     return check(rules, rid, ok, f"{w}x{h}", f"draft at {w}x{h}; {later} to {W}x{H}" if ok else
                  f"aspect of {w}x{h} does not match {W}x{H}")
+
+
+def ocr_words(text):
+    return [w for w in re.split(r"\W+", text.casefold()) if w]
+
+
+_LABELS = {}
+
+
+def product_words(proj, shot):
+    """The words printed on the shot's product, read by OCR from its sheet images. A product shot
+    shows the real label, so IMG-1 does not count that text as generated."""
+    pid = ((shot or {}).get("visual") or {}).get("product")
+    if not pid:
+        return set()
+    sheet = read_json(proj.p("sheets", f"{pid}.json"), default={})
+    paths = [i.get("path") for i in sheet.get("images") or [] if i.get("path")] or [f"sheets/{pid}.png"]
+    words = set()
+    for rel in paths:
+        img = proj.p(rel)
+        if not os.path.isfile(img):
+            continue
+        if img not in _LABELS:
+            lines, _ = run_ocr(img)
+            _LABELS[img] = {w for _, t in (lines or []) for w in ocr_words(t)}
+        words |= _LABELS[img]
+    return words
 
 
 def still_mechanical(rules, proj, shot, path, thr):
@@ -759,8 +786,13 @@ def still_mechanical(rules, proj, shot, path, thr):
     else:
         found = [t for c, t in ocr_lines
                  if c >= thr["ocr_confidence_min"] and len(re.sub(r"\W", "", t)) >= thr["ocr_chars_min"]]
-        checks.append(check(rules, "IMG-1", not found, len(found),
-                            (f"{name} found text: " + " | ".join(found[:5])) if found else f"{name}: no text found"))
+        label = product_words(proj, shot)
+        printed = [t for t in found if label and set(ocr_words(t)) <= label]
+        found = [t for t in found if t not in printed]
+        note = (f"{name} found text: " + " | ".join(found[:5])) if found else f"{name}: no text found"
+        if printed:
+            note += "; the product's own label: " + " | ".join(printed[:5])
+        checks.append(check(rules, "IMG-1", not found, len(found), note))
 
     frames = signalstats(path)
     st = frames[0] if frames else {}
@@ -933,7 +965,7 @@ def judge_clip(proj, shot, path, rubric, thr, avail, contact_dest):
     W, H = proj.size()
     info = probe(path)
     checks.append(size_check(rules, "VID-9", info["width"], info["height"], W, H, final=False,
-                             later="upscale or the edit scales it"))
+                             later="upscale or the edit scales it", tol=0.02))
     fps_want = float(proj.shots.get("fps") or 24)
     fps = info["fps"] or 0.0
     checks.append(check(rules, "VID-7", abs(fps - fps_want) <= thr["fps_tolerance"] * fps_want + 1e-6,

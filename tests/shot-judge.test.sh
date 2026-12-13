@@ -134,6 +134,7 @@ sys.exit(3)
 PY
   cat > "$E/ocr" <<'SH'
 #!/bin/sh
+case "$1" in */sheets/*) printf '%s' "${FAKE_SHEET_OCR:-}"; exit 0;; esac
 printf '%s' "${FAKE_OCR:-}"
 SH
   chmod +x "$E/ffmpeg" "$E/ffprobe" "$E/fakepy" "$E/ocr"
@@ -399,6 +400,26 @@ test_product_packshot_question() {
   tail -1 "$E/judge.log" | grep -q "sheets/packshot.png" || exit 1
 }
 
+test_product_label_is_not_generated_text() {
+  mk_home; mk_fakes || return 0
+  printf png > "$P/sheets/packshot.png"; still_take s03 1; still_take s03 2
+  FAKE_SHEET_OCR="0.95	LUMEN
+0.9	First Flush" FAKE_OCR="0.95	LUMEN
+0.9	FIRST FLUSH" sj still --project "$P" --shot s03 --take 1 >/dev/null 2>&1 || exit 1
+  J="$P/judge/s03/still-1.json"
+  assert_eq "$(chk "$J" IMG-1)" True label-allowed
+  case "$(chk "$J" IMG-1 note)" in *"product's own label: LUMEN"*) ;; *) echo "bad note: $(chk "$J" IMG-1 note)"; exit 1;; esac
+  FAKE_SHEET_OCR="0.95	LUMEN" FAKE_OCR="0.95	LUMEN
+0.95	SALE TODAY" sj still --project "$P" --shot s03 --take 2 >/dev/null 2>&1
+  J="$P/judge/s03/still-2.json"
+  assert_eq "$(chk "$J" IMG-1)" False other-text
+  case "$(chk "$J" IMG-1 note)" in *"found text: SALE TODAY"*) ;; *) echo "bad note: $(chk "$J" IMG-1 note)"; exit 1;; esac
+  # a shot with no product gets no allowance
+  still_take s02 1
+  FAKE_SHEET_OCR="0.95	LUMEN" FAKE_OCR="0.95	LUMEN" sj still --project "$P" --shot s02 --take 1 >/dev/null 2>&1
+  assert_eq "$(chk "$P/judge/s02/still-1.json" IMG-1)" False no-product
+}
+
 test_testimonial_person_blocked() {
   mk_home; mk_fakes || return 0
   edit "$P/shots.json" "d['shots'][0]['visual']['description']='A happy customer gives a review of the tea'"
@@ -453,6 +474,12 @@ test_clip_mechanical_failures() {
   assert_eq "$(chk $D/clip-5.json VID-5)" False freeze
   assert_eq "$(chk $D/clip-6.json VID-6)" False duration
   assert_eq "$(chk $D/clip-7.json VID-7)" False fps
+  # H3's 480x864 is 1.2% off 9:16 and passes; a square take does not
+  clip_take s01 9; clip_take s01 10
+  FAKE_SIZE=480x864 sj clip --project "$P" --shot s01 --take 9 >/dev/null 2>&1
+  FAKE_SIZE=864x864 sj clip --project "$P" --shot s01 --take 10 >/dev/null 2>&1
+  assert_eq "$(chk $D/clip-9.json VID-9)" True h3-size
+  assert_eq "$(chk $D/clip-10.json VID-9)" False square
   assert_eq "$(chk $D/clip-8.json VID-8)" False audio
   assert_eq "$(chk $D/clip-1.json VID-2)" True "steady luma is not flicker"
 }

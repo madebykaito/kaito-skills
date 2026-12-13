@@ -49,20 +49,20 @@ def find_chrome():
         if os.path.exists(c) or shutil.which(c):
             return c
         raise Fail(f"CHROME={c} does not exist. Point CHROME at a Chrome or Chromium binary.", 4)
-    for p in (MAC_CHROME, "/Applications/Chromium.app/Contents/MacOS/Chromium",
-              "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-              "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"):
-        if os.path.exists(p):
-            return p
-    for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"):
-        if shutil.which(n):
-            return shutil.which(n)
+    # A headless shell first: it is made for screenshots. Full Brave hangs in headless screenshot mode on macOS.
     home = pathlib.Path.home()
     for pat in (".cache/puppeteer/chrome-headless-shell/*/*/chrome-headless-shell",
                 "Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"):
         found = sorted(home.glob(pat))
         if found:
             return str(found[-1])
+    for p in (MAC_CHROME, "/Applications/Chromium.app/Contents/MacOS/Chromium",
+              "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"):
+        if os.path.exists(p):
+            return p
+    for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"):
+        if shutil.which(n):
+            return shutil.which(n)
     raise Fail("Chrome not found. Install Google Chrome or Chromium, or set CHROME to its binary.", 4)
 
 

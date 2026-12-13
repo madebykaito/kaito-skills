@@ -10,7 +10,7 @@ Rubric version 1. The source of truth is `rubric.json` next to this page. Each r
 
 | Id | Rule | Type | Severity |
 |---|---|---|---|
-| IMG-1 | No generated text in the still. Text is added in the edit. | mechanical (OCR) | critical |
+| IMG-1 | No generated text in the still. Text is added in the edit. On a product shot, words the OCR also reads on the product sheet are the real label and pass. | mechanical (OCR) | critical |
 | IMG-2 | No colour cast the look did not ask for. Neutral areas stay neutral. A warm look allows a warmer ratio. | mechanical | major |
 | IMG-3 | Mean saturation under `look.json` `saturation_max`. | mechanical | major |
 | IMG-4 | The palette's dominant and accent colours appear. | mechanical | minor |
@@ -45,7 +45,7 @@ Rubric version 1. The source of truth is `rubric.json` next to this page. Each r
 | VID-6 | Long enough for the planned shot (the trimmed window counts). | mechanical | major |
 | VID-7 | Frame rate matches the project. | mechanical | major |
 | VID-8 | Audio present when the shot keeps clip audio. | mechanical | minor |
-| VID-9 | Aspect matches the project. A take at the backend's working size passes; upscale or the edit scales it. | mechanical | critical |
+| VID-9 | Aspect matches the project within 2%. A take at the backend's working size (H3 makes 480x864) passes; upscale or the edit scales it. | mechanical | critical |
 | VID-10 | Hands and objects keep their shape across frames. | vision | critical |
 | VID-11 | Camera motion looks operated, not a floating glide. | vision | major |
 | VID-12 | Lip movement fits speech (when `visual.speaks` is true; without the key, guessed from the shot's words). | vision | major |
