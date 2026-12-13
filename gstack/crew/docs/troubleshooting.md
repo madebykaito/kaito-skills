@@ -1537,7 +1537,7 @@ says which was which.
 **Fix.** Run the outside voice on a model from another family and pass its id
 with `--model`. Families recognized: anthropic, openai, google, xai, deepseek,
 qwen, zai, moonshot, meta, mistral, minimax. An id the table cannot classify
-is refused; name the model fully (`openai/gpt-6.2-astra`, not `astra`).
+is refused; name the model fully (`openai/gpt-6.3-astra`, not `astra`).
 
 <a id="spend-cap-exceeded"></a>
 ### `SPEND_CAP_EXCEEDED`
@@ -1963,7 +1963,7 @@ full `gstack-pregate --allow-repo-commands` before `verify`
 memory, an outside kill) and ended without an exit code, repo commands were not
 allowed, no runner is declared or detected, or the working tree changed while
 the check ran. `gstack-pregate verify` also refuses a record that is missing
-registered checks ("pregate.json holds checks=1 of 8 (missing: …)"): a
+registered checks ("pregate.json holds checks=1 of 9 (missing: …)"): a
 `--only` or `--stage preflight|tests` run with no record at the same head, tree,
 base and policy to keep the rest from
 ([docs/pregate.md](../../docs/pregate.md#same-tree-checks)). Incomplete is never pass and blocks publication. A tool missing from PATH, a
@@ -2180,7 +2180,7 @@ carries each obligation with its receipt.
 **Meaning.** An issue named by a `Fixes #N`/`Closes #N` trailer or `--issue N`
 could not be read through `gstack-issue-guard`.
 
-**Fix.** Check `gh auth status` and the number. Until it reads, the link is
+**Fix.** Check `gh auth status` (`glab auth status` on GitLab) and the number. Until it reads, the link is
 rendered as `Refs #N`, never `Fixes`.
 
 <a id="issue-lookup-failed"></a>
@@ -2194,9 +2194,11 @@ user-owned repository names one, so the owner's own open PRs stay in the
 `Related:` lines. The closure and reference lines are still printed; `--json`
 lists each failure under `unavailable`.
 
-**Fix.** Check `gh auth status`, pass `--repo <owner/repo>` when the remote
-is not a GitHub repository and `--author <login>` when `gh` runs as an app,
-then rerun. If it still fails, say in the handoff
+**Fix.** Check `gh auth status` (`glab auth status` on GitLab), pass `--host github|gitlab`
+when the remote host is not recognized, `--repo <owner/repo>` to name the repository
+and `--author <login>` when `gh` runs as an app, then rerun. On GitLab the `--ci-run`
+flake lookup and `Related:` auto-links are unsupported and always report this code
+(`--no-auto-links` omits the auto-links one). If it still fails, say in the handoff
 which lookup is missing; never present the body as complete.
 
 <a id="issue-links-missing"></a>
@@ -4145,6 +4147,21 @@ an event or a poll with a deadline. When the bound is the contract, add
 `gstack-timing-ok: <reason>` in a comment on the line or the line above. Never
 raise a bound to make a flake pass; find the timing cause, pin it with a test
 that fails on it, and fix that.
+
+<a id="pregate-diff-guard"></a>
+### `PREGATE_DIFF_GUARD`
+
+**Meaning.** The `diff-guard` preflight check found skipped or focused tests,
+deleted/emptied test files, stripped assertions, trivial tautology assertions,
+newly added lint/type suppression directives, or unwaived edits to guardrail
+files ([docs/pregate.md#diff-guard](../../docs/pregate.md#diff-guard)).
+
+**Fix.** Restore skipped/focused/empty tests and tautologies (use conditional
+guards such as `test.skipIf` or `pytest.mark.skipif`), fix the underlying
+lint/type issue or document an intentional suppression with a `diff-guard-ok:
+<reason>` comment (`>= 10` non-whitespace chars), or commit a `Diff-Guard-Reason:`
+/ `Guardrail-Change-Reason:` trailer for intentional test removal or guardrail
+changes.
 
 <a id="approval-classes-invalid"></a>
 ### `APPROVAL_CLASSES_INVALID`
