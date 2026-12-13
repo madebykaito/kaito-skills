@@ -60,6 +60,14 @@ Rules:
 | `imagegen-frontend-mobile` | The same for mobile app screens. |
 | `brandkit` | A brand-guidelines board or identity deck as images: logo concepts, type, mockups. |
 
+## Slack GIFs
+
+| Skill | Use when |
+|---|---|
+| `slack-gif-creator` | An animated GIF for Slack, as a custom emoji or a message GIF, drawn frame by frame in Python and checked against Slack's size limits. Needs Python 3 with Pillow, imageio and NumPy. |
+
+Overlap rule: a GIF drawn from shapes and text is `slack-gif-creator`. A GIF cut from a generated video clip starts with `higgsfield-generate` or `local-video`.
+
 ## Cleanup
 
 | Skill | Use when |

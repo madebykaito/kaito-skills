@@ -195,6 +195,14 @@ export const KNOWN_WINDOWS_INCOMPATIBLE: Array<{ file: string; reason: string }>
     reason: 'census walk throws at module load on Windows (skill-census.ts:63) — the skills-tree symlink layout needs Developer Mode that CI runners lack',
   },
   {
+    file: 'browse/test/run-code-cdp-proxy.test.ts',
+    reason: '$B run-code worker execution over scoped CDP is unsupported on Windows in v1 (RUN_CODE_WINDOWS_UNSUPPORTED); browse/test/run-code-cli.test.ts verifies the win32 refusal and CLI/transport contracts on Windows',
+  },
+  {
+    file: 'browse/test/run-code.test.ts',
+    reason: '$B run-code worker execution is unsupported on Windows in v1 (RUN_CODE_WINDOWS_UNSUPPORTED); browse/test/run-code-cli.test.ts covers the win32 refusal and CLI/transport contracts on Windows while macOS + Linux cover full headless run-code',
+  },
+  {
     file: 'browse/test/browser-manager-unit.test.ts',
     reason: 'wedges the shard to its wall deadline on windows-latest (in-flight at kill); needs a Windows repro to diagnose — macOS + Linux lanes cover the file',
   },
@@ -529,6 +537,10 @@ export const KNOWN_WINDOWS_INCOMPATIBLE: Array<{ file: string; reason: string }>
   {
     file: 'test/review-pass-voice-failures.test.ts',
     reason: 'split from test/review-pass.test.ts, which Windows never ran (its POSIX mode-bit check): runs bin/gstack-review-dispatch (a shebang) and bash git fixtures through test/helpers/review-pass-harness.ts',
+  },
+  {
+    file: 'test/review-log-pass-scoped-ledger-ids.test.ts',
+    reason: 'drives bin/gstack-review-log, gstack-review-read, gstack-review-scope, gstack-approvals and gstack-ship-receipt (shebangs) through test/helpers/ship-bin-fixture.ts like test/ship-receipt-carry-absorbed.test.ts; windows-latest fails every case at the first bin spawn',
   },
   {
     file: 'test/review-pass-write-tool.test.ts',

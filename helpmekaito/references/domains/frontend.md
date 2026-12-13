@@ -12,7 +12,7 @@ Building and reviewing interfaces as a whole. For one visual treatment see [visu
 | `web-design-guidelines` | A quick compliance review of UI code against the Web Interface Guidelines. | A ranked, cross-discipline verdict: `better-interface`. |
 | `vercel-react-best-practices` | Writing or reviewing React or Next.js code for performance: data fetching, bundles, re-renders. | Local-first desktop apps: see [engineering.md](engineering.md). |
 | `tailwind-v4` | Setting up, upgrading or debugging Tailwind v4 in a real project. | Tailwind inside a HyperFrames video: `tailwind` in [video.md](video.md). |
-| `app-store-screenshots` | App Store marketing screenshots for an iOS app. | Faux product UI for a web page: `stageshow`. |
+| `app-store-screenshots` | App Store, Google Play, AppGallery and Vision Pro marketing screenshots, plus looping creative MP4s. | Faux product UI for a web page: `stageshow`. |
 | `stageshow` | Faux product UI for marketing: app windows, dashboards, phones, cursor-driven demos. | The real product UI. |
 | `prototype` | The user wants several real variants of one UI piece to flip between. User-invoked: suggest it, the user types `/prototype`. | One clear direction is already chosen. |
 | `pick-ui-library` | Choosing a library for a frontend task. User-invoked: suggest it. | The project already has the library. |
