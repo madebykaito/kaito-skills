@@ -6,7 +6,7 @@ Project flow (the folder layout is video-script/references/contract.md):
   local_video.py prompt   --project DIR [--shot s01] [--speed normal] [--energy steady] [--check TEXT]
   local_video.py takes    --project DIR [--shot s01] [--n N] [--backend auto|ltx-mlx|h3|h3-mlx|h3-metal|parallax|kenburns]
   local_video.py trim     --project DIR --shot s01 --take N (--start S [--end E] | --auto)
-  local_video.py lipsync  --project DIR --shot s01 [--engine ltx-mlx|musetalk]
+  local_video.py lipsync  --project DIR --shot s01
   local_video.py sound    --project DIR [--shot s01] [--mmaudio]
   local_video.py upscale  --project DIR [--shot s01] [--model 3b|7b] [--color lab|wavelet]
   local_video.py bench    [--still PATH] [--backends a,b] [--out FILE]
@@ -177,8 +177,7 @@ def build_parser():
     add_heavy_args(sp, legacy=False)
     sp.add_argument("--project", required=True)
     sp.add_argument("--shot", required=True)
-    sp.add_argument("--engine", choices=("ltx-mlx", "musetalk"), default="ltx-mlx")
-    sp.add_argument("--take", type=int, help="musetalk: the take to dub (default status.clip)")
+    sp.add_argument("--engine", choices=("ltx-mlx",), default="ltx-mlx")
     sp.add_argument("--size")
     sp.add_argument("--ltx-mode", choices=B.LtxMlx.MODES)
     sp.add_argument("--speed", default="normal", choices=sorted(P.SPEED_WORDS))
@@ -839,28 +838,14 @@ def cmd_lipsync(a):
     seed = a.seed if a.seed is not None else random.randint(1, 2 ** 31 - 1)
     with tempfile.TemporaryDirectory(prefix=".lipsync-", dir=d) as td:
         wav = os.path.join(td, "voice-slice.wav")
-        cover = None
-        if backend.name == "ltx-mlx":  # audio for every frame of the 8k+1 grid, plus a little slack
-            cover = B.ltx_frames(P.shot_seconds(shot)) / B.FPS + 0.2
+        # audio for every frame of the 8k+1 grid, plus a little slack
+        cover = B.ltx_frames(P.shot_seconds(shot)) / B.FPS + 0.2
         start, length = voice_slice(pr, shot, wav, cover)
-        if backend.name == "ltx-mlx":
-            still = P.approved_still(pr, shot)
-            prompt = P.build_prompt(shot, a.speed, a.energy)
-            size = B.parse_size(a.size) if a.size else B.default_size("ltx-mlx", project_aspect(doc))
-            req = {"still": still, "last": None, "prompt": prompt, "size": size, "seconds": length, "seed": seed,
-                   "audio": wav, "mode": a.ltx_mode, "keep_audio": True}
-            source = None
-        else:
-            if a.take:
-                video, _ = take_paths(pr, a.shot, a.take)
-            else:
-                rel = P.status(shot).get("clip")
-                if not rel:
-                    raise P.Refused(f"shot {a.shot} has no chosen clip to dub; pass --take N")
-                video = pr.path(rel)
-            req = {"still": None, "last": None, "prompt": None, "size": (0, 0), "seconds": length, "seed": seed,
-                   "audio": wav, "video": video}
-            source = pr.rel(video)
+        still = P.approved_still(pr, shot)
+        prompt = P.build_prompt(shot, a.speed, a.energy)
+        size = B.parse_size(a.size) if a.size else B.default_size("ltx-mlx", project_aspect(doc))
+        req = {"still": still, "last": None, "prompt": prompt, "size": size, "seconds": length, "seed": seed,
+               "audio": wav, "mode": a.ltx_mode, "keep_audio": True}
         if a.dry_run:
             cmd, info = backend.command(req, "<out>")
             print(json.dumps({"shot": a.shot, "engine": backend.name, "cmd": redact(cmd, pr), **info}, ensure_ascii=False, indent=2))
@@ -870,7 +855,7 @@ def cmd_lipsync(a):
         meas = measured(tmp, {**req, "size": req["size"] if req["size"][0] else (0, 0)}, int(round(length * B.FPS)))
         side = sidecar_base(a.shot, backend, req, res, meas, {"keep_audio": True}, pr)
         side["lipsync"] = {"audio": "voice/voice.wav", "start": round(start, 3), "end": round(start + length, 3),
-                           "engine": backend.name, "source": source}
+                           "engine": backend.name, "source": None}
         n, rel = store_take(pr, a.shot, tmp, side)
     pr.update_shot(a.shot, lambda s: P.add_clip_take(s, rel))
     print(f"{a.shot}.take={rel}")

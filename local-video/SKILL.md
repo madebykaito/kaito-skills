@@ -58,7 +58,7 @@ The still already fixes subject, scene and style. The prompt holds only the subj
 
 ## Clip sound and lip sync
 
-H3 and LTX can output audio with the clip. When the shot says `audio.keep_clip_audio`, `trim` keeps it and `sound` writes `audio/<shot>.wav`; otherwise `trim` strips it. `sound --mmaudio` makes sound for a silent clip with MMAudio when it is installed. `lipsync` makes a new take: LTX audio-to-video from the still and the shot's slice of `voice/voice.wav`, or `--engine musetalk` to dub an existing clip.
+H3 and LTX can output audio with the clip. When the shot says `audio.keep_clip_audio`, `trim` keeps it and `sound` writes `audio/<shot>.wav`; otherwise `trim` strips it. `sound --mmaudio` makes sound for a silent clip with MMAudio when it is installed. `lipsync` makes a new take: LTX audio-to-video from the still and the shot's slice of `voice/voice.wav`.
 
 ## Upscale
 
@@ -92,7 +92,7 @@ The older commands still work: `i2v`, `t2v`, `upscale --video`, `kenburns` (see 
 
 ## Licences
 
-MiniMax H3 is under the MiniMax H3 Community License: it excludes some countries, asks for a separate authorisation above US$20M in revenue, and treats commercial use of the outputs as needing a MiniMax licence. `i2v` and `t2v` print this and need `--license-ok`. The project commands record the licence in the take sidecar. LTX-2, SeedVR2, DepthFlow (AGPL-3.0), MuseTalk and MMAudio carry their own licences; none of their code is copied here.
+MiniMax H3 is under the MiniMax H3 Community License: it excludes some countries, asks for a separate authorisation above US$20M in revenue, and treats commercial use of the outputs as needing a MiniMax licence. `i2v` and `t2v` print this and need `--license-ok`. The project commands record the licence in the take sidecar. LTX-2, SeedVR2, DepthFlow (AGPL-3.0) and MMAudio carry their own licences; none of their code is copied here.
 
 ## Not here
 

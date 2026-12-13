@@ -12,7 +12,7 @@
     "judge": ["mlx-vlm"],
     "ocr": ["apple-vision", "tesseract"],
     "video": ["minimax-h3-metal", "minimax-h3-mlx", "minimax-h3", "ltx-2-mlx", "ltx", "depthflow"],
-    "lipsync": ["ltx-2-mlx", "musetalk"],
+    "lipsync": ["ltx-2-mlx"],
     "video-sound": ["mmaudio"],
     "upscale": ["seedvr2", "mflux-seedvr2"],
     "music": ["acestep"],
@@ -297,15 +297,6 @@
       "license": {"id": "Apache-2.0", "commercial": true, "note": "music.py says the weights are under an open licence by ACE Studio and to check the model card; the exact licence is unverified here."},
       "source": "https://github.com/ace-step/ACE-Step",
       "notes": "music.py runs workflow acestep_instrumental.json (ace_step_1.5_turbo_aio.safetensors) through ComfyUI. RAM is the workflow's need_gb. Disk is unverified."
-    },
-    "musetalk": {
-      "name": "MuseTalk 1.5 on MLX (musetalk-mlx)", "kind": "local", "heavy": true, "enabled": false,
-      "env": "MUSETALK_BIN",
-      "checks": [{"type": "bin", "names": ["musetalk-mlx-offline"], "paths": []}],
-      "min_ram_gb": 6, "disk_gb": 0,
-      "license": {"id": "unverified", "commercial": false, "note": "musetalk-mlx code is Apache-2.0 (local-video/references/backends.md). The MuseTalk weight licence is unverified. The owner chose this engine."},
-      "source": "https://github.com/dahai80/musetalk-mlx",
-      "notes": "local-video backend musetalk: dubs audio onto a clip. Also needs MUSETALK_MLX_DIR (converted weights) or MUSETALK_WEIGHTS, which local_video.py doctor checks. RAM is the script's need_gb (upstream targets 4 GB). Disk is unverified."
     },
     "mmaudio": {
       "name": "MMAudio (sound for a silent clip)", "kind": "local", "heavy": true, "enabled": false,

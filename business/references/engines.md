@@ -59,7 +59,6 @@ Each provider reads one variable. It wins over `engines.json`, which wins over t
 | minimax-h3-metal | `H3_METAL_BIN` | The `h3` binary. local-video also needs `H3_METAL_MODEL` |
 | ltx-2-mlx | `LTX_MLX_BIN` | The `ltx-2-mlx` binary. `LTX_MLX_MODEL` changes the weights |
 | depthflow | `DEPTHFLOW_PYTHON` | DepthFlow's own Python. Without it, the `depthflow` script on `PATH` |
-| musetalk | `MUSETALK_BIN` | `musetalk-mlx-offline`. local-video also needs `MUSETALK_MLX_DIR` or `MUSETALK_WEIGHTS` |
 | mmaudio | `MMAUDIO_DIR` | The MMAudio checkout. `MMAUDIO_PYTHON` runs it |
 | moneyprinterturbo | `MONEYPRINTERTURBO_MAIN` | `main.py` |
 | ollama | `OLLAMA_BIN` | Binary |
@@ -91,7 +90,7 @@ The media skills run their engines themselves. The registry mirrors what they us
 | `image` | mflux-z-image-turbo, flux3-image-klein, qwen-image-2.1, krea-2, flux2-klein-4b, comfyui | keyframes. Each mflux model needs its program in `MFLUX_BIN_DIR` and its weights in the Hugging Face cache. flux3-image-klein and flux2-klein-4b also need their `-edit` program |
 | `upscale` | seedvr2, mflux-seedvr2 | local-video video upscale through ComfyUI (`seedvr2_upscale.json` 7B, `seedvr2_3b_upscale.json` 3B), keyframes still upscale (`mflux-upscale-seedvr2`) |
 | `video` | minimax-h3-metal, minimax-h3-mlx, minimax-h3, ltx-2-mlx, ltx, depthflow | local-video backends h3-metal, h3-mlx, h3 (ComfyUI, `h3_i2v.json`, `h3_t2v.json`), ltx-mlx, the older ComfyUI `ltx` command (`ltx_i2v.json`) and parallax. Ken Burns is plain ffmpeg (the `runtime` capability) |
-| `lipsync` | ltx-2-mlx, musetalk | local-video: `ltx-2-mlx a2v`, then MuseTalk to dub a finished clip |
+| `lipsync` | ltx-2-mlx | local-video: `ltx-2-mlx a2v` |
 | `video-sound` | mmaudio | local-video sound for a silent clip |
 | `judge` | mlx-vlm | shot-judge vision judge |
 | `identity` | insightface, dlib | shot-judge face check, dlib as the fallback |

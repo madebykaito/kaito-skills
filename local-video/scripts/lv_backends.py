@@ -11,7 +11,6 @@ checks it, and builds the exact argument list for one clip from a still, a promp
   parallax   DepthFlow (Depth Anything V2 depth, ray-marched parallax)    DEPTHFLOW_PYTHON
   kenburns   ffmpeg zoompan                                                FFMPEG_BIN
   seedvr2    SeedVR2 upscale through ComfyUI                               COMFY_URL
-  musetalk   dahai80/musetalk-mlx (musetalk-mlx-offline), lip dub          MUSETALK_BIN, MUSETALK_MLX_DIR
   mmaudio    hkchengrex/MMAudio (demo.py), sound for a silent clip        MMAUDIO_DIR, MMAUDIO_PYTHON
 
 Memory needs are estimates until the owner runs `local_video.py bench` on the 48 GB M5 Max. Each can be overridden
@@ -513,35 +512,6 @@ class SeedVR2(Backend):
         return d
 
 
-class MuseTalk(Backend):
-    name = "musetalk"
-    label = "MuseTalk 1.5 (MLX, musetalk-mlx)"
-    env = ("MUSETALK_BIN", "MUSETALK_MLX_DIR", "MUSETALK_WEIGHTS")
-    need_gb = 6.0  # upstream targets 4 GB of unified memory
-    kind = "lipsync"
-    supports_lipsync = True
-    verified = "musetalk_mlx/tools/offline_infer.py at dahai80/musetalk-mlx (2026-11-26)"
-
-    def find(self):
-        p = which_exec(os.environ.get("MUSETALK_BIN") or "musetalk-mlx-offline")
-        weights = os.environ.get("MUSETALK_MLX_DIR") or os.environ.get("MUSETALK_WEIGHTS")
-        if p and not weights:
-            return {"found": False, "how": "MUSETALK_BIN", "path": p, "note": "set MUSETALK_MLX_DIR (converted MLX weights) or MUSETALK_WEIGHTS"}
-        return {"found": bool(p), "how": "MUSETALK_BIN or musetalk-mlx-offline on PATH", "path": p, "note": None}
-
-    def command(self, req, out):
-        f = self.find()
-        if not f["found"]:
-            raise NotFound("MuseTalk is not installed: set MUSETALK_BIN and MUSETALK_MLX_DIR")
-        cmd = [f["path"]]
-        if os.environ.get("MUSETALK_MLX_DIR"):
-            cmd += ["--mlx-dir", os.environ["MUSETALK_MLX_DIR"]]
-        else:
-            cmd += ["--weights", os.environ["MUSETALK_WEIGHTS"]]
-        cmd += ["--audio", req["audio"], "--video", req["video"], "--out", out, "--fps", str(FPS)]
-        return cmd, {"frames": int(round(req["seconds"] * FPS))}
-
-
 class MMAudio(Backend):
     name = "mmaudio"
     label = "MMAudio (sound for a silent clip)"
@@ -567,7 +537,7 @@ class MMAudio(Backend):
         return cmd, {}
 
 
-BACKENDS = {b.name: b for b in (LtxMlx(), H3Comfy(), H3Mlx(), H3Metal(), Parallax(), KenBurns(), SeedVR2(), MuseTalk(), MMAudio())}
+BACKENDS = {b.name: b for b in (LtxMlx(), H3Comfy(), H3Mlx(), H3Metal(), Parallax(), KenBurns(), SeedVR2(), MMAudio())}
 VIDEO = ("h3-metal", "h3-mlx", "h3", "ltx-mlx")
 GENERATORS = ("ltx-mlx", "h3", "h3-mlx", "h3-metal", "parallax", "kenburns")
 

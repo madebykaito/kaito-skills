@@ -244,9 +244,9 @@ lv_env() {
   comfy_env
   COMFY_URL=http://127.0.0.1:1; KAITO_FREE_COMFY=0; KAITO_CAFFEINATE=0; TIME_BIN=/nonexistent
   KAITO_MEM_FREE_GB=40; KAITO_MEM_TOTAL_GB=48; FAKE_ENGINE_LOG="$HOME/engine.log"
-  LTX_MLX_BIN=/nonexistent/ltx-2-mlx; MUSETALK_BIN=/nonexistent/musetalk; DEPTHFLOW_PYTHON=
+  LTX_MLX_BIN=/nonexistent/ltx-2-mlx; DEPTHFLOW_PYTHON=
   export COMFY_URL KAITO_FREE_COMFY KAITO_CAFFEINATE TIME_BIN KAITO_MEM_FREE_GB KAITO_MEM_TOTAL_GB FAKE_ENGINE_LOG
-  export LTX_MLX_BIN MUSETALK_BIN DEPTHFLOW_PYTHON
+  export LTX_MLX_BIN DEPTHFLOW_PYTHON
   unset H3_MLX_BIN H3_MLX_DIR H3_METAL_BIN H3_METAL_MODEL H3_METAL_SSD MMAUDIO_DIR MMAUDIO_PYTHON KAITO_VIDEO_BACKEND
   unset KAITO_VIDEO_ORDER LTX_MLX_MODEL LTX_MLX_MODE LTX_MLX_LOW_RAM LTX_MLX_NEED_GB H3_NEED_GB FFMPEG_BIN FFPROBE_BIN
   unset MINIMAX_H3_CHECKPOINT MINIMAX_H3_TURBO_LORA FAKE_ENGINE_FFMPEG FAKE_ENGINE_AUDIO FAKE_ENGINE_FAIL
@@ -620,7 +620,7 @@ test_lv_doctor_reports_every_backend() {
   mk_home; lv_env
   LTX_MLX_BIN="$ENGINE"; export LTX_MLX_BIN
   python3 "$LV" doctor > "$HOME/res" 2> "$HOME/err" || { cat "$HOME/err"; exit 1; }
-  for b in ltx-mlx h3 h3-mlx h3-metal parallax kenburns seedvr2 musetalk mmaudio; do
+  for b in ltx-mlx h3 h3-mlx h3-metal parallax kenburns seedvr2 mmaudio; do
     grep -q "^$b.found=" "$HOME/res" || { echo "  no line for $b"; cat "$HOME/res"; exit 1; }
     grep -q "^$b.refuse_below_gb=" "$HOME/res" || exit 1
   done
@@ -751,7 +751,6 @@ test_lv_lipsync_with_ltx_audio_to_video() {
   mkdir -p "$PROJ/voice"
   ffmpeg -v error -y -f lavfi -i "sine=frequency=220:duration=10" "$PROJ/voice/voice.wav" || exit 1
   python3 "$LV" lipsync --project "$PROJ" --shot s01 > /dev/null 2>&1; assert_eq "$?" 4 "ltx not installed"
-  python3 "$LV" lipsync --project "$PROJ" --shot s01 --engine musetalk > /dev/null 2>&1; assert_eq "$?" 4 "musetalk not installed"
   LTX_MLX_BIN="$ENGINE"; export LTX_MLX_BIN
   python3 "$LV" lipsync --project "$PROJ" --shot s02 --seed 3 > "$HOME/res" 2> "$HOME/err" || { cat "$HOME/err"; exit 1; }
   grep -q '^s02.take=takes/s02/clip-1.mp4$' "$HOME/res" || { cat "$HOME/res"; exit 1; }

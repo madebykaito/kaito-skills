@@ -1,6 +1,6 @@
 #!/bin/sh
 # A fake video engine for the local-video tests: stands in for ltx-2-mlx, the H3 engines, DepthFlow's Python,
-# musetalk-mlx-offline, MMAudio's Python and ffmpeg (for Ken Burns). It never loads a model.
+# MMAudio's Python and ffmpeg (for Ken Burns). It never loads a model.
 #  - appends its arguments to $FAKE_ENGINE_LOG, one per line, then a line "----"
 #  - writes the output named by -o, --output or --out, else the last argument
 #  - FAKE_ENGINE_FAIL=1 exits 1 without output; --info and --help exit 0

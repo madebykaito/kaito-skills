@@ -15,10 +15,10 @@ eng_home() {
   SVARA_PYTHON=/nonexistent/py; PARLER_PYTHON=/nonexistent/py; MLX_AUDIO_PYTHON=/nonexistent/py; OLLAMA_BIN=/nonexistent/ollama
   WHISPER_CPP=/nonexistent/whisper; MFLUX_BIN_DIR=/nonexistent/mflux; COMFY_URL=http://127.0.0.1:1
   LTX_MLX_BIN=/nonexistent/ltx; H3_MLX_DIR=/nonexistent/h3mlx; H3_METAL_BIN=/nonexistent/h3; DEPTHFLOW_PYTHON=/nonexistent/py
-  MUSETALK_BIN=/nonexistent/musetalk; MMAUDIO_DIR=/nonexistent/mmaudio; JUDGE_PYTHON=/nonexistent/py
+  MMAUDIO_DIR=/nonexistent/mmaudio; JUDGE_PYTHON=/nonexistent/py
   IDENTITY_PYTHON=/nonexistent/py; LIKENESS_PYTHON=/nonexistent/py; OCR_BIN=/nonexistent/ocr
   export SVARA_PYTHON PARLER_PYTHON MLX_AUDIO_PYTHON OLLAMA_BIN WHISPER_CPP MFLUX_BIN_DIR COMFY_URL LTX_MLX_BIN H3_MLX_DIR \
-    H3_METAL_BIN DEPTHFLOW_PYTHON MUSETALK_BIN MMAUDIO_DIR JUDGE_PYTHON IDENTITY_PYTHON LIKENESS_PYTHON OCR_BIN
+    H3_METAL_BIN DEPTHFLOW_PYTHON MMAUDIO_DIR JUDGE_PYTHON IDENTITY_PYTHON LIKENESS_PYTHON OCR_BIN
 }
 # comfy_stub: a local server that answers like ComfyUI; COMFY_URL points at it.
 comfy_stub() {
@@ -66,7 +66,7 @@ test_registry_is_complete() {
     const need = "tts captions transcribe align image likeness identity judge ocr video lipsync video-sound upscale music shortform llm-bulk publish-instagram publish-social email analytics crm".split(" ");
     const must = ("svara indic-parler maya2 rumik-oss chatterbox-v3 sarvam edge-tts chromium whisper-cpp qwen3-forced-aligner " +
       "mflux-z-image-turbo flux3-image-klein qwen-image-2.1 krea-2 flux2-klein-4b mflux-seedvr2 dlib insightface mlx-vlm " +
-      "apple-vision tesseract comfyui minimax-h3 minimax-h3-mlx minimax-h3-metal ltx-2-mlx ltx depthflow musetalk mmaudio " +
+      "apple-vision tesseract comfyui minimax-h3 minimax-h3-mlx minimax-h3-metal ltx-2-mlx ltx depthflow mmaudio " +
       "seedvr2 acestep moneyprinterturbo ollama host-llm instagram-graph postiz smtp ses listmonk umami twenty").split(" ");
     const bad = [];
     for (const c of need) if (!(r.capabilities[c] || []).length) bad.push("capability " + c);
@@ -90,7 +90,7 @@ test_registry_is_complete() {
     has("image", ["flux3-image-klein", "qwen-image-2.1", "krea-2", "flux2-klein-4b"]);
     has("upscale", ["seedvr2", "mflux-seedvr2"]);
     has("video", ["ltx-2-mlx", "minimax-h3-mlx", "minimax-h3-metal", "minimax-h3", "depthflow"]);
-    has("lipsync", ["ltx-2-mlx", "musetalk"]); has("video-sound", ["mmaudio"]); has("judge", ["mlx-vlm"]);
+    has("lipsync", ["ltx-2-mlx"]); has("video-sound", ["mmaudio"]); has("judge", ["mlx-vlm"]);
     has("identity", ["insightface", "dlib"]); has("ocr", ["apple-vision", "tesseract"]);
     has("align", ["qwen3-forced-aligner", "whisper-cpp"]); has("tts", ["maya2", "rumik-oss", "chatterbox-v3"]);
     if (r.capabilities.video.includes("wan-comfyui")) bad.push("wan-comfyui is in the default video order, but no Wan workflow ships");

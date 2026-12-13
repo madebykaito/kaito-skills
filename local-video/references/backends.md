@@ -58,14 +58,6 @@ The same moves as the older `kenburns` command, at the project size. Seconds, no
 - Files: `diffusion_models/seedvr2_7b_int8_convrot.safetensors` (the default, from Comfy-Org's workflow templates) or `seedvr2_3b_int8_convrot.safetensors` with `--model 3b`, and `vae/seedvr2_ema_vae_fp16.safetensors`.
 - Need: 24 GB for 7B (estimate), 14 GB for 3B.
 
-## musetalk: MuseTalk 1.5 on MLX
-
-- Upstream: `dahai80/musetalk-mlx` (Apache-2.0), which needs `dahai80/fusion-mlx`. Verified in `musetalk_mlx/tools/offline_infer.py` (pushed 26 Nov 2026). The console script is `musetalk-mlx-offline`.
-- Set `MUSETALK_BIN` and either `MUSETALK_MLX_DIR` (weights converted with `musetalk-mlx-convert`) or `MUSETALK_WEIGHTS` (the PyTorch layout). Whether `mlx-community/MuseTalk-1.5-fp16` loads as `--mlx-dir` is not verified.
-- Call: `musetalk-mlx-offline --mlx-dir D --audio SLICE.wav --video CLIP --out O --fps 24`. It loops the base video under the audio and muxes the audio in.
-- A young project (a handful of stars). Prefer `ltx-mlx` lip sync; use MuseTalk to dub a clip you already like.
-- Not working on 12 Dec 2026 (real run on the 48 GB M5 Max): `musetalk-mlx-download` returns 401; weights made with `musetalk-mlx-convert` fail to load (VAE key mismatch); the PyTorch layout (`MUSETALK_WEIGHTS`, needs torch in its venv) loads but also wants DWPose and face-parsing weights converted by hand, then `offline_infer.py` stops with `'tuple' object has no attribute 'shape'`. Use `ltx-mlx` lip sync until upstream fixes these.
-
 ## mmaudio: sound for a silent clip
 
 - Upstream: `hkchengrex/MMAudio` (`demo.py`). It runs on MPS when CUDA is missing.
@@ -81,7 +73,6 @@ The same moves as the older `kenburns` command, at the project size. Seconds, no
 | h3-metal | 14 with SSD streaming, 44 without | bench, 48 GB M5 Max: 10.5 GB peak, 817 s for 5 s |
 | parallax | 3 | bench, 48 GB M5 Max: 2.1 GB first run, 0.5 GB warm |
 | seedvr2 | 24 (7B), 14 (3B) | estimate; bench, 48 GB M5 Max: 2x of a 3 s 480x864 clip took 393 s (7B) and 373 s (3B) |
-| musetalk | 6 | upstream targets 4 GB |
 | mmaudio | 20 | real run, 48 GB M5 Max: 18.7 GB peak, 815 s for 5 s of sound (first run, weights downloaded) |
 
 Override any of them with `--need-gb` or `<BACKEND>_NEED_GB` (for example `H3_MLX_NEED_GB=16`). Replace the estimates with `bench` numbers from the 48 GB M5 Max.

@@ -129,10 +129,10 @@ Bugs this run found, now fixed:
 
 - `shot-judge` IMG-1 blocked every product shot: OCR read the pack's own label (`LUMEN | FIRST FLUSH | 100 g`) as generated text. On a shot with `visual.product`, words that OCR also reads on the product sheet now pass, and the note names them. New test: `test_product_label_is_not_generated_text`.
 - `shot-judge` VID-9 blocked every H3 take: H3 works at 480x864, which is 1.2% off 9:16, and clips allowed only 1%. Clip takes now pass within 2%. Stills keep 1%.
+- MuseTalk is removed from `local-video` (backend, `lipsync --engine musetalk`, engine registry, docs and tests): it could not run, see the table above. `ltx-mlx` is the lip sync route.
 - `captions render` timed out when Brave was the only full browser: Brave hangs in headless screenshot mode on macOS. The lookup now takes a puppeteer or Playwright headless shell first, then Chrome, Chromium or Edge, and no longer uses Brave.
 
 ### Still open
 
 - FLUX 3 Image Klein and Krea 2 Turbo: gated on Hugging Face, so the owner must accept their terms before the takes can run.
-- MuseTalk, once upstream fixes the failures above.
 - `shot-judge calibrate` on 30 or more labelled takes, the listening test, and the three reference Reels (the Bengali fixture Reel above is a shorter stand-in for the explainer).
