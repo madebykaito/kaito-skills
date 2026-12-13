@@ -7,7 +7,7 @@ Marketing copy and prose. Interface text (buttons, errors, empty states) belongs
 | `copywriting` | Writing or rewriting marketing copy for a page: homepage, landing, pricing, feature, about. | The copy exists and only needs tightening: `copy-editing`. |
 | `copy-editing` | Existing marketing copy needs review, polish or proofreading. | Nothing is written yet: `copywriting`. |
 | `ogilvy` | The copy has to sell: positioning, headlines, promises, ads, long-form persuasion. | Neutral docs or UI text. |
-| `stop-slop` | Any prose reads as AI-written and needs the tells removed. | The problem is the argument, not the phrasing. |
+| `stop-slop` | Any prose reads as AI-written and needs the tells removed. Its Kaito addition `kaito-media.md` covers on-screen text and spoken scripts for Reels, and the tells of generated media. | The problem is the argument, not the phrasing. A Reel script lint is `video-script`; judging stills and clips is `shot-judge`. |
 
 Pairs:
 - New page copy: `copywriting`, then `stop-slop` as the last pass.

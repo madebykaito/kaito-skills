@@ -59,6 +59,34 @@ The Route line names these six in this order, `landing-page` first. Add one add-
 
 For a video of an existing site, replace steps 1 and 2 with `website-to-hyperframes`.
 
+## Local Reel
+
+A Reel, Short or vertical ad made on this Mac from one project folder ([contract](../../video-script/references/contract.md)). Run it in three stages. Each stage is its own task, often its own session, so the six-skill cap counts per stage. For an owner, resolve it with `business` first in every stage. Heavy steps run one model at a time; run them in the background and wait.
+
+Stage 1, plan:
+
+1. `video-script`: brief, research, hooks, the script and its lint. Stop for the user's yes after the brief, the hooks (they pick 1 of 3), and the script. Main. Hook judging may go to subagents at standard tier.
+2. `art-direction`: `look.json`, the look board and the character and product sheets. Show the board before any still. Main.
+3. `video-script`: the shot list, then gate 4. Then `video-script lines` writes the voiceover lines. Main.
+4. `voiceover --project`: the voice and word timings. Background.
+5. `video-script retime`, then `video-script lint` on the measured audio. Main.
+
+Stage 2, shots, per shot:
+
+1. `keyframes takes`, then `shot-judge still --all`. Keep the best take; on no pass, `shot-judge retry-plan`, three rounds at most.
+2. `keyframes finish` on the judged take.
+3. For a shot that needs motion: `local-video takes`, then `shot-judge clip --all`. Offer a parallax or Ken Burns move on the still first (`local-video takes --backend parallax`, else `--backend kenburns`).
+4. `local-video trim`, `local-video sound`, then `local-video upscale` on clips the judge marked ship.
+5. The person looks at each shot and approves it with `shot-judge gate --shot <id> --verdict ship`. Main.
+
+Stage 3, finish and publish:
+
+1. `music --project`: bed takes; the person picks one with `--take`.
+2. `captions render --project`: word-timed captions in the brand look.
+3. `reel-assemble --project`: `out/final-N.mp4` and `out/edl.json`. It refuses while any shot is not approved.
+4. `shot-judge final`, then the person's verdict with `shot-judge gate`. Do not record a verdict the person did not give.
+5. Publish with the AI label: `instagram-publish` or `social-publish` with `--project <dir>`, which reads `ai_label` from `receipt.json` and sets the AI disclosure. The founder approves the exact payload first.
+
 ## Research project
 
 1. `brainstorming-research`: question, method and scope into an approved design doc. Main.

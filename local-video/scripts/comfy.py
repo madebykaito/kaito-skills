@@ -297,7 +297,7 @@ def ensure_server(url=None, start=False, wait=300):
 @contextlib.contextmanager
 def heavy_lock(timeout=3600, poll=None):
     """One heavy model at a time across every agent on this Mac. A mkdir lock, as the build contract says."""
-    path = os.environ.get("KAITO_HEAVY_LOCK", LOCK_PATH)
+    path = os.environ.get("KAITO_HEAVY_LOCK") or LOCK_PATH
     poll = float(os.environ.get("KAITO_LOCK_POLL", 15)) if poll is None else poll
     t0 = time.time()
     told = False
@@ -307,6 +307,8 @@ def heavy_lock(timeout=3600, poll=None):
             break
         except FileExistsError:
             pass
+        if _reclaim_stale(path):
+            continue
         if time.time() - t0 > timeout:
             raise NeedsDecision(f"another heavy model run holds {path} and did not finish within {timeout:.0f}s. Try later, or check that nothing is stuck.")
         if not told:
@@ -341,6 +343,33 @@ def heavy_lock(timeout=3600, poll=None):
             pass
 
 
+def _reclaim_stale(path):
+    """Take over a lock whose owner died. Only when its pid file names a dead process and no check-comfy marker asks a
+    human to look first. A lock without a pid file (made by hand or by another tool) is never touched."""
+    try:
+        with open(os.path.join(path, "pid")) as f:
+            pid = int(f.read().strip() or 0)
+    except (OSError, ValueError):
+        return False
+    if pid <= 0 or os.path.exists(os.path.join(path, "check-comfy")):
+        return False
+    try:
+        os.kill(pid, 0)
+        return False  # alive
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        return False  # alive, owned by someone else
+    stale = f"{path}.stale.{os.getpid()}"
+    try:
+        os.rename(path, stale)  # only one waiter wins the rename
+    except OSError:
+        return False
+    shutil.rmtree(stale, ignore_errors=True)
+    log(f"removed a stale heavy-model lock left by process {pid}, which is no longer running")
+    return True
+
+
 @contextlib.contextmanager
 def heavy_session(url=None, start=False, need_gb=0.0, lock_timeout=3600, settle=3.0, preflight=None):
     """Lock, find ComfyUI, check the engine is installed, free whatever is loaded, check memory, yield a client, free again at the end."""
@@ -351,7 +380,7 @@ def heavy_session(url=None, start=False, need_gb=0.0, lock_timeout=3600, settle=
             raise NeedsDecision("ComfyUI is running another job. Wait for it to finish; two heavy models at once would swap.")
         if preflight:
             preflight(c)
-        c.deadline = time.monotonic() + 1750
+        c.deadline = time.monotonic() + float(os.environ.get("KAITO_HEAVY_SESSION_S", 1750))
         c.inflight = False
         c.job_id = None
         try:
@@ -397,11 +426,25 @@ _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 
 def load_template(path):
-    with open(path) as f:
-        t = json.load(f)
+    """(meta, graph) from a template file, or from a template already in memory ({"meta", "graph"} dict)."""
+    if isinstance(path, dict):
+        t = path
+    else:
+        with open(path) as f:
+            t = json.load(f)
     if not isinstance(t, dict) or "graph" not in t:
-        raise Usage(f"{path} is not a workflow template (needs 'meta' and 'graph')")
+        raise Usage(f"{path if not isinstance(path, dict) else 'template'} is not a workflow template (needs 'meta' and 'graph')")
     return t.get("meta", {}), t["graph"]
+
+
+_FP8 = re.compile(r"(fp8|float8|e4m3|e5m2)", re.I)
+
+
+def refuse_fp8(names):
+    """Apple GPUs (MPS) have no fp8: such files fail or produce noise. Refuse them before anything loads."""
+    bad = sorted({str(n) for n in names if isinstance(n, str) and _FP8.search(n)})
+    if bad:
+        raise NeedsDecision(f"fp8 model files do not run on Apple GPUs: {', '.join(bad)}. Use an fp16, bf16, int8 or GGUF file instead.")
 
 
 def fill(node, params):
@@ -441,6 +484,7 @@ def coerce(meta, overrides):
 def resolve_models(c, meta, params, graph=None):
     """Check each model file the template names is known to ComfyUI. Returns {plain name: name ComfyUI lists}."""
     seen = {}
+    refuse_fp8([fill(m["file"], params) for m in meta.get("models", [])])
     for m in meta.get("models", []):
         want = fill(m["file"], params)
         opts = c.options(m["node"], m["input"])
@@ -479,11 +523,12 @@ def run_template(c, template, params, out_dir, timeout=3600):
     t0 = time.time()
     remaining = c.deadline - time.monotonic()
     if remaining <= 0:
-        raise NeedsDecision("heavy-model session reached its 30 minute limit")
+        raise NeedsDecision("heavy-model session reached its time limit (KAITO_HEAVY_SESSION_S, default 1750 s)")
     c.inflight = True
     pid = c.submit(graph)
     c.job_id = pid
-    log(f"submitted {meta.get('name', os.path.basename(template))} as {pid}")
+    shown = meta.get("name") or (os.path.basename(template) if isinstance(template, str) else "workflow")
+    log(f"submitted {shown} as {pid}")
     entry = c.wait(pid, timeout=min(timeout, remaining))
     c.inflight = False
     files = c.download(entry, out_dir)

@@ -6,9 +6,11 @@
    "seed": 77001,
    "steps": 8,
    "seconds": 5,
-   "megapixels": 0.2,
+   "megapixels": 0.4,
    "aspect": "9:16 (Portrait Widescreen)",
-   "prefix": "video/kaito_h3"
+   "prefix": "video/kaito_h3",
+   "lora": "H3-PK-Parasyte-Turbo.safetensors",
+   "lora_strength": 1.5
   },
   "engine": "h3",
   "need_gb": 26,
@@ -41,7 +43,7 @@
    }
   ],
   "output": "video",
-  "note": "Parasyte turbo LoRA 1.5, AdaLN strip, sigma shift 12/3, er_sde with beta57, 8 steps"
+  "note": "Turbo LoRA (default Parasyte, strength 1.5), AdaLN strip, sigma shift 12/3, er_sde with beta57, 8 steps. 0.4 MP is about 480x864 in portrait. Never fewer than 6 steps with a Turbo LoRA."
  },
  "graph": {
   "unet": {
@@ -57,8 +59,8 @@
      "unet",
      0
     ],
-    "lora_name": "H3-PK-Parasyte-Turbo.safetensors",
-    "strength_model": 1.5
+    "lora_name": "{{lora}}",
+    "strength_model": "{{lora_strength}}"
    }
   },
   "adaln": {

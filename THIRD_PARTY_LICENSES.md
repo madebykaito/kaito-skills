@@ -17,7 +17,7 @@ require. Everything else in this repository is covered by [`LICENSE`](LICENSE).
 | `hyperframes/hyperframes`, `hyperframes/hyperframes-cli`, `hyperframes/hyperframes-media`, `hyperframes/hyperframes-registry`, `hyperframes/website-to-hyperframes`, `hyperframes/remotion-to-hyperframes`, `contribute-catalog`, `gsap`, `animejs`, `waapi`, `css-animations`, `lottie`, `three`, `typegpu`, `tailwind` | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) v0.10.35 (refreshed core skills and pinned CLI), HeyGen, Inc. | Apache-2.0, also in [hyperframes/LICENSE](hyperframes/LICENSE) |
 | `frontend-design` | Anthropic | Apache-2.0 |
 | `vercel-react-best-practices`, `web-design-guidelines` | Vercel; `vercel-react-best-practices` from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) commit `18e8440f8e9eebe072fe1617bf19af957e942a97` | MIT |
-| `stop-slop` | Hardik Pandya | MIT |
+| `stop-slop` | Hardik Pandya. `stop-slop/kaito-media.md` (script and media checks for Reels) is a Kaito addition under the repository [MIT license](LICENSE), not part of upstream. | MIT |
 | `conductor-rewrite-performance`, `linear-local-first-architecture` | brotzky/performance-skills (the repository is no longer public) | not confirmed: no license text was vendored |
 | `higgsfield/higgsfield-brandkit`, `higgsfield/higgsfield-faceless-video`, `higgsfield/higgsfield-generate`, `higgsfield/higgsfield-marketplace-cards`, `higgsfield/higgsfield-product-photoshoot`, `higgsfield/higgsfield-soul-id`, `higgsfield/higgsfield-video-explainer`, `higgsfield/higgsfield-websites`, `higgsfield/higgsfield-youtube-thumbnail` | [higgsfield-ai/skills](https://github.com/higgsfield-ai/skills), Higgsfield AI | MIT |
 | `design-taste-frontend` | [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill) v2.5.1 (`skills/taste-skill`), Leonxlnx | MIT |
@@ -43,6 +43,7 @@ require. Everything else in this repository is covered by [`LICENSE`](LICENSE).
 | `app-store-screenshots` | [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots), Parth Jadhav | MIT |
 | `adversarial-review`, `ogilvy`, `tailwind-v4`, `visual-style-presets` | [boraoztunc/skills](https://github.com/boraoztunc/skills), Bora Öztunç | MIT, stated in its README; the repository ships no license file of its own |
 | `local-video/workflows/h3_t2v.json`, `h3_i2v.json` | Node graphs rebuilt from the MiniMax H3 recipe in [Bambushu/minimax-h3-mac](https://github.com/Bambushu/minimax-h3-mac) (MacMax, MAD IT), itself derived from the ComfyUI `video_minimax_h3_t2v` template (Comfy Org). The model weights are not bundled and keep their own licences, including the MiniMax H3 Community License. | MIT |
+| `local-video/workflows/seedvr2_upscale.json`, `seedvr2_3b_upscale.json` | Node graphs for SeedVR2 7B and 3B upscaling built on the native ComfyUI SeedVR2 nodes (`comfy_extras/nodes_seedvr.py`, Comfy Org). The int8 model files are named as in Comfy Org's workflow templates. The graphs' `meta` does not state a source graph or licence. The model weights are not bundled and keep their own licences. | unverified |
 | `@colbymchenry/codegraph` | [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph), installed by `./setup` from npm at the version in `codegraph.version`. A dependency, not vendored. | MIT |
 
 ## Kaito skills in bundles
@@ -54,6 +55,14 @@ These skills are authored here and use the repository [MIT license](LICENSE).
 | `sales/sales-outreach`, `sales/sales-qualify`, `sales/sales-retro`, `sales/sales-review` | Kaito Junior | MIT |
 | `marketing/marketing-brief`, `marketing/marketing-retro`, `marketing/marketing-review` | Kaito Junior | MIT |
 | `instagram/instagram-insights`, `instagram/instagram-publish` | Kaito Junior | MIT |
+
+## Kaito skills at the top level
+
+These skills are authored here, sit in their own top-level folders and use the repository [MIT license](LICENSE).
+
+| Skills | Source | License |
+|---|---|---|
+| `video-script`, `art-direction`, `shot-judge` | Kaito Junior | MIT |
 
 ## Notices carried from upstream
 

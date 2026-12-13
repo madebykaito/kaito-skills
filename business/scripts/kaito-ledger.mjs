@@ -16,7 +16,7 @@ import { unresolvedPostizDispatch } from '../handlers/dispatch.mjs';
 import { EMAIL_ACTION, parseEmail, emailRefusal } from './kaito-email-policy.mjs';
 
 const USAGE = `usage: kaito-ledger.mjs <command>
-  propose --owner <id> --account <handle> --action <verb> [--text-file f] [--media f ...] [--disclosure ai|none] [--due <when>] [--retry-of <ref>] [--json]
+  propose --owner <id> --account <handle> --action <verb> [--text-file f] [--media f ...] [--disclosure ai|none] [--project <reel dir>] [--due <when>] [--retry-of <ref>] [--json]
   status <ref> [--json]
   list [--owner <id>] [--state <s>] [--due-before <when>] [--ready] [--json]
   claim <ref> --digest <sha256> [--json]
@@ -40,6 +40,36 @@ function newRef(db) {
   }
 }
 
+// A Reel project's ai_label (receipt.json, else shots.json) decides the AI disclosure of a publish action.
+// Instagram, X and YouTube carry a platform AI label; LinkedIn has none through Postiz, so the person sets it by hand.
+const AI_LABEL_ACTIONS = /^(instagram\.[a-z]+\.publish|social\.(x|youtube)\.publish)$/;
+const MANUAL_LABEL_ACTIONS = /^social\.linkedin(-page)?\.publish$/;
+
+export function projectAiLabel(dir) {
+  for (const name of ['receipt.json', 'shots.json']) {
+    const f = path.join(dir, name);
+    if (!fs.existsSync(f)) continue;
+    let doc;
+    try { doc = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { fail(EXIT.usage, `--project: cannot read ${name}`); }
+    if (typeof doc?.ai_label === 'boolean') return doc.ai_label;
+  }
+  fail(EXIT.usage, `--project: no ai_label in receipt.json or shots.json under ${dir}`);
+}
+
+function projectDisclosure(args, text) {
+  const label = projectAiLabel(args.project);
+  if (!label) return { disclosure: args.disclosure ?? 'none', label, manual: false };
+  if (MANUAL_LABEL_ACTIONS.test(args.action)) return { disclosure: args.disclosure ?? 'none', label, manual: true };
+  if (!AI_LABEL_ACTIONS.test(args.action)) fail(EXIT.usage, `--project ai_label is true, but ${args.action} has no AI label`);
+  if (args.disclosure === 'none') fail(EXIT.human, 'the Reel project has ai_label true; propose it with --disclosure ai');
+  if (args.action.startsWith('social.')) {
+    let settings;
+    try { settings = JSON.parse(text?.toString('utf8') ?? '').settings; } catch { settings = null; }
+    if (settings?.made_with_ai !== true) fail(EXIT.usage, 'the Reel project has ai_label true; set settings.made_with_ai to true in the post JSON');
+  }
+  return { disclosure: 'ai', label, manual: false };
+}
+
 function readFileArg(f, label) {
   let st;
   try { st = fs.statSync(f); } catch { fail(EXIT.notFound, `${label} not found: ${f}`); }
@@ -48,12 +78,12 @@ function readFileArg(f, label) {
 }
 
 export function proposeAction(args, attach) {
-  only(args, ['_', 'owner', 'account', 'action', 'text-file', 'media', 'disclosure', 'due', 'retry-of', 'json']);
+  only(args, ['_', 'owner', 'account', 'action', 'text-file', 'media', 'disclosure', 'project', 'due', 'retry-of', 'json']);
   const owner = checkOwnerId(args.owner);
   const account = args.account;
   if (!account || account.length > 128 || /[\u0000-\u001f\u007f]/.test(account)) fail(EXIT.usage, 'propose needs --account <handle>');
   if (!args.action || !ACTION_VERB.test(args.action)) fail(EXIT.usage, 'propose needs --action <verb> (lowercase, for example instagram.reel.publish)');
-  const disclosure = args.disclosure ?? 'none';
+  let disclosure = args.disclosure ?? 'none';
   if (!['ai', 'none'].includes(disclosure)) fail(EXIT.usage, '--disclosure is ai or none');
   if (!args['text-file'] && !args.media?.length) fail(EXIT.usage, 'propose needs --text-file or --media');
 
@@ -71,6 +101,12 @@ export function proposeAction(args, attach) {
 
   // Read and store every file before touching the database, so the row only names stored bytes.
   const text = args['text-file'] ? canonicalText(readFileArg(args['text-file'], 'text file')) : null;
+  let aiLabel = null;
+  if (args.project !== undefined) {
+    const p = projectDisclosure(args, text);
+    disclosure = p.disclosure;
+    aiLabel = p;
+  }
   const mediaBufs = (args.media ?? []).map((f) => ({ f, buf: readFileArg(f, 'media file') }));
   if (args.action === EMAIL_ACTION && disclosure !== 'none') fail(EXIT.usage, 'put any email disclosure in the approved body');
   const email = args.action === EMAIL_ACTION ? parseEmail(text, account, mediaBufs.length) : null;
@@ -109,6 +145,7 @@ export function proposeAction(args, attach) {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'proposed', ?, ?)`).run(ref, op_key, owner, account, args.action, textSha, JSON.stringify(media.map((m) => m.sha)), disclosure, due_at, JSON.stringify(payload), digest, at, at);
       event(db, ref, 'proposed', { digest });
       attach?.(db, ref);
+      if (aiLabel?.label) return { ref, digest, ai_label: true, ...(aiLabel.manual && { ai_label_manual: true }) };
       return { ref, digest };
     });
   } finally {
@@ -118,6 +155,11 @@ export function proposeAction(args, attach) {
 
 function propose(args) {
   const r = proposeAction(args);
+  if (r.ai_label) {
+    process.stderr.write(r.ai_label_manual
+      ? 'ai_label=true: this platform takes no AI label through the API. Tell the person to switch on its AI label by hand when the post goes up.\n'
+      : 'ai_label=true: the AI label (disclosure ai) is on this post.\n');
+  }
   if (args.json) process.stdout.write(`${JSON.stringify(r)}\n`);
   else printKv(r);
   return EXIT.ok;

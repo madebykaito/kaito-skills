@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "aspect": "9:16",
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 24,
+  "language": "bn-IN",
+  "duration_ms": 9000,
+  "ai_label": true,
+  "shots": [
+    {
+      "id": "s01",
+      "role": "hook",
+      "line_id": "l01",
+      "share": 1.0,
+      "start_ms": 0,
+      "duration_ms": 2400,
+      "vo": {
+        "text": "তিরিশ সেকেন্ডে চা হয় না।",
+        "provider_text": "তিরিশ সেকেন্ডে চা হয় না।",
+        "measured_ms": null
+      },
+      "on_screen_text": {
+        "text": "৩০ সেকেন্ড? না।",
+        "zone": "top",
+        "in_ms": 0,
+        "out_ms": 2400
+      },
+      "visual": {
+        "type": "generated_video",
+        "description": "Someone rushes a tea bag",
+        "first_frame": "A woman at an office desk at night holds a tea bag just above a white cup, subject on the left third, clean wall above her",
+        "last_frame": null,
+        "motion": "subject: she lifts the tea bag out and drops it on a saucer",
+        "camera": "locked",
+        "shot_size": "medium",
+        "subject_position": "left_third",
+        "text_zone": "top",
+        "characters": [
+          "c1"
+        ],
+        "product": null,
+        "references": [
+          "sheets/c1.png"
+        ],
+        "prompt": null,
+        "negative_prompt": null,
+        "model": null,
+        "seed": null
+      },
+      "audio": {
+        "sfx": [],
+        "room_tone": "quiet office",
+        "keep_clip_audio": false
+      },
+      "transition_in": "cut",
+      "claim": {
+        "text": null,
+        "source_ref": null
+      },
+      "status": {
+        "stage": "planned",
+        "still": null,
+        "clip": null,
+        "takes": {
+          "still": [],
+          "clip": []
+        },
+        "verdict": null,
+        "score": null
+      }
+    },
+    {
+      "id": "s02",
+      "role": "proof",
+      "line_id": "l02",
+      "share": 1.0,
+      "start_ms": 2400,
+      "duration_ms": 3600,
+      "vo": {
+        "text": "ভালো পাতার লাগে তিন মিনিট।",
+        "provider_text": "ভালো পাতার লাগে তিন মিনিট।",
+        "measured_ms": null
+      },
+      "on_screen_text": null,
+      "visual": {
+        "type": "parallax",
+        "description": "Loose leaves opening in hot water",
+        "first_frame": "Top-down view of a glass pot with tea leaves unfurling, pot in the center, steel tiffin at the edge",
+        "last_frame": null,
+        "motion": "subject: none",
+        "camera": "push_in",
+        "shot_size": "top_down",
+        "subject_position": "center",
+        "text_zone": null,
+        "characters": [],
+        "product": null,
+        "references": [],
+        "prompt": null,
+        "negative_prompt": null,
+        "model": null,
+        "seed": null
+      },
+      "audio": {
+        "sfx": [],
+        "room_tone": "quiet office",
+        "keep_clip_audio": false
+      },
+      "transition_in": "cut",
+      "claim": {
+        "text": "three minutes",
+        "source_ref": "f1"
+      },
+      "status": {
+        "stage": "planned",
+        "still": null,
+        "clip": null,
+        "takes": {
+          "still": [],
+          "clip": []
+        },
+        "verdict": null,
+        "score": null
+      }
+    },
+    {
+      "id": "s03",
+      "role": "cta",
+      "line_id": "l03",
+      "share": 1.0,
+      "start_ms": 6000,
+      "duration_ms": 3000,
+      "vo": {
+        "text": "বায়োর লিংক থেকে অর্ডার করুন।",
+        "provider_text": "বায়োর লিংক থেকে অর্ডার করুন।",
+        "measured_ms": null
+      },
+      "on_screen_text": {
+        "text": "লিংক বায়োতে",
+        "zone": "bottom",
+        "in_ms": 6000,
+        "out_ms": 9000
+      },
+      "visual": {
+        "type": "generated_image",
+        "description": "The pack on the desk",
+        "first_frame": "The Lumen first flush pack on a wooden desk beside a full cup, pack on the right third, empty desk surface on the left",
+        "last_frame": null,
+        "motion": "subject: none",
+        "camera": "locked",
+        "shot_size": "close_up",
+        "subject_position": "right_third",
+        "text_zone": "bottom",
+        "characters": [],
+        "product": "packshot",
+        "references": [],
+        "prompt": null,
+        "negative_prompt": null,
+        "model": null,
+        "seed": null
+      },
+      "audio": {
+        "sfx": [],
+        "room_tone": "quiet office",
+        "keep_clip_audio": false
+      },
+      "transition_in": "cut",
+      "claim": {
+        "text": null,
+        "source_ref": null
+      },
+      "status": {
+        "stage": "planned",
+        "still": null,
+        "clip": null,
+        "takes": {
+          "still": [],
+          "clip": []
+        },
+        "verdict": null,
+        "score": null
+      }
+    }
+  ]
+}

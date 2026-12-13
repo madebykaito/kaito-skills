@@ -391,3 +391,11 @@ Wh- openers become a crutch. "What makes this hard is..." becomes "The constrain
 > "The best teams optimize for learning, not productivity."
 
 **Changes:** Direct claim. No rhetorical scaffolding.
+
+---
+
+## Kaito addition: spoken scripts and media
+
+This section is not part of the upstream stop-slop skill. It was added in Kaito Skills.
+
+Stop Slop above covers written prose. For a script that will be spoken, or for images and video, see [kaito-media.md](kaito-media.md). In short: lint a Reel script with `video-script`, judge stills, clips and the final cut with `shot-judge`.

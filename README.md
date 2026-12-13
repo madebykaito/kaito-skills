@@ -224,22 +224,32 @@ Image, video, audio, and sites through the Higgsfield CLI. Needs a Higgsfield ac
 | [`higgsfield-brandkit`](higgsfield/higgsfield-brandkit/) | Full brand systems: logo marks, palettes, mockups, decks. |
 | [`higgsfield-websites`](higgsfield/higgsfield-websites/) | Build and deploy websites, apps, and games. |
 
+### Local Reel (plan, look, judge)
+
+A Reel made on this Mac from one project folder. These skills plan and check it; the skills below make the stills, clips, voice, captions, music and the edit. Python 3 only.
+
+| Skill | What it does |
+|---|---|
+| [`video-script`](video-script/) | Brief, research from real audience words, 15 to 20 hooks picked by pairwise judging, a native Bengali, Hindi or English script with sourced claims, a lint (SCR-1 to SCR-19), the shot list, the voiceover lines file and retiming to real audio. |
+| [`art-direction`](art-direction/) | The look in `look.json`: market codes, palette in roles, one type family, camera, light, grade, caption style, safe zone and banned words. Prints each shot's prompt block, renders a look board and registers character and product sheets. |
+| [`shot-judge`](shot-judge/) | Judges still takes, clip takes and the final cut with ffmpeg checks, OCR, a local vision model and a face check, writes `receipt.json`, plans retries and records the person's verdict per shot and for the final. |
+
 ### Local stills (mflux)
 
 Images made on this Mac with mflux. No account or credits.
 
 | Skill | What it does |
 |---|---|
-| [`keyframes`](keyframes/) | Styled stills and same-face stills with Z-Image-Turbo and FLUX.2 klein, sized for Reels, with a sidecar per image and an optional likeness score. |
+| [`keyframes`](keyframes/) | Still takes per Reel shot with a contact sheet, then the judged take finished at the project size. Routes each shot to Z-Image Turbo or FLUX.2 klein 4B (FLUX 3, Qwen-Image-2.1 and Krea 2 by override), writes the prompt in that model's style, trains a character LoRA and checks the install with `doctor`. Single and same-face stills still work alone. |
 
 ### Media (this Mac, local)
 
-Video and music made on your own machine through ComfyUI. No account, no credits. Needs Comfy Desktop and the model files.
+Video and music made on your own machine. No account, no credits. Needs the engines and model files installed by hand.
 
 | Skill | What it does |
 |---|---|
-| [`local-video`](local-video/) | Image to video and text to video (MiniMax H3, LTX), SeedVR2 upscale, Ken Burns from stills. |
-| [`music`](music/) | Instrumental beds with ACE-Step, several takes with different styles, 48 kHz WAV. |
+| [`local-video`](local-video/) | Clip takes from approved stills with MiniMax H3 (ComfyUI, MLX or Metal) or LTX-2 on MLX, depth parallax or Ken Burns for a camera move on a still, then trim, clip sound, lip sync and SeedVR2 upscale. `doctor` and `bench` check the backends. |
+| [`music`](music/) | Instrumental beds with ACE-Step through ComfyUI, several takes with different styles, 48 kHz WAV, levelled to a bed loudness and fitted to the piece. |
 
 ### Page types
 
@@ -300,8 +310,8 @@ Voice and caption tracks for Reels, Shorts and ads. Local first, ffmpeg required
 
 | Skill | What it does |
 |---|---|
-| [`voiceover`](voiceover/) | Rewrites a script for the ear, then svara-TTS, Indic Parler-TTS or Sarvam per line. Writes a 48 kHz voice and timed parts. |
-| [`captions`](captions/) | Caption PNGs drawn by headless Chrome so Indic conjuncts shape, timed from the parts. whisper.cpp transcripts of existing video. |
+| [`voiceover`](voiceover/) | Rewrites a script for the ear, then svara-TTS, Maya2, rumik-oss, Chatterbox, Indic Parler-TTS or Sarvam per line. Writes a 48 kHz voice at -16 LUFS, timed parts, word timings and measured words per second. |
+| [`captions`](captions/) | Caption PNGs drawn by headless Chrome so Indic conjuncts shape. Phrase captions from word times in the brand look, with an optional active-word highlight, or timed from the parts. whisper.cpp transcripts of existing video. |
 
 ### Performance and architecture
 
@@ -361,7 +371,7 @@ Run several brands from one Mac, one owner at a time.
 |---|---|
 | [`social-publish`](social-publish/) | Publish approved LinkedIn, X and YouTube posts through a self-hosted Postiz. |
 | [`business`](business/) | Owner records and the rules for business work: every job names its owner first, loads only that owner's memory, and sends nothing without your approval of the exact payload. `kaito-owner.mjs` adds, lists, binds and resolves owners. |
-| [`reel-assemble`](reel-assemble/) | Assemble vertical videos and check delivery specs. |
+| [`reel-assemble`](reel-assemble/) | Assemble a Reel project from approved shots on one timeline: brand on-screen text, one grade, voice, ducked music and clip sound, -14 LUFS, captions burned last, `out/final-N.mp4` and `out/edl.json`. Also a bare list of shots, and delivery spec checks. |
 | [`shortform-video`](shortform-video/) | Generate shorts with MoneyPrinterTurbo and run preflight. |
 | [`instagram-publish`](instagram/instagram-publish/) | Publishes approved Instagram images, Reels, Stories and carousels now or at a scheduled time. |
 | [`instagram-insights`](instagram/instagram-insights/) | Pulls Instagram account and media metrics into the business ledger. |
@@ -379,7 +389,7 @@ Run several brands from one Mac, one owner at a time.
 
 ## Known limits
 
-- `reel-assemble` needs ffmpeg and ffprobe. `shortform-video` needs a running local MoneyPrinterTurbo API, local material and configured TTS; Edge TTS uses a cloud service.
+- `reel-assemble` needs ffmpeg and ffprobe. Project mode also needs a Chromium browser and the `captions` skill for on-screen text, and refuses (exit 3) until every shot is approved with `shot-judge gate --shot`. `shortform-video` needs a running local MoneyPrinterTurbo API, local material and configured TTS; Edge TTS uses a cloud service.
 
 - Website metrics in `channel-retro` need an Umami API key. Instagram metrics come from the Insights pull.
 - Twenty sync needs a configured Kaito Lead object and a per-owner API key. See [Twenty setup](business/references/twenty.md).
@@ -391,11 +401,12 @@ Run several brands from one Mac, one owner at a time.
 - Windows: not tested by CI; reports and fixes are welcome. Setup runs in Git Bash (`setup.ps1` starts it). A user folder with a space in its name is not supported; use WSL. gstack tools are blocked by Smart App Control.
 - Bun is required only for `gstack`. Use `--no-gstack` to skip it.
 - Higgsfield skills need a Higgsfield account and credits.
-- `voiceover` needs ffmpeg and Python 3, and a TTS engine: svara-TTS through mlx-audio (Apple silicon), Indic Parler-TTS, or Sarvam with an API key. Sarvam is a cloud call and needs the owner's consent. svara ignores tone. Run one heavy model at a time.
+- `video-script`, `art-direction` and `shot-judge` need Python 3. `art-direction board` needs a Chromium browser. `shot-judge` needs ffmpeg and ffprobe; its vision judge needs a python with mlx-vlm (`JUDGE_PYTHON`), its face check a python with InsightFace (`IDENTITY_PYTHON`), and OCR uses macOS Vision or tesseract. None of these are installed for you. A missing engine makes a check skipped and the verdict `hold`, never a pass. The judge screens; a person approves each shot and the final cut.
+- `voiceover` needs ffmpeg and Python 3, and a TTS engine: svara-TTS, Maya2, rumik-oss or Chatterbox through mlx-audio (Apple silicon), Indic Parler-TTS, or Sarvam with an API key. Sarvam is a cloud call and needs the owner's consent. svara and Maya2 turn tone into pace. Chatterbox has no Bengali. Word timings use Qwen3-ForcedAligner through mlx-audio (no Bengali or Hindi) or whisper.cpp (`whisper-cli` and `WHISPER_MODEL`); without them the times are estimates marked `"aligned": false`. Run one heavy model at a time.
 - `captions` needs ffmpeg and a Chromium browser (Chrome, Chromium or Edge; or set `CHROME`). Transcripts need whisper.cpp (`whisper-cli`) and a ggml model, which are not installed for you.
-- `keyframes` needs mflux (`uv tool install mflux`), Python 3 and ffmpeg. The first run of each model downloads several GB of weights to the Hugging Face cache, and a run needs about 16 GB of free RAM, so run one heavy model at a time. The pinned weights (Z-Image-Turbo, FLUX.2 klein 4B) are Apache-2.0; non-commercial weights are refused unless you pass `--noncommercial-ok`. The likeness score needs a python with dlib that you set up yourself (`LIKENESS_PYTHON`).
-- `local-video` and `music` run on Apple silicon through ComfyUI (Comfy Desktop) and need the model files downloaded by hand: MiniMax H3 is about 37 GB, SeedVR2 about 4 GB, ACE-Step about 10 GB, LTX is optional. They want a Mac with 48 GB; one heavy model runs at a time and a run is refused (exit 3) when free memory is below its need. An H3 clip takes about 9 minutes and a SeedVR2 upscale about 17 minutes per 5 s shot.
-- MiniMax H3 is under the MiniMax H3 Community License: not for use in the US, EU, UK or South Korea, and commercial use of the outputs needs a MiniMax licence. `local-video` prints it and needs `--license-ok`. The Ken Burns command and ffmpeg need no licence.
+- `keyframes` needs mflux pinned at 0.24.0 (`uv tool install mflux==0.24.0`), Python 3 and ffmpeg. Run `keyframes doctor` first. The first run of each model downloads 12 to 33 GB of weights to the Hugging Face cache, and one heavy model runs at a time. Z-Image Turbo and FLUX.2 klein 4B are Apache-2.0; FLUX.2 klein 9B is non-commercial and refused unless you pass `--noncommercial-ok`; the other models are recorded as unchecked (`keyframes licenses`). The likeness score needs a python with dlib that you set up yourself (`LIKENESS_PYTHON`).
+- `local-video` and `music` run on Apple silicon and want a Mac with 48 GB. Every engine and model file is installed by hand: MiniMax H3 through ComfyUI (about 37 GB of files), the H3 MLX or Metal builds, `ltx-2-mlx` (about 26 GB for the q8 pack), DepthFlow (AGPL-3.0), SeedVR2 and ACE-Step (about 10 GB) through ComfyUI. One heavy model runs at a time, and a run is refused (exit 3) when free memory is below its need. Speeds on the 48 GB M5 Max are not measured yet; run `local-video bench`.
+- MiniMax H3 is under the MiniMax H3 Community License: not for use in the US, EU, UK or South Korea, and commercial use of the outputs needs a MiniMax licence. `local-video i2v` and `t2v` print it and need `--license-ok`; project takes record it in the take sidecar. Parallax and Ken Burns need no model licence.
 - Skill hooks (`careful`, `freeze`, `guard`) work on Claude Code only.
 - Skill hooks last only for the session that loaded the skill.
 - Research hooks are not installed. `drift-report` runs on demand.

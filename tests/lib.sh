@@ -19,6 +19,8 @@ mk_home() {
   unset CODEX_HOME XDG_CONFIG_HOME KAITO_ANSWERS  # inherited values would point setup at real config
   unset TRELLO_KEY TRELLO_TOKEN PLANE_API_KEY PLANE_WORKSPACE PLANE_BASE_URL KAITO_TASKS_MANAGER KAITO_PLANE_PAGES
   unset LINEAR_API_KEY KAITO_LINEAR_PAGES
+  # ~/.kaito/media.env exported in the shell would point tests at real engines
+  unset JUDGE_PYTHON IDENTITY_PYTHON WHISPER_CPP WHISPER_MODEL MLX_AUDIO_PYTHON LTX_MLX_BIN LTX_MLX_MODEL
   KAITO_TRELLO_API=http://127.0.0.1:1; export KAITO_TRELLO_API  # fail closed: no test may reach real Trello
   KAITO_PLANE_API=http://127.0.0.1:1; export KAITO_PLANE_API    # nor real Plane
   KAITO_LINEAR_API=http://127.0.0.1:1; export KAITO_LINEAR_API  # nor real Linear

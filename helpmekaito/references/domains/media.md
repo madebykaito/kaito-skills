@@ -18,26 +18,38 @@ Every `higgsfield-*` skill runs the Higgsfield CLI and needs a Higgsfield accoun
 | `higgsfield-brandkit` | A full brand system made with Higgsfield: palette, logo, type, mockups, brandbook PPTX or PDF. |
 | `higgsfield-websites` | A site, app or game built and hosted on Higgsfield, or game art such as spritesheets. Only when the user wants Higgsfield hosting. |
 
+## Local Reel (plan, look, judge)
+
+A Reel made on this Mac from one project folder. The chain is the Local Reel recipe in [recipes.md](../recipes.md).
+
+| Skill | Use when |
+|---|---|
+| `video-script` | A Reel, Short or vertical ad needs a brief, research, hooks, a script, a shot list or a storyboard plan before any image, voice or clip is made. Lints the script (SCR-1 to SCR-19), writes the voiceover lines and retimes shots to real audio. |
+| `art-direction` | A Reel, ad or series needs one consistent look: `look.json`, a look board, a character or packshot sheet, realism rules for generated stills. |
+| `shot-judge` | Judging still takes, clip takes or the final cut, picking the best take, planning a retry, or "does this look like AI slop" for an image or video. A person approves each shot and the final with `shot-judge gate`. |
+
 ## Local stills (mflux)
 
 | Skill | Use when |
 |---|---|
-| `keyframes` | A still image made locally on this Mac: a styled still from a prompt and a brand style file, or a same-face still from reference photos, sized for Reels, with seed and weight license recorded. No account or credits. Needs mflux and the model weights; heavy, one model at a time. |
+| `keyframes` | Stills made locally on this Mac. In a Reel project: still takes per shot with a contact sheet, then `keyframes finish` on the judged take, with the model picked per shot (Z-Image Turbo or FLUX.2 klein 4B; FLUX 3, Qwen-Image-2.1 and Krea 2 by override) and a character LoRA when the face drifts. Alone: a styled still or a same-face still. Needs mflux 0.24.0 and the weights; run `keyframes doctor` first; heavy, one model at a time. |
 
 For cloud images use the Higgsfield skills above. `keyframes` is the route when the user wants local, free, or a seed that repeats.
 
 ## Local video and music (this Mac, no cloud)
 
-Both run through ComfyUI on Apple silicon, one heavy model at a time. Say so before the first run: they need Comfy Desktop with the model files installed, a lot of free RAM, and minutes of the whole machine.
+The Mac is a 48 GB M5 Max. One heavy model runs at a time across every agent. Say so before the first run: the engines and model files are installed by hand, a run needs a lot of free RAM and takes the whole machine for minutes.
 
 | Skill | Use when |
 |---|---|
-| `local-video` | A clip from a still or a prompt (MiniMax H3, LTX), a 2x upscale (SeedVR2), or a Ken Burns move on a photo (ffmpeg). The user wants it local or free of video API cost. |
-| `music` | Instrumental background music or a bed, with several takes to choose from (ACE-Step). |
+| `local-video` | Clip takes from approved stills (MiniMax H3 through ComfyUI, MLX or Metal; LTX-2 on MLX for drafts, first and last frame and lip sync), a depth parallax or Ken Burns move on a still, trim, clip sound, a SeedVR2 upscale, or a check of the backends with `local-video doctor` and `local-video bench`. The user wants it local or free of video API cost. |
+| `music` | Instrumental background music or a bed, with several takes to choose from (ACE-Step), levelled and fitted to the piece. |
+| `reel-assemble` | The approved shots, voice, captions and music of a Reel project cut into `out/final-N.mp4` with `out/edl.json`, or a delivery spec check. For an owner, `business` first ([business.md](business.md)). |
 
 Rules:
-- H3 is under the MiniMax H3 Community License: it restricts commercial use and some countries. The script prints it and needs `--license-ok`; check the work is not for a client or a paid post before passing it.
-- A still with a slow camera move (`local-video kenburns`) is seconds; an H3 clip is about nine minutes. Offer Ken Burns first when it is enough.
+- Offer a move on a still before a generated clip: `parallax` first, then `kenburns`. Both take seconds to minutes and need no video model. Generate a clip only when the shot needs real motion.
+- H3 is under the MiniMax H3 Community License: it restricts commercial use and some countries. `i2v` and `t2v` print it and need `--license-ok`; check the work is not for a client or a paid post before passing it.
+- Timings on this Mac are not measured yet. Run `local-video bench` and `keyframes doctor` before promising a time.
 - Higgsfield above is the cloud route when the user has credits and wants speed or a model the Mac cannot run.
 
 ## Design reference images
@@ -60,4 +72,7 @@ Overlap rules:
 - A landing page in the user's own repo is [pages.md](pages.md). `higgsfield-websites` only when it lives on Higgsfield.
 - A clip made on this Mac with no cloud is `local-video`; music for it is `music`. The same clip in the cloud is `higgsfield-generate`.
 - A narrated video from a topic is `higgsfield-faceless-video`. A video composed from HTML is `hyperframes` in [video.md](video.md).
+- A Reel script and shot list for the local chain is `video-script`. Story files for an HTML composition belong to `hyperframes`. A finished narrated video in the cloud is `higgsfield-faceless-video`.
+- Script lint is `video-script`. Prose tells are `stop-slop`. Review of stills, clips and the final cut is `shot-judge`.
+- The judge screens; it never ships. A person approves each shot (`shot-judge gate --shot`) before `reel-assemble`, and the final cut with `gate` before publishing.
 - Images and then code to match is `image-to-code` in [frontend.md](frontend.md).

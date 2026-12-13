@@ -236,3 +236,12 @@ test_scheduler_pulls_insights_once_per_day() {
   assert_eq "$(cat "$HOME/second")" "" no-second-pull
   cmp "$HOME/requests" "$HOME/requests-first"
 }
+
+test_reel_project_ai_label_passes_through() {
+  fixture
+  mkdir -p "$HOME/reel"; printf '{"version":1,"ai_label":true,"shots":[]}\n' > "$HOME/reel/shots.json"
+  proposal image --media "$HOME/photo.jpg" --project "$HOME/reel"
+  assert_eq "$(printf '%s' "$result" | jget ai_label)" true "ai_label in the proposal"
+  assert_eq "$(ledger status "$REF" --json | jget disclosure)" ai disclosure
+  expect 3 pub propose image --media "$HOME/photo.jpg" --project "$HOME/reel" --disclosure none --owner lumen-tea
+}

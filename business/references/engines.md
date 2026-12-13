@@ -42,20 +42,24 @@ Each provider reads one variable. It wins over `engines.json`, which wins over t
 |---|---|---|
 | svara | `SVARA_PYTHON` | Python in the mlx-audio env |
 | indic-parler | `PARLER_PYTHON` | Python in the Parler env |
+| maya2, rumik-oss, chatterbox-v3 | `MLX_AUDIO_PYTHON` | Python with mlx-audio. voiceover falls back to `SVARA_PYTHON`; the doctor does not |
 | sarvam | `SARVAM_KEY_FILE` | Key file |
 | edge-tts | `EDGE_TTS_BIN` | Binary |
 | chromium | `CHROME_HEADLESS` | Headless Chromium or Chrome binary |
-| whisper-cpp | `WHISPER_CPP_BIN` | Binary |
+| whisper-cpp | `WHISPER_CPP` | `whisper-cli`, or the folder that holds it. voiceover and captions also need `WHISPER_MODEL`, which the doctor does not check |
 | mlx-whisper | `MLX_WHISPER_BIN` | Binary |
-| mflux-z-image-turbo | `MFLUX_Z_IMAGE_BIN` | Binary |
-| flux2-klein-4b | `MFLUX_FLUX2_BIN` | Binary |
-| dlib | `DLIB_PYTHON` | Python with dlib |
-| comfyui | `COMFY_URL` | URL, for example `http://127.0.0.1:8189` |
-| wan-comfyui | `WAN_MODEL` | Model file |
-| minimax-h3 | `MINIMAX_H3_SCRIPT` | `render_h3_q5.py` |
-| ltx | `LTX_DIR` | Folder |
-| seedvr2 | `SEEDVR2_SCRIPT` | `upscale.py` |
-| acestep | `ACESTEP_SCRIPT` | `music.py` |
+| qwen3-forced-aligner | `MLX_AUDIO_PYTHON` | Python with mlx-audio. `ALIGN_MODEL` changes the model |
+| mflux-z-image-turbo, flux3-image-klein, qwen-image-2.1, krea-2, flux2-klein-4b, mflux-seedvr2 | `MFLUX_BIN_DIR` | Folder with the mflux programs, default `~/.local/bin` |
+| dlib | `LIKENESS_PYTHON` | Python with dlib and face_recognition |
+| insightface | `IDENTITY_PYTHON` | Python with insightface, onnxruntime, opencv and numpy |
+| mlx-vlm | `JUDGE_PYTHON` | Python with mlx-vlm. `JUDGE_MODEL` changes the model |
+| apple-vision, tesseract | `OCR_BIN` | One OCR program. It replaces both, as in shot-judge |
+| comfyui, minimax-h3, ltx, seedvr2, acestep | `COMFY_URL` | URL, for example `http://127.0.0.1:8189` |
+| minimax-h3-mlx | `H3_MLX_DIR` | The minimax-h3-mac checkout |
+| minimax-h3-metal | `H3_METAL_BIN` | The `h3` binary. local-video also needs `H3_METAL_MODEL` |
+| ltx-2-mlx | `LTX_MLX_BIN` | The `ltx-2-mlx` binary. `LTX_MLX_MODEL` changes the weights |
+| depthflow | `DEPTHFLOW_PYTHON` | DepthFlow's own Python. Without it, the `depthflow` script on `PATH` |
+| mmaudio | `MMAUDIO_DIR` | The MMAudio checkout. `MMAUDIO_PYTHON` runs it |
 | moneyprinterturbo | `MONEYPRINTERTURBO_MAIN` | `main.py` |
 | ollama | `OLLAMA_BIN` | Binary |
 | host-llm | none | Always present |
@@ -69,9 +73,37 @@ Each provider reads one variable. It wins over `engines.json`, which wins over t
 | ffmpeg | `FFMPEG_BIN` | Binary |
 | docker | `DOCKER_BIN` | Binary |
 
+These are the variables the media scripts read. A variable that names a folder (`MFLUX_BIN_DIR`, `WHISPER_CPP`) makes each `bin` check look for its programs in that folder only.
+
+The ComfyUI providers (minimax-h3, ltx, seedvr2, acestep) only check that ComfyUI answers. `local_video.py doctor` and `music.py` check the model files and nodes in it.
+
 A URL that is not on this machine (not 127.0.0.1, localhost or ::1) makes the provider count as cloud, so consent applies. URLs are printed without credentials or query strings.
 
 A key-file variable names one file, so it fits a single owner. With several owners, leave it unset and use the `<owner>` pattern.
+
+## Media capabilities
+
+The media skills run their engines themselves. The registry mirrors what they use, so `doctor` shows one view of the machine and `pick` can answer for an agent.
+
+| Capability | Providers, in order | Used by |
+|---|---|---|
+| `image` | mflux-z-image-turbo, flux3-image-klein, qwen-image-2.1, krea-2, flux2-klein-4b, comfyui | keyframes. Each mflux model needs its program in `MFLUX_BIN_DIR` and its weights in the Hugging Face cache. flux3-image-klein and flux2-klein-4b also need their `-edit` program |
+| `upscale` | seedvr2, mflux-seedvr2 | local-video video upscale through ComfyUI (`seedvr2_upscale.json` 7B, `seedvr2_3b_upscale.json` 3B), keyframes still upscale (`mflux-upscale-seedvr2`) |
+| `video` | minimax-h3-metal, minimax-h3-mlx, minimax-h3, ltx-2-mlx, ltx, depthflow | local-video backends h3-metal, h3-mlx, h3 (ComfyUI, `h3_i2v.json`, `h3_t2v.json`), ltx-mlx, the older ComfyUI `ltx` command (`ltx_i2v.json`) and parallax. Ken Burns is plain ffmpeg (the `runtime` capability) |
+| `lipsync` | ltx-2-mlx | local-video: `ltx-2-mlx a2v` |
+| `video-sound` | mmaudio | local-video sound for a silent clip |
+| `judge` | mlx-vlm | shot-judge vision judge |
+| `identity` | insightface, dlib | shot-judge face check, dlib as the fallback |
+| `ocr` | apple-vision, tesseract | shot-judge text check |
+| `align` | qwen3-forced-aligner, whisper-cpp | voiceover word timings |
+| `tts` | svara, indic-parler, maya2, rumik-oss, chatterbox-v3, sarvam, edge-tts | voiceover |
+| `music` | acestep | music, through ComfyUI (`acestep_instrumental.json`) |
+
+No Wan workflow ships, so Wan is not in the registry. Add it to your own `engines.json` if you run it.
+
+RAM figures for these providers are the scripts' own estimates: keyframes `memory_gb`, local-video `need_gb` and the workflow `need_gb`. Where no source in this repo gives a RAM or disk figure, the registry has 0 (the doctor prints `-`) and the provider's `notes` says unverified. A `heavy` provider with 0 RAM is never refused for RAM.
+
+Where no source in this repo states the weight licence, the entry has `license.id` `unverified` (or `unchecked`, as keyframes records it), `commercial: false` and `enabled: false`, and the note says so. That is a record, not a verdict: the owner chose these engines. Turn one on with `kaito-engines enable <id>`.
 
 ## Overrides: `$KAITO_HOME/engines.json`
 
