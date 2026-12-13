@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "brand": "Lumen Tea",
+  "market": {
+    "category_codes": [
+      "green hills",
+      "steam close-ups"
+    ],
+    "deliberate_break": "desk at night instead of a garden",
+    "position": {
+      "tier": "premium",
+      "promise": "tea that rewards patience"
+    },
+    "local_truth": [
+      "a Kolkata office desk",
+      "steel tiffin",
+      "ceiling fan"
+    ]
+  },
+  "palette": {
+    "dominant": "#F3EDE2",
+    "secondary": "#2F4A3A",
+    "accent": "#C8553D",
+    "neutrals": [
+      "#1E1E1C"
+    ]
+  },
+  "saturation_max": 0.55,
+  "type": {
+    "family": "Hind Siliguri",
+    "heading_px": 96,
+    "support_px": 56
+  },
+  "camera": {
+    "line": "35mm lens, Kodak Portra 400, natural grain",
+    "lens_mm": 35
+  },
+  "light": {
+    "direction": "left",
+    "quality": "soft window light with a cast shadow"
+  },
+  "grade": {
+    "lut": null,
+    "grain": 0.06,
+    "reference_still": null
+  },
+  "caption": {
+    "font": "Hind Siliguri",
+    "size_px": 64,
+    "y": 1380,
+    "max_chars_per_line": 42,
+    "max_lines": 2
+  },
+  "safe_zone": {
+    "top": 288,
+    "bottom": 1248,
+    "side": 60
+  },
+  "style_text": "Soft window light from the left, muted greens and warm paper tones, real desk clutter.",
+  "banned": [
+    "flawless",
+    "perfect",
+    "stunning"
+  ]
+}

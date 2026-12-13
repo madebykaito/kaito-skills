@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "phrases": [
+    {
+      "text": "অফিসের চা মানেই তাড়াহুড়ো",
+      "source": "https://example.com/reviews/1",
+      "kind": "pain"
+    }
+  ],
+  "facts": [
+    {
+      "id": "f1",
+      "text": "First flush leaves need about three minutes at 85 degrees",
+      "source": "https://example.com/brewing",
+      "surprise": 2
+    }
+  ],
+  "hook_patterns": [
+    "a kettle clicking off in a silent office"
+  ],
+  "category_codes": [
+    "green hills",
+    "steam close-ups"
+  ],
+  "misconceptions": [
+    "a tea bag dipped for thirty seconds is brewed"
+  ]
+}

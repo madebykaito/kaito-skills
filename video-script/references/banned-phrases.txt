@@ -1,0 +1,69 @@
+# Phrases lint (SCR-5) flags in spoken lines, hook lines and on-screen text.
+# One phrase per line. Latin phrases match whole words, case ignored. Indic phrases match as text.
+# The look's own "banned" list in look.json is added at run time.
+
+# AI vocabulary (see stop-slop and copywriting)
+delve
+delves
+delving
+pivotal
+tapestry
+testament
+vibrant
+landscape
+serves as
+stands as
+game-changer
+game changer
+unlock
+unleash
+seamless
+seamlessly
+elevate
+supercharge
+revolutionize
+effortless
+in today's fast-paced world
+navigate the
+embark on
+a symphony of
+nestled
+
+# Video openers
+hey guys
+hi guys
+in this video
+in today's video
+welcome back
+welcome to my channel
+let's dive in
+let's get started
+without further ado
+don't forget to like and subscribe
+make sure to subscribe
+
+# Bengali openers
+হ্যালো বন্ধুরা
+হাই বন্ধুরা
+বন্ধুরা, আজকে
+আজকের ভিডিওতে
+এই ভিডিওতে
+আমার চ্যানেলে স্বাগতম
+চ্যানেলে আবার স্বাগতম
+চলুন শুরু করা যাক
+চলুন শুরু করি
+লাইক আর সাবস্ক্রাইব
+
+# Hindi openers
+हेलो दोस्तों
+हैलो दोस्तों
+नमस्ते दोस्तों
+हाय दोस्तों
+आज की वीडियो में
+आज के वीडियो में
+इस वीडियो में
+चैनल पर आपका स्वागत है
+वापस स्वागत है
+चलिए शुरू करते हैं
+तो चलिए शुरू करते हैं
+लाइक और सब्सक्राइब

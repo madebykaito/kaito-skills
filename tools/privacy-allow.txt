@@ -138,3 +138,7 @@ sender@example.test
 tea@example.test
 unrelated@example.test
 visitor@example.test
+
+# Vendored Anthropic skills: font licence credits and an upstream example address.
+email@canvas-design/canvas-fonts/
+email@mcp-builder/reference/

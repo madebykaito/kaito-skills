@@ -15,6 +15,7 @@ import type {
   Theme,
 } from "@/lib/types";
 import { DeckCanvas, SlideCanvas } from "./slide-canvas";
+import { Zoomed } from "./zoomed";
 
 type Props = {
   slides: Slide[];
@@ -34,6 +35,7 @@ type Props = {
   onHeadlineChange: (slideId: string, v: string) => void;
   onTextElementTextChange: (slideId: string, id: string, v: string) => void;
   onElementChange: (slideId: string, id: ElementId, t: ElementTransform) => void;
+  onRemoveElement: (id: ElementId) => void;
   onSelectElement: (element: SelectedElement | null) => void;
 };
 
@@ -58,6 +60,7 @@ export function PreviewStage({
   onTextElementTextChange,
   onElementChange,
   onSelectElement,
+  onRemoveElement,
 }: Props) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
@@ -78,7 +81,7 @@ export function PreviewStage({
       const rect = el.getBoundingClientRect();
       const sx = (rect.width - 96) / cW;
       const sy = (rect.height - 96) / cH;
-      setFitScale(Math.max(0.05, Math.min(sx, sy)));
+      setFitScale(Math.max(0.01, Math.min(sx, sy)));
     };
     update();
     const ro = new ResizeObserver(update);
@@ -93,7 +96,7 @@ export function PreviewStage({
   const panToActiveScreen = React.useCallback((nextScale: number) => {
     const scroller = scrollerRef.current;
     if (!scroller || !activeId) return;
-    const screenLeft = activeIndex * cW * nextScale;
+    const screenLeft = 48 + activeIndex * cW * nextScale;
     const screenWidth = cW * nextScale;
     const targetLeft = Math.max(0, screenLeft - (scroller.clientWidth - screenWidth) / 2);
     scroller.scrollTo({ left: targetLeft, behavior: "smooth" });
@@ -122,9 +125,10 @@ export function PreviewStage({
       ref={containerRef}
       className="relative h-full w-full overflow-hidden bg-[radial-gradient(70%_70%_at_50%_35%,_hsl(var(--background))_0%,_hsl(var(--muted))_100%)]"
     >
-      <div ref={scrollerRef} className="h-full w-full overflow-auto p-12">
+      <div ref={scrollerRef} className="flex h-full w-full overflow-auto p-12">
         <div
           style={{
+            margin: "auto",
             width: totalW * scale,
             height: cH * scale,
             position: "relative",
@@ -162,6 +166,7 @@ export function PreviewStage({
                 onTextElementTextChange,
                 onElementChange,
                 onSelectElement,
+                onRemoveElement,
                 onSelectScreen: handleCanvasActiveSlideChange,
               }}
             />
@@ -297,17 +302,7 @@ function PlacementPreviews({
         return (
           <figure key={crop.label} className="space-y-1">
             <div className="relative overflow-hidden rounded-sm ring-1 ring-black/10" style={{ width, height: r.h * k }}>
-              <div
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  width: cW,
-                  height: cH,
-                  transform: `scale(${k}) translate(${-r.x}px, ${-r.y}px)`,
-                  transformOrigin: "top left",
-                }}
-              >
+              <Zoomed zoom={k} style={{ left: -r.x, top: -r.y, width: cW, height: cH }}>
                 <SlideCanvas
                   slide={slide}
                   device={device}
@@ -322,7 +317,7 @@ function PlacementPreviews({
                   stripCount={count}
                   hideEmpty
                 />
-              </div>
+              </Zoomed>
             </div>
             <figcaption className="text-[10px] text-muted-foreground">{crop.label.replace(" crop", "")} (estimated crop)</figcaption>
           </figure>

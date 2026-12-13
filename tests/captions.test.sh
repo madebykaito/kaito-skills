@@ -107,7 +107,8 @@ test_captions_bad_parts() {
 
 test_captions_transcribe_not_installed() {
   mk_home; need_py || return 0
-  py=$(command -v python3); : > "$HOME/v.mp4"
+  # the interpreter itself, not a shim that needs PATH to find it
+  py=$(python3 -c 'import sys; print(sys.executable)'); : > "$HOME/v.mp4"
   PATH=/nonexistent "$py" "$CAP" transcribe --video "$HOME/v.mp4" --out-dir "$HOME/t" > "$HOME/o.txt" 2>&1; rc=$?
   assert_eq "$rc" 4 rc
   grep -q 'brew install whisper-cpp' "$HOME/o.txt" || { echo "  no install hint"; cat "$HOME/o.txt"; exit 1; }
@@ -187,4 +188,121 @@ test_captions_bad_line_type() {
   fake_chrome "$HOME/bin/chrome"; CHROME="$HOME/bin/chrome"; export CHROME
   echo '{"lines":["just text"]}' > "$HOME/p.json"
   python3 "$CAP" render --parts "$HOME/p.json" --out-dir "$HOME/cap" >/dev/null 2>&1; assert_eq "$?" 2 "scalar line"
+}
+
+# ---- phrases from aligned words, brand style, project mode ----
+
+words_file() {  # Bengali words with conjuncts, two lines of the script
+  cat > "$1" <<'EOF'
+{"version":1,"language":"bn-IN","aligned":true,"words":[
+ {"text":"তিরিশ","start":0.12,"end":0.5,"line_id":"l01"},
+ {"text":"সেকেন্ডে","start":0.5,"end":1.0,"line_id":"l01"},
+ {"text":"চা","start":1.05,"end":1.2,"line_id":"l01"},
+ {"text":"হয়","start":1.2,"end":1.4,"line_id":"l01"},
+ {"text":"না।","start":1.4,"end":1.8,"line_id":"l01"},
+ {"text":"ক্ষমা","start":2.5,"end":2.9,"line_id":"l02"},
+ {"text":"স্ত্রী","start":2.9,"end":3.3,"line_id":"l02"},
+ {"text":"ইন্দ্র","start":3.3,"end":3.7,"line_id":"l02"},
+ {"text":"লাগে","start":3.7,"end":4.0,"line_id":"l02"}]}
+EOF
+}
+
+test_captions_clusters_keep_conjuncts() {
+  mk_home; need_py || return 0
+  python3 - "$REPO/captions/scripts" <<'EOF' || exit 1
+import sys
+sys.path.insert(0, sys.argv[1])
+import captions as c
+for word, n in [("ক্ষ", 1), ("স্ত্র", 1), ("ন্দ্র", 1), ("क्ष", 1), ("श्र", 1), ("हिन्दी", 2), ("চা", 1), ("না।", 2)]:
+    got = c.clusters(word)
+    assert len(got) == n, (word, got)
+    assert "".join(got) == word
+lines = c.break_lines("এক দুই তিন চার পাঁচ ছয়".split(), 12, 2)
+w = [c.width(l) for l in lines]
+assert len(lines) == 2 and w[0] <= w[1] and max(w) <= 12, (lines, w)  # bottom heavy
+lines = c.break_lines("क्षमा ज्ञान श्रम हिन्दी स्त्री".split(), 10, 2)
+assert " ".join(" ".join(l) for l in lines) == "क्षमा ज्ञान श्रम हिन्दी स्त्री", lines  # whole words, Hindi kept
+w = [c.width(l) for l in lines]
+assert w[0] <= w[1] and max(w) <= 10, (lines, w)
+assert c.break_lines(["অনেকগুলোশব্দএকসাথে"], 5, 2) is None  # one over-long word is never cut
+EOF
+}
+
+test_captions_words_phrases_and_look() {
+  mk_home; need_py || return 0
+  fake_chrome "$HOME/bin/chrome"; CHROME="$HOME/bin/chrome"; FAKE_PAGES="$HOME/pages"; export CHROME FAKE_PAGES
+  words_file "$HOME/w.json"
+  echo '{"version":1,"duration":4.5,"lines":[{"text":"x","start":0.12,"end":1.8},{"text":"y","start":2.5,"end":4.0}]}' > "$HOME/p.json"
+  python3 "$CAP" render --parts "$HOME/p.json" --words "$HOME/w.json" --look "$REPO/tests/fixtures/reel/look.json" \
+    --max-chars 12 --out-dir "$HOME/cap" > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
+  grep -q '^aligned=true$' "$HOME/o.txt" && grep -q '^cps_over=' "$HOME/o.txt" || { cat "$HOME/o.txt"; exit 1; }
+  python3 - "$HOME/cap" "$HOME/w.json" "$HOME/pages" "$REPO/captions/scripts" <<'EOF' || exit 1
+import json, sys
+sys.path.insert(0, sys.argv[4])
+import captions as c
+doc = json.load(open(sys.argv[1] + "/captions.json", encoding="utf-8"))
+words = json.load(open(sys.argv[2], encoding="utf-8"))["words"]
+ph = doc["phrases"]
+assert doc["source"] == "words" and doc["y"] == 1380 and doc["aligned"] is True
+# round trip: the phrases hold every word, in order, unchanged
+assert " ".join(p["text"] for p in ph) == " ".join(w["text"] for w in words), ph
+# a sentence end closes a caption, and a caption never crosses a script line
+assert ph[0]["text"].endswith("না।") and ph[1]["text"].startswith("ক্ষমা"), ph
+for p in ph:
+    assert " ".join(p["lines"]) == p["text"]  # lines are whole words
+    assert len(p["lines"]) <= 2
+    widths = [len(c.clusters(l)) for l in p["lines"]]
+    assert all(x <= 12 for x in widths) or len(p["text"].split()) == 1, widths
+    if len(widths) == 2:
+        assert widths[0] <= widths[1], ("bottom heavy", p)
+# times come from the words: first word start, a gap before the next caption, at least the minimum time
+assert ph[0]["start"] == 0.12 and ph[1]["start"] == 2.5
+assert 1.8 <= ph[0]["end"] <= 2.5 - 0.08 + 1e-9, ph[0]
+assert ph[-1]["end"] <= 4.5
+for p in ph:
+    assert p["end"] - p["start"] >= 0.8 - 1e-9, p
+html = open(sys.argv[3] + "/cap00.html.txt", encoding="utf-8").read()
+assert "'Hind Siliguri'" in html and "color:#F3EDE2" in html and "#1E1E1C" in html and "padding:0 60px" in html, html
+assert '<span class="l">' in html and "সেকেন্ডে" in html
+EOF
+  # the box height follows the look's size and line count
+  assert_eq "$(python3 -c "import json;print(json.load(open('$HOME/cap/captions.json'))['height'])")" 220 height
+}
+
+test_captions_word_highlight() {
+  mk_home; need_py || return 0
+  fake_chrome "$HOME/bin/chrome"; CHROME="$HOME/bin/chrome"; FAKE_PAGES="$HOME/pages"; export CHROME FAKE_PAGES
+  words_file "$HOME/w.json"
+  python3 "$CAP" render --words "$HOME/w.json" --look "$REPO/tests/fixtures/reel/look.json" --highlight \
+    --out-dir "$HOME/cap" > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
+  python3 - "$HOME/cap" "$HOME/pages" <<'EOF' || exit 1
+import json, sys
+doc = json.load(open(sys.argv[1] + "/captions.json", encoding="utf-8"))
+caps = doc["captions"]
+assert len(caps) == 9 and doc["highlight"] is True, len(caps)
+for a, b in zip(caps, caps[1:]):
+    assert a["end"] <= b["start"] + 1e-9, (a, b)  # one word state at a time
+assert caps[1]["start"] == 0.5 and caps[1]["word"] == 1
+html = open(sys.argv[2] + "/cap01.html.txt", encoding="utf-8").read()
+assert '<span class="on">সেকেন্ডে</span>' in html and ".on{color:#C8553D}" in html, html
+EOF
+}
+
+test_captions_project_mode() {
+  mk_home; need_py || return 0
+  fake_chrome "$HOME/bin/chrome"; CHROME="$HOME/bin/chrome"; export CHROME
+  mkdir -p "$HOME/p/voice"; cp "$REPO"/tests/fixtures/reel/*.json "$HOME/p/"
+  words_file "$HOME/p/voice/words.json"
+  echo '{"version":1,"voice":"voice.wav","duration":4.5,"lines":[{"id":"l01","text":"তিরিশ সেকেন্ডে চা হয় না।","start":0.12,"end":1.8},{"id":"l02","text":"ক্ষমা স্ত্রী ইন্দ্র লাগে","start":2.5,"end":4.0}]}' > "$HOME/p/voice/parts.json"
+  python3 "$CAP" render --project "$HOME/p" > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
+  assert_file "$HOME/p/captions/captions.json"; assert_file "$HOME/p/captions/overlay.filter"
+  grep -q '^phrases=' "$HOME/o.txt" || { echo "  words not used"; exit 1; }
+  python3 "$CAP" render --project "$HOME/p" > "$HOME/o.txt" 2>&1; assert_eq "$?" 3 "no overwrite"
+  python3 "$CAP" render --project "$HOME/p" --redo > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
+  assert_file "$HOME/p/captions.prev-1/captions.json"; assert_file "$HOME/p/captions/captions.json"
+  # without words.json the line captions are drawn, in the look's style
+  rm "$HOME/p/voice/words.json"
+  python3 "$CAP" render --project "$HOME/p" --redo > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
+  ! grep -q '^phrases=' "$HOME/o.txt" || { echo "  phrases without words"; exit 1; }
+  assert_eq "$(python3 -c "import json;print(len(json.load(open('$HOME/p/captions/captions.json'))['captions']))")" 2 "line captions"
 }

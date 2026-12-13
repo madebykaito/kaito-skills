@@ -22,6 +22,22 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
     try{await run();passed++;console.log('PASS',name)}catch(error){failures++;console.error('FAIL',name,error.message)}
   }
   try {
+    await check('Android keeps a tall iPhone capture intact and clear of two-line copy',async()=>{
+      const image=await require('sharp')({create:{width:1206,height:2622,channels:3,background:'#2678ed'}}).png().toBuffer();
+      const screenshot='data:image/png;base64,'+image.toString('base64');
+      const slides=['hero','device-bottom','two-devices','device-top'].map(layout=>slide(layout,{layout,screenshot,headline:{en:'Every mile\ncounts.'}}));
+      const {page}=await open(fixture({device:'android',slidesByDevice:{android:slides}}));
+      const boxes=await page.locator('main .rnd-editable').evaluateAll(nodes=>nodes.map(node=>{
+        const img=node.querySelector('img');
+        const rect=(img?node:node.querySelector('[data-placeholder="Headline goes here"]')).getBoundingClientRect();
+        return {top:rect.top,bottom:rect.bottom,fit:img&&getComputedStyle(img).objectFit};
+      }));
+      for(const [frame,caption] of [[0,1],[2,3],[4,6],[5,6],[7,8]]) {
+        assert.equal(boxes[frame].fit,'contain');
+        assert.ok(boxes[frame].top>boxes[caption].bottom+6 || boxes[frame].bottom+6<boxes[caption].top, JSON.stringify(boxes));
+      }
+      await page.close();
+    });
     await check('Escape cancels a draft text size without changing the canvas',async()=>{
       const {page,latest}=await open(fixture({slidesByDevice:{watchos:[slide('Text',{textElements:[{id:'t',text:{en:'Overlay'},fontSize:26,transform:rect}]})]}}));
       await page.locator('main [contenteditable=plaintext-only]').last().focus();
@@ -36,6 +52,63 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       await layout.click();await page.getByRole('option',{name:'Hero',exact:true}).click();
       await layout.click();await page.getByRole('option',{name:'Two devices',exact:true}).click();await pause(800);
       assert.equal(latest().slidesByDevice.watchos[0].screenshotSecondary,'/back.png');await page.close();
+    });
+    await check('device removal promotes the back layer, protects text input and undoes one edit at a time',async()=>{
+      const pair = slide('Pair',{layout:'two-devices', screenshot:'/front.png', screenshotSecondary:'/back.png',
+        transforms:{deviceSecondary:rect},callout:{focusX:.5,focusY:.5,zoom:2,shape:'circle'}});
+      const {page,latest}=await open(fixture({slidesByDevice:{watchos:[pair]}}));
+      const button=name=>page.getByRole('button',{name,exact:true});
+      const state=()=>latest().slidesByDevice.watchos[0];
+      await button('Remove front device').click(); await pause(750);
+      assert.equal(state().screenshot,'/back.png');
+      assert.equal(state().callout,undefined);
+      assert.deepEqual(state().transforms.device,rect);
+      assert.equal(state().transforms.deviceSecondary,undefined);
+      await button('Delete selected element').waitFor({state:'hidden'});
+      await page.locator('main .rnd-editable').first().getByRole('button',{name:'Rotate element'}).focus();
+      const headline=page.getByRole('textbox',{name:'Headline',exact:true});
+      await headline.fill('Edit!');await headline.press('Backspace');
+      assert.equal(await headline.inputValue(),'Edit');
+      await page.locator('main .rnd-editable').first().getByRole('button',{name:'Rotate element'}).focus();
+      await page.keyboard.press('Delete');
+      await button('Add device').waitFor();
+      await button('Undo').click();
+      await button('Remove device').waitFor();
+      assert.equal(await headline.inputValue(),'Edit');
+      await page.locator('main .rnd-editable').first().getByRole('button',{name:'Rotate element'}).focus();
+      await button('Delete selected element').click();
+      await button('Add device').click();
+      await button('Add second device').click();
+      await button('Remove back device').click();
+      await button('Remove device').waitFor();
+      await page.close();
+    });
+    await check('Duo removal retains the other display in its own frame',async()=>{
+      const device='duo-outer';
+      const pair=slide('Pair',{layout:'two-devices', screenshot:'/outer.png', screenshotSecondary:'/inner.png'});
+      const {page,latest}=await open(fixture({device,slidesByDevice:{[device]:[pair]}}));
+      await page.getByRole('button',{name:'Remove front device'}).click();await pause(750);
+      const kept=latest().slidesByDevice[device][0];
+      assert.equal(kept.layout,'no-device');
+      assert.ok(kept.transforms.deviceSecondary);
+      assert.equal(kept.screenshotSecondary,'/inner.png');
+      await page.getByRole('button',{name:'Remove back device'}).click();
+      await page.getByRole('button',{name:'Add device',exact:true}).waitFor();
+      await page.close();
+    });
+    await check('connected thumbnails center their own headline even with tilted devices',async()=>{
+      const slides=['First','Second','Third'].map(id=>slide(id,{layout:'hero'}));
+      const {page}=await open(fixture({device:'ipad',scene:{tilt:19},slidesByDevice:{ipad:slides}}));
+      for(let i=0;i<slides.length;i++){
+        const tile=page.getByRole('button',{name:new RegExp('^Screen '+(i+1))}).locator('div[aria-hidden]').first();
+        const offset=await tile.evaluate((node,text)=>{
+          const item=[...node.querySelectorAll('[contenteditable]')].find(el=>el.textContent===text);
+          const a=node.getBoundingClientRect(),b=item.getBoundingClientRect();
+          return Math.abs(a.left+a.width/2-b.left-b.width/2);
+        },slides[i].id);
+        assert.ok(offset<2,'thumbnail '+i+' offset '+offset);
+      }
+      await page.close();
     });
     await check('keyboard reordering preserves selection, content, and undo',async()=>{
       const {page,latest}=await open();
@@ -100,7 +173,7 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       await page.getByRole('button',{name:'Undo',exact:true}).click();await pause(750);assert.equal(latest().slidesByDevice.watchos[0].imageElements.length,1);await page.close();
     });
     await check('all devices and layouts render and remain editable in both tablet orientations',async()=>{
-      const devices=['iphone','ipad','duo-outer','duo-inner','tvos','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal'];
+      const devices=['iphone','ipad','duo-outer','duo-inner','tvos','visionos','harmony-phone','harmony-landscape','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal'];
       const layouts=['Hero','Device bottom','Device top','Two devices','No device','Split (landscape)'];
       for(const device of devices) {
         const {page,latest}=await open(fixture({device,slidesByDevice:{[device]:[slide('Layout',{layout:device==='feature-graphic'?'feature-graphic':'hero'})]}}));
@@ -144,6 +217,48 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
         if(process.env.BUG_BASH_ARTIFACTS)await page.screenshot({path:`${process.env.BUG_BASH_ARTIFACTS}/ui-${width}.png`,fullPage:true});
       }
       await pause(750);assert.equal(latest().slidesByDevice.watchos[0].headline.en,'Width 1440');await page.close();
+    });
+    await check('compact screens scroll to the selection and reorder horizontally',async()=>{
+      const {page,latest}=await open(fixture(),{width:320,height:680},{hasTouch:true});
+      assert.ok((await page.locator('main').boundingBox()).y<60);
+      const second=page.getByRole('button',{name:/^Screen 2/});
+      await second.tap();
+      const card=second.locator('..');
+      await page.waitForFunction(()=>{
+        const bounds=document.querySelector('aside [aria-current=true]')?.parentElement.getBoundingClientRect();
+        return bounds && bounds.left>=0 && bounds.right<=innerWidth;
+      });
+      const handle=card.getByRole('button',{name:/^Reorder screen 2/});
+      assert.equal(await handle.evaluate(n=>getComputedStyle(n).touchAction),'none');
+      await handle.focus();await page.keyboard.press('Space');await pause(100);
+      await page.keyboard.press('ArrowLeft');
+      await page.getByRole('status').filter({hasText:'over droppable area First'}).waitFor({timeout:3000});
+      await page.keyboard.press('Space');await pause(850);
+      assert.deepEqual(latest().slidesByDevice.watchos.map(s=>s.id),['Second','First','Third']);
+      await page.getByRole('button',{name:'Undo',exact:true}).tap();await pause(850);
+      assert.deepEqual(latest().slidesByDevice.watchos.map(s=>s.id),['First','Second','Third']);
+      await page.close();
+    });
+    await check('compact tools keep the canvas in view and switch HarmonyOS decks independently',async()=>{
+      const {page,latest}=await open(fixture(),{width:390,height:844});
+      const tools=page.getByRole('button',{name:'Tools',exact:true});
+      const canvas=await page.locator('main').boundingBox();
+      assert.ok(canvas.y<100 && canvas.y+canvas.height<844);
+      await tools.click();
+      await page.getByRole('tab',{name:'HarmonyOS',exact:true}).click();
+      const orientation=page.getByRole('combobox',{name:'Orientation',exact:true});
+      const headline=page.getByRole('textbox',{name:'Headline',exact:true});
+      await headline.fill('Portrait copy');
+      await orientation.click();
+      await page.getByRole('option',{name:'Landscape',exact:true}).click();
+      await headline.fill('Landscape copy');
+      await tools.click();await pause(850);
+      assert.equal(latest().slidesByDevice['harmony-phone'][0].headline.en,'Portrait copy');
+      assert.equal(latest().slidesByDevice['harmony-landscape'][0].headline.en,'Landscape copy');
+      await page.reload();
+      await headline.waitFor();
+      assert.equal(await headline.inputValue(),'Landscape copy');
+      await page.close();
     });
     await check('touch tablets expose slide actions without requiring hover',async()=>{
       const {page,latest}=await open(fixture(),{width:820,height:1180},{hasTouch:true});

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "framework": "hook-problem-solution-proof-cta",
+  "hooks": [
+    {
+      "id": "h01",
+      "type": "contrarian",
+      "visual": "A tea bag lifted out of a cup after a few seconds",
+      "spoken": "তিরিশ সেকেন্ডে চা হয় না।",
+      "text": "৩০ সেকেন্ড? না।",
+      "score": null
+    },
+    {
+      "id": "h02",
+      "type": "number",
+      "visual": "A sand timer beside a cup",
+      "spoken": "তিন মিনিট। ঠিক তিন।",
+      "text": "৩ মিনিট",
+      "score": null
+    }
+  ],
+  "chosen_hook": "h01",
+  "lines": [
+    {
+      "id": "l01",
+      "role": "hook",
+      "text": "তিরিশ সেকেন্ডে চা হয় না।",
+      "tone": "calm",
+      "pause_after": 0.3,
+      "link": null,
+      "claim": null,
+      "source_ref": null
+    },
+    {
+      "id": "l02",
+      "role": "proof",
+      "text": "ভালো পাতার লাগে তিন মিনিট।",
+      "tone": "warm",
+      "pause_after": 0.3,
+      "link": "but",
+      "claim": "three minutes",
+      "source_ref": "f1"
+    },
+    {
+      "id": "l03",
+      "role": "cta",
+      "text": "বায়োর লিংক থেকে অর্ডার করুন।",
+      "tone": "warm",
+      "pause_after": 0.0,
+      "link": "therefore",
+      "claim": null,
+      "source_ref": null
+    }
+  ],
+  "last_line_written_first": true
+}

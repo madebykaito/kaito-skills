@@ -60,7 +60,7 @@ Set `REF` and `DIGEST` from the proposal output. The approval command above is f
 - Types are `image`, `reel`, `story` and `carousel`. Give a single file or 2 to 20 files for a carousel. Carousel order follows `--media`.
 - Use JPEG for images and covers. The Reel preflight checks MOV or MP4, moov before mdat, H.264 or HEVC, AAC at up to 48 kHz if an audio track is present, 3 seconds to 15 minutes and 300 MB. Story videos also have a 60-second, 100-MB limit. Use `FFPROBE_BIN` to override `ffprobe`.
 - Use `--cover cover.jpg` to upload an approved JPEG as `cover_url`, or `--thumb-offset 500` for the frame at 500 ms. Use `--location-id` with a Meta location Page ID and `--collaborator` with up to three handles on feed posts, Reels or carousel parents. Stories take their text and graphics from the approved media.
-- `--disclosure ai` sends `is_ai_generated=true`. Use `--due` with a timestamp such as `2026-11-28T09:30:00+05:30` to schedule. `--json` on `propose` emits the ref and digest as JSON.
+- `--disclosure ai` sends `is_ai_generated=true`. `--project <reel dir>` reads `ai_label` from the Reel project's `receipt.json`, else `shots.json`, and sets `--disclosure ai` when it is true. Use `--due` with a timestamp such as `2026-11-28T09:30:00+05:30` to schedule. `--json` on `propose` emits the ref and digest as JSON.
 - An uncertain send never resends on the same ref. Reconcile checks that the original container says `PUBLISHED` and that recent media has one match by exact caption digest, type and publish window. For a captionless, edited or ambiguous post, inspect Instagram and use the ledger's manual reconcile. Use `propose --retry-of <ref>` and get a new approval after a confirmed failure.
 
 ## Scheduler wiring

@@ -67,6 +67,14 @@ Overlap rule: gstack has no debugging skill of its own. A bug with an unknown ca
 | `ponytail-audit` | Over-engineering audit of a whole repo, not one diff. |
 | `ponytail-debt` | Collecting the `ponytail:` shortcut comments into a debt list. |
 
+## MCP servers
+
+| Skill | Use when |
+|---|---|
+| `mcp-builder` | Building or improving an MCP server for an API or service, in Python (FastMCP) or TypeScript, and writing evaluations for its tools. |
+
+Overlap rule: `mcp-builder` builds a server for other agents to call. Setting up or fixing an MCP server that is already built belongs to the host's own config tools, not this skill.
+
 ## Performance and architecture
 
 | Skill | Use when |

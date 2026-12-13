@@ -4,6 +4,28 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+Planned as 1.8.1: a local Reel pipeline. One project folder, shared by every Reel skill, follows `video-script/references/contract.md`.
+
+### Added
+
+- `video-script` writes the brief, research, hooks, script and shot list for a Reel, with four gates for the user's yes. Its script runs the lint (SCR-1 to SCR-19) into `judge/script.json`, scores hooks from order-swapped pairwise judging, writes `lines.json` for `voiceover` and retimes shots to the real audio.
+- `art-direction` writes and checks `look.json`, prints each shot's prompt block, renders a look board with headless Chrome and registers character and product sheets.
+- `shot-judge` judges still takes, clip takes and the final cut with ffmpeg checks, OCR, a local mlx-vlm vision model and an InsightFace face check. It writes judge files, contact sheets and `receipt.json`, plans retries, and has `doctor` and `calibrate`. A person approves each shot with `gate --shot` before assembly and the final with `gate`.
+- `stop-slop/kaito-media.md`, a Kaito addition to the vendored `stop-slop`: checks for spoken scripts, on-screen text and generated media in Reels.
+- The router maps the three new skills, makes `reel-assemble` reachable from the media and video domains and adds a Local Reel recipe in three stages.
+- Six Anthropic skills from `anthropics/skills`: `canvas-design` (posters and art as PNG or PDF, with a subset of its open fonts), `algorithmic-art` (seeded p5.js art), `mcp-builder` (build and evaluate MCP servers), `theme-factory` (themes for slides, docs and pages), `internal-comms` (status reports, updates, FAQs) and `slack-gif-creator` (GIFs sized for Slack). The router maps each one.
+
+### Changed
+
+- `keyframes` works on a Reel project: `takes` with a contact sheet, `finish` on the judged take, `prompt`, `edit`, `train-lora`, `doctor` and `models`. Shots route to Z-Image Turbo, FLUX 3 Image Klein, Qwen-Image-2.1 or Krea 2 through mflux, now pinned at 0.24.0. Prompts follow each model's style and lose words that give the AI look.
+- `local-video` adds the backends `ltx-mlx`, `h3` (ComfyUI), `h3-mlx`, `h3-metal`, `parallax` (DepthFlow) and `kenburns`, and the project commands `takes`, `trim`, `lipsync`, `sound`, `upscale` (SeedVR2 7B by default, 3B with `--model 3b`), `doctor`, `bench` and `prompt`. Memory is checked before a model loads.
+- `voiceover` adds Maya2, rumik-oss and Chatterbox through mlx-audio, word timings from Qwen3-ForcedAligner or whisper.cpp, measured words per second and a project mode that sets `vo.measured_ms`.
+- `captions` builds phrase captions from word times in the brand look, with an optional active-word highlight, and has a project mode.
+- `music` levels beds to a bed loudness, fades them, fits them to the piece and has a project mode that writes `audio/bed.wav`.
+- `reel-assemble` has a project mode: approved shots on one timeline, cuts kept out of spoken words, brand on-screen text, one grade, the bed levelled and ducked under the voice, a -14 LUFS finish, captions burned last, `out/final-N.mp4` and `out/edl.json`.
+- `instagram-publish` and `social-publish` take `--project`. When the project's `ai_label` is true, the proposal gets the AI disclosure.
+- Upstream syncs: Better (jakubkrehel/skills f8457b0f), `web-design-guidelines` 1.1.0 with its rules bundled, `ponytail-review` from Ponytail 5.4.0, `using-git-worktrees` and `systematic-debugging` from Superpowers 7.1.0, HyperFrames skills and the pinned CLI at 0.10.40, gstack 1.111.0.0 and `app-store-screenshots` at 28fb684f (Vision Pro, HarmonyOS and MP4 loops). Local Kaito edits are kept.
+
 ## [1.8.0] - 2026-12-12
 
 ### Added

@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Assemble shots, voice, caption PNGs and a music bed into a vertical MP4."""
+"""Assemble shots, voice, caption PNGs and a music bed into a vertical MP4.
+
+  reel-assemble.py --shots a.mp4 b.png --parts parts.json --captions captions.json --bed bed.wav --out reel.mp4
+  reel-assemble.py --project DIR [--allow-unapproved] [--preset medium] [--lufs -14] [--tp -1]
+
+--project reads shots.json and cuts each shot at its start_ms for its duration_ms on one frame-rate timeline,
+with hard cuts unless a shot asks for a fade or dissolve, brand on-screen text, one grade over the whole
+timeline, voice, ducked bed, clip sound and effects with 30 ms fades, a two-pass loudness finish, and the
+captions burned last. It writes out/final-<n>.mp4, copies it to out/final.mp4, and writes out/edl.json.
+Exit codes: 0 ok, 1 error, 2 usage, 3 refused (shots not approved), 4 ffmpeg or Chrome not found.
+"""
 import argparse, json, os, pathlib, subprocess, sys
 
 def run(cmd):
@@ -20,8 +30,7 @@ def manifest_media(manifest_path, value):
         raise ValueError(error)
     return str(path)
 
-def main():
-    p = argparse.ArgumentParser(); p.add_argument('--shots', nargs='+', required=True); p.add_argument('--parts', required=True); p.add_argument('--captions', required=True); p.add_argument('--bed', required=True); p.add_argument('--out', required=True); p.add_argument('--fade', type=float, default=.5); a = p.parse_args()
+def legacy(a):
     try:
         parts_path = pathlib.Path(a.parts).resolve(); parts = json.loads(parts_path.read_text()); duration = float(parts['duration'])
         voice = manifest_media(parts_path, parts['voice'])
@@ -55,4 +64,34 @@ def main():
         cmd += ['-filter_complex',';'.join(filters),'-map',f'[{cur}]','-map','[aout]','-t',str(duration),'-c:v','libx264','-profile:v','high','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-ar','48000','-ac','2','-movflags','+faststart',a.out]
         run(cmd); print(f'video={a.out}'); return 0
     except (OSError, ValueError, KeyError, RuntimeError) as e: print(f'error: {e}',file=sys.stderr); return 1
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument('--shots', nargs='+'); p.add_argument('--parts'); p.add_argument('--captions'); p.add_argument('--bed'); p.add_argument('--out'); p.add_argument('--fade', type=float, default=.5)
+    p.add_argument('--project', help='project folder: cut shots.json into out/final.mp4')
+    p.add_argument('--allow-unapproved', action='store_true', help='assemble shots whose status.stage is not approved')
+    p.add_argument('--preset', default='medium', help='libx264 preset')
+    p.add_argument('--crf', type=int, default=18)
+    p.add_argument('--lufs', type=float, default=-14.0, help='integrated loudness of the final mix')
+    p.add_argument('--tp', type=float, default=-1.0, help='true peak ceiling of the final mix, dBTP')
+    p.add_argument('--bed-db', type=float, default=0.0, help='bed gain before ducking (the music skill levels it to -20 LUFS)')
+    p.add_argument('--clip-db', type=float, default=-8.0, help='gain of clip sound from audio/<shot_id>.wav')
+    p.add_argument('--sfx-db', type=float, default=-6.0)
+    p.add_argument('--room-db', type=float, default=-30.0, help='gain of audio/room.wav under the whole piece')
+    p.add_argument('--dissolve', type=float, default=0.4, help='seconds of a dissolve transition')
+    p.add_argument('--dip', type=float, default=0.25, help='seconds of each half of a fade (dip to black) transition')
+    p.add_argument('--grain', type=float, help='grain 0 to 1 (default: the look grade.grain)')
+    p.add_argument('--no-grade', action='store_true', help='no colour match, LUT or grain')
+    p.add_argument('--no-match', action='store_true', help='skip the per-shot colour match to the reference still')
+    p.add_argument('--no-word-guard', action='store_true', help='keep cuts even when they fall inside a spoken word')
+    a = p.parse_args()
+    if a.project:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import project_edit
+        return project_edit.main(a)
+    missing = [f'--{k}' for k in ('shots', 'parts', 'captions', 'bed', 'out') if not getattr(a, k)]
+    if missing:
+        p.error('the following arguments are required: ' + ', '.join(missing))
+    return legacy(a)
+
 if __name__ == '__main__': sys.exit(main())
