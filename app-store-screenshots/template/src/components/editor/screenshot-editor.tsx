@@ -3,7 +3,7 @@ import * as React from "react";
 import JSZip from "jszip";
 import { Toaster, toast } from "sonner";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
-import { copySlide, updateDeck, updateSlide as updateSlideIn, withElementTransform } from "@/lib/deck";
+import { copySlide, updateDeck, updateSlide as updateSlideIn, withoutElement, withElementTransform } from "@/lib/deck";
 import { canvasSize, deviceForOrientation, getExportSizes, platformOf, validOrientation } from "@/lib/devices";
 import { renderSlide, waitForPaint } from "@/lib/export-render";
 import { deckAssetPaths, preloadPaths, screenshotIssues } from "@/lib/export-assets";
@@ -13,6 +13,7 @@ import { writeLocalized } from "@/lib/locale";
 import { useProject } from "@/lib/storage";
 import { downloadBlob, slugify } from "@/lib/utils";
 import type { ElementId, ElementTransform, ImportedFont, SelectedElement, ProjectState, Slide } from "@/lib/types";
+import { MotionPreview, type MotionPreviewProps } from "./motion-preview";
 import { Inspector } from "./inspector";
 import { PreviewStage } from "./preview-stage";
 import { Sidebar } from "./sidebar";
@@ -25,6 +26,7 @@ export function ScreenshotEditor() {
   const [activeSlideId, setActiveSlideId] = React.useState<string | null>(null);
   const [selectedElement, setSelectedElement] = React.useState<SelectedElement | null>(null);
   const [exporting, setExporting] = React.useState<string | null>(null);
+  const [motion, setMotion] = React.useState<MotionPreviewProps | null>(null);
   const [ready, setReady] = React.useState(false);
   const framesLoaded = useFrameAssets();
   const [, refreshAssets] = React.useReducer((version: number) => version + 1, 0);
@@ -189,6 +191,13 @@ export function ScreenshotEditor() {
     [setState],
   );
 
+  const removeElement = React.useCallback((id: ElementId) => {
+    if (!activeSlide || id === "caption" || exportInProgress.current) return;
+    setState(prev => updateSlideIn(prev, activeSlide.id, slide =>
+      withoutElement(slide, id, prev.device, prev.orientation)), { coalesce: false });
+    setSelectedElement(null);
+  }, [activeSlide, setState]);
+
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
@@ -231,24 +240,44 @@ export function ScreenshotEditor() {
           e.preventDefault();
           duplicateSlide(activeSlide.id);
         }
-      } else if ((e.key === "Backspace" || e.key === "Delete") && (e.metaKey || e.ctrlKey)) {
-        if (activeSlide) {
+      } else if ((e.key === "Backspace" || e.key === "Delete") && !e.repeat && !e.isComposing) {
+        if (mod && activeSlide) {
           e.preventDefault();
           deleteSlide(activeSlide.id);
+        } else if (!mod && !e.altKey && selectedElement && selectedElement.slideId === activeSlide?.id && selectedElement.elementId !== "caption") {
+          e.preventDefault();
+          removeElement(selectedElement.elementId);
         }
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeSlide, currentSlides, duplicateSlide, deleteSlide, exporting, undo, redo]);
+  }, [activeSlide, currentSlides, duplicateSlide, deleteSlide, selectedElement, removeElement, exporting, undo, redo]);
 
-  async function exportAll() {
+  async function exportAll(video = false) {
     if (exportInProgress.current) return;
     exportInProgress.current = true;
     setExporting("Preparing…");
     setExportProject(state);
     try {
-      await generateBundle();
+      if (video && activeSlide) {
+        const index = currentSlides.indexOf(activeSlide);
+        setExportSlideIndex(index);
+        // A video belongs to the current locale and placement only.
+        await prepareExport({ ...state, locales: [state.locale] });
+        await waitForPaint();
+        if (!exportRef.current) throw new Error("Preview unavailable.");
+        const { cW, cH } = canvasSize(state.device, state.orientation);
+        const rendered = await captureSlide(exportRef.current, cW, cH);
+        if (rendered.missingImages) throw new Error("A screenshot did not finish rendering. Try again.");
+        const size = getExportSizes(state.device, state.orientation).at(-1)!;
+        setMotion({
+          art: rendered.canvas, width: size.w, height: size.h, screen: index + 1, locale: state.locale,
+          name: `${slugify(state.appName)}-${state.device}-${state.locale}-${index + 1}`,
+        });
+      } else {
+        await generateBundle();
+      }
     } catch (error) {
       toast.error("Export failed", {
         description: error instanceof Error ? error.message : String(error),
@@ -261,19 +290,8 @@ export function ScreenshotEditor() {
     }
   }
 
-  async function generateBundle() {
-    if (!currentSlides.length) {
-      toast.error("No screens to export");
-      return;
-    }
-
-    const sizes = getExportSizes(state.device, state.orientation);
-    if (!sizes.length) {
-      toast.error("Nothing to export");
-      return;
-    }
-    const locales = state.locales;
-    const exportPaths = deckAssetPaths(state, state.device);
+  async function prepareExport(project: ProjectState) {
+    const exportPaths = deckAssetPaths(project, project.device);
     await preloadImages(exportPaths, { retryFailed: true });
     const missingPaths = exportPaths.filter(didFail);
     if (missingPaths.length) {
@@ -281,7 +299,7 @@ export function ScreenshotEditor() {
     }
     await waitForPaint();
 
-    const { missing, reusedBack, mismatched } = screenshotIssues(state);
+    const { missing, reusedBack, mismatched } = screenshotIssues(project);
     if (missing > 0 || reusedBack > 0 || mismatched > 0) {
       const details = [
         missing
@@ -322,6 +340,21 @@ export function ScreenshotEditor() {
         clearTimeout(timeout);
       }
     }
+  }
+
+  async function generateBundle() {
+    if (!currentSlides.length) {
+      toast.error("No screens to export");
+      return;
+    }
+
+    const sizes = getExportSizes(state.device, state.orientation);
+    if (!sizes.length) {
+      toast.error("Nothing to export");
+      return;
+    }
+    const locales = state.locales;
+    await prepareExport(state);
 
     const { cW, cH } = canvasSize(state.device, state.orientation);
     const platform = platformOf(state.device);
@@ -333,6 +366,7 @@ export function ScreenshotEditor() {
     let failed = 0;
     const errors: string[] = [];
     const incomplete: string[] = [];
+    const oversized: string[] = [];
 
     // Render each slide once per locale at canvas resolution, then scale that
     // one render to every export size. The sizes are all scalings of the same
@@ -380,6 +414,7 @@ export function ScreenshotEditor() {
         const nextEncoding = pngs.then(
           (files) => {
             sizes.forEach((size, index) => {
+              if (platform === "harmonyos" && files[index].byteLength > 5_000_000) oversized.push(label);
               zip.file(`${platform}/${state.device}/${size.w}x${size.h}/${locale}/${filename}`, files[index]);
             });
             okCount += sizes.length;
@@ -408,6 +443,12 @@ export function ScreenshotEditor() {
       }
     }
 
+    if (oversized.length > 0) {
+      toast.warning("Check AppGallery file sizes", {
+        description: `These PNGs exceed 5 MB. Compress them before upload. ${oversized.join(", ")}`,
+        duration: 12000,
+      });
+    }
     if (incomplete.length > 0) {
       toast.warning("Some screenshots may be missing from the export", {
         description: `${incomplete.slice(0, 3).join(", ")}${incomplete.length > 3 ? "…" : ""}: a screenshot never finished rendering. Check those files, or export again.`,
@@ -501,7 +542,7 @@ export function ScreenshotEditor() {
         // A Duo orientation is its own deck: switching opens it rather than
         // re-laying out the current one, so both compositions survive.
         setOrientation={(v) => setState((p) => ({ ...p, orientation: v, device: deviceForOrientation(p.device, v) }), { history: false })}
-        onExport={exportAll}
+        onExport={() => exportAll()}
         onResetAll={() => {
           reset();
           setActiveSlideId(null);
@@ -546,7 +587,7 @@ export function ScreenshotEditor() {
           />
         </aside>
 
-        <main className="flex h-[26rem] shrink-0 items-stretch overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
+        <main className="order-first flex h-[clamp(16rem,55dvh,32rem)] shrink-0 items-stretch overflow-hidden lg:order-none lg:h-auto lg:min-h-0 lg:flex-1">
           {activeSlide && currentSlides.length > 0 ? (
             <PreviewStage
               slides={currentSlides}
@@ -567,11 +608,12 @@ export function ScreenshotEditor() {
               onTextElementTextChange={patchTextElementText}
               onElementChange={patchElementTransform}
               onSelectElement={setSelectedElement}
+              onRemoveElement={removeElement}
             />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-muted-foreground">
               <p className="font-medium text-foreground">No screen selected</p>
-              <p>Add a screen on the left to get started.</p>
+              <p>Choose Add screen to get started.</p>
             </div>
           )}
         </main>
@@ -590,8 +632,11 @@ export function ScreenshotEditor() {
               selectedElementId={
                 selectedElement?.slideId === activeSlide.id ? selectedElement.elementId : null
               }
-              onChange={(patch) => updateSlide(activeSlide.id, () => patch)}
+              onChange={(patch) => setState(prev => updateSlideIn(prev, activeSlide.id, () => patch),
+                { coalesce: patch.layout === undefined })}
               onUpdate={(update) => updateSlide(activeSlide.id, update)}
+              onPreviewMotion={() => exportAll(true)}
+              onRemoveElement={removeElement}
               onSelectElement={(elementId) =>
                 setSelectedElement(
                   elementId ? { slideId: activeSlide.id, elementId } : null,
@@ -606,6 +651,8 @@ export function ScreenshotEditor() {
           )}
         </aside>
       </div>
+
+      {motion && <MotionPreview {...motion} onClose={() => setMotion(null)} />}
 
       <StyleLab
         open={styleLabOpen}
