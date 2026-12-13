@@ -4,7 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-Planned as 1.8.1: a local Reel pipeline. One project folder, shared by every Reel skill, follows `video-script/references/contract.md`.
+## [1.8.1] - 2026-12-13
+
+A local Reel pipeline. One project folder, shared by every Reel skill, follows `video-script/references/contract.md`.
 
 ### Added
 
@@ -285,7 +287,8 @@ Planned as 1.8.1: a local Reel pipeline. One project folder, shared by every Ree
 
 First release.
 
-[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/madebykaito/kaito-skills/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/madebykaito/kaito-skills/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/madebykaito/kaito-skills/compare/v1.6.4...v1.7.0
 [1.6.4]: https://github.com/madebykaito/kaito-skills/compare/v1.6.3...v1.6.4
