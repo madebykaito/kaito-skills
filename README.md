@@ -121,6 +121,7 @@ Only one setup runs at a time. It stops before changing anything if `settings.js
 | [`copywriting`](copywriting/) | Marketing copy that is clear and drives action. |
 | [`copy-editing`](copy-editing/) | Improve existing copy in focused editing passes. |
 | [`stop-slop`](stop-slop/) | Remove AI writing patterns from prose. |
+| [`internal-comms`](internal-comms/) | Internal updates in set formats: 3P updates, newsletters, FAQs, incident and status reports. |
 
 ### Design and frontend
 
@@ -137,6 +138,9 @@ Only one setup runs at a time. It stops before changing anything if `settings.js
 | [`image-to-code`](imagegen/image-to-code/) | Generate the design images first, then build the site to match. |
 | [`brandkit`](imagegen/brandkit/) | Brand-guidelines boards and logo systems as generated images. |
 | [`banner-design`](banner-design/) | Banners for social, ads, hero sections, and print. Several art directions. |
+| [`canvas-design`](canvas-design/) | Posters and static art as PNG or PDF, from a written design philosophy. Ships a set of open fonts. |
+| [`algorithmic-art`](algorithmic-art/) | Generative art in p5.js with seeded randomness and live parameter controls. |
+| [`theme-factory`](theme-factory/) | Ten preset color and font themes, or a new one, applied to slides, docs and pages. |
 
 ### Motion and design engineering
 
@@ -251,6 +255,12 @@ Video and music made on your own machine. No account, no credits. Needs the engi
 | [`local-video`](local-video/) | Clip takes from approved stills with MiniMax H3 (ComfyUI, MLX or Metal) or LTX-2 on MLX, depth parallax or Ken Burns for a camera move on a still, then trim, clip sound, lip sync and SeedVR2 upscale. `doctor` and `bench` check the backends. |
 | [`music`](music/) | Instrumental beds with ACE-Step through ComfyUI, several takes with different styles, 48 kHz WAV, levelled to a bed loudness and fitted to the piece. |
 
+### Slack GIFs
+
+| Skill | What it does |
+|---|---|
+| [`slack-gif-creator`](slack-gif-creator/) | Animated GIFs sized and checked for Slack emoji and messages. |
+
 ### Page types
 
 | Skill | What it does |
@@ -338,6 +348,7 @@ Voice and caption tracks for Reels, Shorts and ads. Local first, ffmpeg required
 | [`ponytail-review`](ponytail/ponytail-review/) | Diff review for over-engineering. What to delete. |
 | [`ponytail-audit`](ponytail/ponytail-audit/) | Whole-repo over-engineering audit. |
 | [`ponytail-debt`](ponytail/ponytail-debt/) | Lists every `ponytail:` shortcut comment as a debt ledger. |
+| [`mcp-builder`](mcp-builder/) | Build MCP servers in Python (FastMCP) or TypeScript, then write evaluations for them. |
 
 ### Research
 
@@ -397,6 +408,9 @@ Run several brands from one Mac, one owner at a time.
 - Some skills overlap. `better-*` gives exact values. `impeccable`, `apple-design`, and `emil-design-eng` give taste. Use both.
 - `shaders-cursor-ripples` needs a paid package.
 - `minimal-zine-poster` needs a Gemini API key. Without it you get a prompt, not an image.
+- `slack-gif-creator` needs Python 3 with Pillow, imageio, imageio-ffmpeg and NumPy (`slack-gif-creator/requirements.txt`).
+- `mcp-builder` evaluations need Python 3, the `anthropic` and `mcp` packages and an `ANTHROPIC_API_KEY`. Building a server needs neither.
+- `algorithmic-art` loads p5.js from a CDN, so the viewer needs a network connection.
 - Node and npm are required for `./setup`.
 - Windows: not tested by CI; reports and fixes are welcome. Setup runs in Git Bash (`setup.ps1` starts it). A user folder with a space in its name is not supported; use WSL. gstack tools are blocked by Smart App Control.
 - Bun is required only for `gstack`. Use `--no-gstack` to skip it.

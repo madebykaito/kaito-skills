@@ -16,6 +16,8 @@ require. Everything else in this repository is covered by [`LICENSE`](LICENSE).
 | `gstack` | [garrytan/gstack](https://github.com/garrytan/gstack) v1.110.3.0, Garry Tan; its own `gstack/LICENSE` and `gstack/NOTICE.md` ship with it | MIT |
 | `hyperframes/hyperframes`, `hyperframes/hyperframes-cli`, `hyperframes/hyperframes-media`, `hyperframes/hyperframes-registry`, `hyperframes/website-to-hyperframes`, `hyperframes/remotion-to-hyperframes`, `contribute-catalog`, `gsap`, `animejs`, `waapi`, `css-animations`, `lottie`, `three`, `typegpu`, `tailwind` | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) v0.10.35 (refreshed core skills and pinned CLI), HeyGen, Inc. | Apache-2.0, also in [hyperframes/LICENSE](hyperframes/LICENSE) |
 | `frontend-design` | Anthropic | Apache-2.0 |
+| `canvas-design`, `algorithmic-art`, `mcp-builder`, `theme-factory`, `internal-comms`, `slack-gif-creator` | [anthropics/skills](https://github.com/anthropics/skills) commit `c82f95bc9d46711013adb11f692bcd915f559ce0` (`skills/<name>`), Anthropic | Apache-2.0, also in each skill's `LICENSE.txt` |
+| `canvas-design/canvas-fonts` | The open fonts shipped with [anthropics/skills](https://github.com/anthropics/skills) `canvas-design`, a subset; each family's copyright and license is in its `*-OFL.txt` next to the font | SIL Open Font License 1.1 |
 | `vercel-react-best-practices`, `web-design-guidelines` | Vercel; `vercel-react-best-practices` from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) commit `18e8440f8e9eebe072fe1617bf19af957e942a97` | MIT |
 | `stop-slop` | Hardik Pandya. `stop-slop/kaito-media.md` (script and media checks for Reels) is a Kaito addition under the repository [MIT license](LICENSE), not part of upstream. | MIT |
 | `conductor-rewrite-performance`, `linear-local-first-architecture` | brotzky/performance-skills (the repository is no longer public) | not confirmed: no license text was vendored |
@@ -514,7 +516,7 @@ SOFTWARE.
 
 ### Apache License 2.0
 
-Applies to impeccable (Copyright 2025 Paul Bakaus), the HyperFrames skills (Copyright 2026 HeyGen, Inc.), frontend-design (Anthropic) and the payment-icons artwork.
+Applies to impeccable (Copyright 2025 Paul Bakaus), the HyperFrames skills (Copyright 2026 HeyGen, Inc.), frontend-design, canvas-design, algorithmic-art, mcp-builder, theme-factory, internal-comms and slack-gif-creator (Anthropic) and the payment-icons artwork.
 
 ```text
 
