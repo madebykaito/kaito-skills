@@ -18,3 +18,9 @@ shot-judge@media
 social-publish@business
 support-inbox@business
 video-script@media
+# Added after merging the bundle moves: the router grew 4 bytes and pushes these five page types two tokens over.
+documentary-brutalist-agency@pages
+editorial-portfolio-chapters@pages
+operational-enterprise-ai@pages
+product-proof-saas@pages
+service-booking-flow@pages

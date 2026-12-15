@@ -113,14 +113,17 @@ function route(fx) {
 const results = [];
 for (const [i, fx] of fixtures.entries()) {
   const res = route(fx);
-  res.ok = res.chosen === fx.skill;
+  res.skillOk = res.chosen === fx.skill;
+  res.domainOk = res.chosenDomain === fx.domain;
+  res.ok = res.skillOk && res.domainOk;  // a right skill from the wrong domain is a miss: the router would not have read it
   results.push(res);
   process.stderr.write(`[${i + 1}/${fixtures.length}] ${res.ok ? 'ok' : 'miss'}\n`);
 }
 
 const pct = (a, b) => (b ? (100 * a / b).toFixed(1) : '0.0');
 const correct = results.filter((r) => r.ok).length;
-const domainOk = results.filter((r) => r.chosenDomain === r.domain).length;
+const domainOk = results.filter((r) => r.domainOk).length;
+const skillOk = results.filter((r) => r.skillOk).length;
 const perDomain = DOMAINS.map((d) => {
   const rs = results.filter((r) => r.domain === d);
   return { domain: d, total: rs.length, correct: rs.filter((r) => r.ok).length };
@@ -130,19 +133,21 @@ const misses = results.filter((r) => !r.ok);
 const accuracy = Number(pct(correct, results.length));
 
 if (opts.json) {
-  console.log(JSON.stringify({ total: results.length, correct, accuracy, domain_accuracy: Number(pct(domainOk, results.length)), errors,
+  console.log(JSON.stringify({ total: results.length, correct, accuracy, domain_accuracy: Number(pct(domainOk, results.length)),
+    skill_accuracy: Number(pct(skillOk, results.length)), errors,
     per_domain: perDomain, misses: misses.map((m) => ({ prompt: m.prompt, domain: m.domain, expected: m.skill, chosen: m.chosen,
       chosen_domain: m.chosenDomain, chosen_bundle: m.chosenBundle, stage: m.stage, error: m.error })) }, null, 2));
 } else {
   console.log(`accuracy: ${correct}/${results.length} (${pct(correct, results.length)}%)`);
-  console.log(`domain choice: ${domainOk}/${results.length} (${pct(domainOk, results.length)}%)`);
+  console.log(`domain accuracy: ${domainOk}/${results.length} (${pct(domainOk, results.length)}%)`);
+  console.log(`skill accuracy: ${skillOk}/${results.length} (${pct(skillOk, results.length)}%)`);
   if (errors) console.log(`command errors: ${errors}`);
   console.log('per domain:');
   for (const d of perDomain) console.log(`  ${d.domain.padEnd(16)} ${String(d.correct).padStart(3)}/${String(d.total).padEnd(3)} ${pct(d.correct, d.total).padStart(6)}%`);
   console.log(misses.length ? 'misses:' : 'misses: none');
   for (const m of misses) {
     const why = m.error ? `${m.stage} failed: ${m.error}` : m.stage ? `${m.stage}: no listed name in the answer`
-      : m.chosenDomain !== m.domain ? `domain ${m.chosenDomain}` : 'wrong skill';
+      : !m.domainOk ? `domain ${m.chosenDomain}` : 'wrong skill';
     console.log(`  expected ${m.skill}, chosen ${m.chosen} (${m.domain}; ${why}): ${m.prompt}`);
   }
 }

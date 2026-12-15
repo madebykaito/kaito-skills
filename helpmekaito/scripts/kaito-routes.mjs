@@ -81,6 +81,7 @@ export function bundleMembers(read, bundle) {
     source: manifest.source ?? '',
     members: members.map((s) => ({
       name: s.name,
+      domain: s.domain ?? null,
       use: s.use || firstSentence(description(read(`${bundle}/${s.name}/SKILL.md`))) || s.name,
     })),
   };
@@ -144,10 +145,22 @@ export function checkRoutes(here) {
     if (p.dataRows > CAP) fail(`domain over cap: ${domain}.md has ${p.dataRows} skill rows, the most is ${CAP}; collapse a family into a bundle row`);
   }
 
-  // A skill is routed when a row names it or it is in a bundle that a row links.
+  // A skill is routed when a row names it or it is in a bundle that a row links. A bundle member that declares a
+  // domain in bundle.json must be routed from that domain's own table: a row naming it, or a link to its bundle.
+  const read = fileReader(store);
+  const declared = new Map();  // skill -> domain from its bundle.json entry
+  for (const b of bundles) for (const m of bundleMembers(read, b)?.members ?? []) if (m.domain) declared.set(m.name, m.domain);
   for (const [name, rel] of catalog) {
-    if (name === path.basename(here) || rowNames.has(name)) continue;
-    if (rel.includes('/') && linked.has(rel.split('/')[0])) continue;
+    if (name === path.basename(here)) continue;
+    const bundle = rel.includes('/') ? rel.split('/')[0] : null;
+    const d = declared.get(name);
+    if (d) {
+      const own = domains.get(d);
+      if (own?.rows.some((r) => !r.sep && r.names.includes(name)) || (bundle && own?.bundles.includes(bundle))) continue;
+      fail(`unmapped skill: ${name} (domain ${d})`);
+      continue;
+    }
+    if (rowNames.has(name) || (bundle && linked.has(bundle))) continue;
     fail(`unmapped skill: ${name} (no domain row names it, and no domain row links its bundle)`);
   }
 

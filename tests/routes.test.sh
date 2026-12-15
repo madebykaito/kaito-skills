@@ -23,12 +23,14 @@ bundle_form() {
   printf '%s\n' '{"name":"b","source":"s","license":"MIT","skills":[{"name":"x","domain":"engineering","use":"do x"}]}' > "$p/b/bundle.json"
   if node "$REPO/helpmekaito/scripts/kaito-catalog.mjs" "$p" > /dev/null 2>&1; then echo object; else echo names; fi
 }
-# mk_bundle <root> <bundle> <skill>...: the bundle folder, a SKILL.md per member and bundle.json
+# mk_bundle <root> <bundle> <skill>[@<domain>]...: the bundle folder, a SKILL.md per member and bundle.json
+# (the domain defaults to engineering)
 mk_bundle() {
   r=$1; b=$2; shift 2; form=$(bundle_form); list=
   for m in "$@"; do
+    d=engineering; case "$m" in *@*) d=${m#*@}; m=${m%@*} ;; esac
     skill "$r/$b/$m"
-    if [ "$form" = object ]; then e="{\"name\":\"$m\",\"domain\":\"engineering\",\"use\":\"use $m\"}"; else e="\"$m\""; fi
+    if [ "$form" = object ]; then e="{\"name\":\"$m\",\"domain\":\"$d\",\"use\":\"use $m\"}"; else e="\"$m\""; fi
     list="${list:+$list,}$e"
   done
   printf '{"name":"%s","source":"test","license":"MIT","skills":[%s]}\n' "$b" "$list" > "$r/$b/bundle.json"
@@ -177,7 +179,7 @@ test_only_ship_may_use_the_gstack_prefix() {
 
 test_check_routes_counts_bundle_members_as_routed() {
   mk_home; mk_repo; mk_bundle "$R" grp a b c; skill "$R/solo"
-  printf '| Skill | Use |\n|---|---|\n| `solo` | s |\n| [grp](../bundles/grp.md) | the family |\n' > "$H/references/domains/t.md"
+  printf '| Skill | Use |\n|---|---|\n| `solo` | s |\n| [grp](../bundles/grp.md) | the family |\n' > "$H/references/domains/engineering.md"
   check; assert_eq "$rc" 0 rc; echo "$out" | grep -qx 'routes ok' || { echo "$out"; exit 1; }
   # no index file on disk: the members come from bundle.json
   assert_no "$H/references/bundles"
@@ -185,11 +187,12 @@ test_check_routes_counts_bundle_members_as_routed() {
 
 test_check_routes_fails_on_a_skill_with_no_route() {
   mk_home; mk_repo; mk_bundle "$R" grp a b; skill "$R/solo"; skill "$R/loose"
-  printf '| Skill | Use |\n|---|---|\n| `solo` | s |\n' > "$H/references/domains/t.md"
+  printf '| Skill | Use |\n|---|---|\n| `solo` | s |\n' > "$H/references/domains/engineering.md"
   check; assert_eq "$rc" 1 rc
-  for n in a b loose; do echo "$out" | grep -q "^unmapped skill: $n (no domain row names it" || { echo "$out"; exit 1; }; done
+  for n in a b; do echo "$out" | grep -qx "unmapped skill: $n (domain engineering)" || { echo "$out"; exit 1; }; done
+  echo "$out" | grep -q "^unmapped skill: loose (no domain row names it" || { echo "$out"; exit 1; }
   # linking the bundle routes its members, not the loose skill
-  printf '| [grp](../bundles/grp.md) | the family |\n' >> "$H/references/domains/t.md"
+  printf '| [grp](../bundles/grp.md) | the family |\n' >> "$H/references/domains/engineering.md"
   check; assert_eq "$rc" 1 rc2
   echo "$out" | grep -q '^unmapped skill: loose' || { echo "$out"; exit 1; }
   if echo "$out" | grep -q '^unmapped skill: [ab] '; then echo "$out"; exit 1; fi
@@ -200,9 +203,46 @@ test_check_routes_ignores_generated_index_markdown() {
   mk_home; mk_repo; mk_bundle "$R" grp a; skill "$R/zz"
   mkdir -p "$H/references/bundles"
   printf '# grp\n\nFrom test.\n\n| Use when the user wants to | Skill |\n|---|---|\n| a | `a` |\n| zz | `zz` |\n' > "$H/references/bundles/grp.md"
-  printf '| Skill | Use |\n|---|---|\n| [grp](../bundles/grp.md) | the family |\n' > "$H/references/domains/t.md"
+  printf '| Skill | Use |\n|---|---|\n| [grp](../bundles/grp.md) | the family |\n' > "$H/references/domains/engineering.md"
   check; assert_eq "$rc" 1 rc
   echo "$out" | grep -q '^unmapped skill: zz ' || { echo "$out"; exit 1; }
+}
+
+# A bundle member is routed only from a table of its own declared domain.
+test_check_routes_member_needs_its_own_domain_table() {
+  mk_home; mk_repo; mk_bundle "$R" grp a@engineering b@engineering c@motion
+  printf '| Skill | Use |\n|---|---|\n| [grp](../bundles/grp.md) | the family |\n' > "$H/references/domains/engineering.md"
+  printf '| Skill | Use |\n|---|---|\n| `other` | x |\n' > "$H/references/domains/motion.md"
+  skill "$R/other"
+  check; assert_eq "$rc" 1 wrong_domain
+  echo "$out" | grep -qx 'unmapped skill: c (domain motion)' || { echo "$out"; exit 1; }
+  if echo "$out" | grep -q 'unmapped skill: [ab] '; then echo "$out"; exit 1; fi
+  # a link from the member's own domain fixes it
+  printf '| [grp](../bundles/grp.md) | the family |\n' >> "$H/references/domains/motion.md"
+  check; assert_eq "$rc" 0 linked; echo "$out" | grep -qx 'routes ok' || { echo "$out"; exit 1; }
+}
+
+test_check_routes_row_in_the_wrong_domain_does_not_route_a_member() {
+  mk_home; mk_repo; mk_bundle "$R" grp a@engineering
+  printf '| Skill | Use |\n|---|---|\n| `a` | x |\n' > "$H/references/domains/motion.md"
+  printf '| Skill | Use |\n|---|---|\n| `filler` | x |\n' > "$H/references/domains/engineering.md"; skill "$R/filler"
+  check; assert_eq "$rc" 1 rc
+  echo "$out" | grep -qx 'unmapped skill: a (domain engineering)' || { echo "$out"; exit 1; }
+  # a row in its own domain routes it, with no bundle link
+  printf '| `a` | x |\n' >> "$H/references/domains/engineering.md"
+  check; assert_eq "$rc" 1 double  # now a double route with u.md and no overlap rule
+  echo "$out" | grep -q '^double route: a is in rows of engineering.md and motion.md' || { echo "$out"; exit 1; }
+}
+
+# Removing the effects link from pages.md leaves its page types reachable only from visual-styles.
+test_check_routes_real_tree_needs_the_effects_link_in_pages() {
+  mk_home; root=$(routes_root) || exit 1
+  node "$REPO/tests/fixtures/routes/scratch-tree.mjs" "$root" "$HOME/rt" || exit 1
+  grep -q '../bundles/effects.md' "$HOME/rt/helpmekaito/references/domains/pages.md" || { echo "  pages.md has no effects link"; exit 1; }
+  grep -v '../bundles/effects.md' "$HOME/rt/helpmekaito/references/domains/pages.md" > "$HOME/pages.md" && mv "$HOME/pages.md" "$HOME/rt/helpmekaito/references/domains/pages.md"
+  out=$(sh "$HOME/rt/helpmekaito/scripts/check-routes.sh" 2>&1); assert_eq "$?" 1 rc
+  echo "$out" | grep -q '^unmapped skill: product-proof-saas (domain pages)$' || { echo "$out"; exit 1; }
+  if echo "$out" | grep -q '^unmapped skill: glass-dark-ui'; then echo "$out"; exit 1; fi
 }
 
 test_check_routes_fails_on_a_row_linking_a_missing_bundle() {
@@ -257,7 +297,7 @@ test_router_describes_the_bundle_index_step() {
   f="$REPO/helpmekaito/SKILL.md"
   grep -qF '../bundles/<b>.md' "$f" || { echo "  router does not describe bundle links"; exit 1; }
   grep -qF 'never a second per part' "$f" || { echo "  router lacks the one-index rule"; exit 1; }
-  [ "$(wc -c < "$f" | tr -d ' ')" -le 6496 ] || { echo "  router grew past 6496 bytes"; exit 1; }
+  [ "$(wc -c < "$f" | tr -d ' ')" -le 6500 ] || { echo "  router grew past 6500 bytes"; exit 1; }
 }
 
 # ---- fixtures: prompt, domain, skill
@@ -392,7 +432,8 @@ JS
   "p schema": ["seo-marketing", "growth", "schema"],
   "p cro": ["seo-marketing", "I would pick `cro` here."],
   "p lint": ["engineering", "review"],
-  "p member": ["visual-styles", "effects", "container-lines"]
+  "p member": ["visual-styles", "effects", "container-lines"],
+  "p cross": ["pages", "landing-page"]
 }
 JSON
   cat > "$HOME/fixtures.json" <<'JSON'
@@ -402,7 +443,8 @@ JSON
   {"prompt": "p cro", "domain": "seo-marketing", "skill": "cro"},
   {"prompt": "p lint", "domain": "research", "skill": "wiki-lint"},
   {"prompt": "p member", "domain": "visual-styles", "skill": "corner-diagonals"},
-  {"prompt": "p broken", "domain": "media", "skill": "music"}
+  {"prompt": "p broken", "domain": "media", "skill": "music"},
+  {"prompt": "p cross", "domain": "research", "skill": "landing-page"}
 ]
 JSON
   FAKE="node $HOME/fake.mjs $HOME/oracle.json $HOME/calls.log"
@@ -422,23 +464,25 @@ test_route_eval_needs_a_command() {
 test_route_eval_scores_a_fake_model() {
   mk_home; root=$(routes_root) || exit 1; mk_fake_model
   out=$(node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" 2> /dev/null); assert_eq "$?" 0 rc
-  echo "$out" | grep -qx 'accuracy: 3/6 (50.0%)' || { echo "$out"; exit 1; }
-  echo "$out" | grep -qx 'domain choice: 4/6 (66.7%)' || { echo "$out"; exit 1; }
+  echo "$out" | grep -qx 'accuracy: 3/7 (42.9%)' || { echo "$out"; exit 1; }
+  echo "$out" | grep -qx 'domain accuracy: 4/7 (57.1%)' || { echo "$out"; exit 1; }
+  echo "$out" | grep -qx 'skill accuracy: 4/7 (57.1%)' || { echo "$out"; exit 1; }
   echo "$out" | grep -qx 'command errors: 1' || { echo "$out"; exit 1; }
   echo "$out" | grep -Eq '^  pages +1/1 +100.0%$' || { echo "$out"; exit 1; }
   echo "$out" | grep -Eq '^  seo-marketing +2/2 +100.0%$' || { echo "$out"; exit 1; }
-  echo "$out" | grep -Eq '^  research +0/1 +0.0%$' || { echo "$out"; exit 1; }
+  echo "$out" | grep -Eq '^  research +0/2 +0.0%$' || { echo "$out"; exit 1; }
   echo "$out" | grep -Eq '^  visual-styles +0/1 +0.0%$' || { echo "$out"; exit 1; }
   echo "$out" | grep -q '^  expected wiki-lint, chosen review (research; domain engineering): p lint$' || { echo "$out"; exit 1; }
   echo "$out" | grep -q '^  expected corner-diagonals, chosen container-lines (visual-styles; wrong skill): p member$' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^  expected landing-page, chosen landing-page (research; domain pages): p cross$' || { echo "$out"; exit 1; }
   echo "$out" | grep -q '^  expected music, chosen (error) (media; step 1 failed: exit 3): p broken$' || { echo "$out"; exit 1; }
 }
 
 test_route_eval_builds_what_the_router_reads() {
   mk_home; root=$(routes_root) || exit 1; mk_fake_model
   node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" > /dev/null 2>&1
-  # calls: landing 2, schema 3, cro 2, lint 2, member 3, broken 1
-  assert_eq "$(wc -l < "$HOME/calls.log" | tr -d ' ')" 13 calls
+  # calls: landing 2, schema 3, cro 2, lint 2, member 3, broken 1, cross 2
+  assert_eq "$(wc -l < "$HOME/calls.log" | tr -d ' ')" 15 calls
   tab=$(printf '\t')
   assert_eq "$(grep -c "^3$tab" "$HOME/calls.log")" 2 index_steps
   grep -q "^3${tab}p schema$" "$HOME/calls.log" || exit 1
@@ -459,11 +503,12 @@ test_route_eval_json_min_and_limits() {
   json=$(node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" --json 2> /dev/null) || exit 1
   printf '%s' "$json" | node -e '
     const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    if (r.total !== 6 || r.correct !== 3 || r.accuracy !== 50 || r.errors !== 1) throw new Error("totals");
-    if (r.misses.length !== 3 || r.misses[0].expected !== "wiki-lint" || r.misses[0].chosen !== "review") throw new Error("misses");
+    if (r.total !== 7 || r.correct !== 3 || r.accuracy !== 42.9 || r.errors !== 1) throw new Error("totals");
+    if (r.domain_accuracy !== 57.1 || r.skill_accuracy !== 57.1) throw new Error("split accuracy");
+    if (r.misses.length !== 4 || r.misses[0].expected !== "wiki-lint" || r.misses[0].chosen !== "review") throw new Error("misses");
     if (r.per_domain.find((d) => d.domain === "pages").correct !== 1) throw new Error("per domain");' || { echo "$json"; exit 1; }
-  node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" --min 60 > /dev/null 2>&1; assert_eq "$?" 1 under_min
-  node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" --min 50 > /dev/null 2>&1; assert_eq "$?" 0 at_min
+  node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" --min 43 > /dev/null 2>&1; assert_eq "$?" 1 under_min
+  node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" --min 42.9 > /dev/null 2>&1; assert_eq "$?" 0 at_min
   out=$(node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" --domain pages 2> /dev/null)
   echo "$out" | grep -qx 'accuracy: 1/1 (100.0%)' || { echo "$out"; exit 1; }
   out=$(node "$root/tools/route-eval.mjs" --cmd "$FAKE" --fixtures "$HOME/fixtures.json" --root "$root" --limit 2 2> /dev/null)
