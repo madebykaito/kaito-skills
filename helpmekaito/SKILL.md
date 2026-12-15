@@ -58,8 +58,8 @@ Multi-part: a one or two line plan (skill, model per part, what runs in parallel
 
 `Route: <skill> then <skill>. Model: <this session | model via runner, why>.` Load each skill and follow it; its handoffs win.
 
-- Claude: the Skill tool by name, even unlisted (plugin skills too). Unknown: not installed, tell the user `./setup`.
-- Other hosts: `sh $K/kaito-path.sh <skill> --host codex`, read and follow it. Exit 1: missing. 3: user-only. 4: needs Claude (hooks).
+- Claude: the Skill tool by name (plugin skills too); refused or unknown: by path.
+- By path: `sh $K/kaito-path.sh <skill>` (other hosts add `--host codex`), read and follow it. Exit 1: missing, say `./setup`. 3: user-only. 4: needs Claude (hooks).
 
 ## 6. Close out
 
