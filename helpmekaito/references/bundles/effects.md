@@ -4,10 +4,10 @@ Source: MengTo/Skills, Meng To
 ## visual-styles
 | Use when the user wants to | Skill |
 |---|---|
-| add an animated beam glow to loading or focus states | `beam-glow-states` |
+| add an animated beam glow to loading states | `beam-glow-states` |
 | apply layered neutral elevation shadows | `beautiful-shadows` |
 | add vertical container guide lines to a layout | `container-lines` |
-| cut diagonal, chamfered corners on buttons or cards | `corner-diagonals` |
+| cut diagonal, chamfered corners | `corner-diagonals` |
 | add a static gradient border in plain CSS | `css-border-gradient` |
 | build a whole layout as a thin-lined framed grid | `framed-grid-layout` |
 | build a dark frosted-glass interface | `glass-dark-ui` |
@@ -27,7 +27,7 @@ Source: MengTo/Skills, Meng To
 | build a loud black-and-white agency site | `documentary-brutalist-agency` |
 | build a portfolio site in color-coded chapters | `editorial-portfolio-chapters` |
 | design or rewrite a single-offer landing page | `landing-page` |
-| build an enterprise AI or security product page | `operational-enterprise-ai` |
+| build an enterprise AI or security page | `operational-enterprise-ai` |
 | design or rewrite a SaaS pricing page | `pricing-page` |
 | build a SaaS page led by a real product demo | `product-proof-saas` |
 | build a salon, clinic or spa site with booking | `service-booking-flow` |

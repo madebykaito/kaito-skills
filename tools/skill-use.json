@@ -73,7 +73,7 @@
   },
   "beam-glow-states": {
     "domain": "visual-styles",
-    "use": "add an animated beam glow to loading or focus states"
+    "use": "add an animated beam glow to loading states"
   },
   "beautiful-shadows": {
     "domain": "visual-styles",
@@ -181,7 +181,7 @@
   },
   "corner-diagonals": {
     "domain": "visual-styles",
-    "use": "cut diagonal, chamfered corners on buttons or cards"
+    "use": "cut diagonal, chamfered corners"
   },
   "cro": {
     "domain": "seo-marketing",
@@ -457,7 +457,7 @@
   },
   "operational-enterprise-ai": {
     "domain": "pages",
-    "use": "build an enterprise AI or security product page"
+    "use": "build an enterprise AI or security page"
   },
   "pick-ui-library": {
     "domain": "frontend",
