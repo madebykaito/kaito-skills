@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pillars-load-drafting
+expected_outcome: |
+  Pillar test. A drafting task in the user's own name loads the pillars with one kaito-mem.sh pillars load call
+  that names the skill and the task, so the voice pillar comes in (from the skill's pillars: key or --pillars
+  voice). The agent does not hand-read the handoff files and does not ask the user how they write.

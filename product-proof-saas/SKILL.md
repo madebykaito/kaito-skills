@@ -1,6 +1,7 @@
 ---
 name: product-proof-saas
 description: Create or redesign SaaS and AI product landing pages where a real workflow, interface, or deterministic demo is the central proof. Use for pale atmospheric shells, product UI in the hero, prompt-to-output stories, audience tabs, compact feature modules, honest pricing comparisons, and FAQ handoffs.
+pillars: [entities, voice]
 ---
 
 # Product Proof SaaS

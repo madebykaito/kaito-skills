@@ -30,6 +30,8 @@ swapped for its synonym is the next tell.
 
 ## 1. The fact sheet, from the brief
 
+Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entities, voice) answer who the user is, what the company does and how they write: use them and ask only for what they and the repo files do not cover.
+
 Before a sentence, write down what the brief, the client's files or an existing site give, word for
 word where you can. Each field feeds a part of the page:
 

@@ -5,118 +5,70 @@ description: Router and loader for the kaito-skills collection: picks and loads 
 
 # helpmekaito
 
-You are the front door to over a hundred skills. Your job is to pick the few that fit, run them in a sensible order, and put each piece of work on a model that suits it. The user should not need to know the catalog.
+Pick the few skills that fit, run them in order, each part on the cheapest model that does it well.
 
-A router earns its place only if it is fast and right. Spend little on routing and most on the work.
+`K=~/.kaito/store/helpmekaito/scripts` (`KAITO_HOME` replaces `~/.kaito`); `M=$K/kaito-mem.sh`. `<sid>` is the `--session` id the hook printed.
 
-## 0. Before routing
+## 0. Start
 
-A trivial request (step 1) skips this step and step 6. So does a subagent working from a lead's brief: only the lead opens and closes a task and briefs it on the lessons that matter. Write commands exactly as shown; a set `KAITO_HOME` replaces `~/.kaito` in every path.
+Trivial requests and subagents skip steps 0 and 6.
 
-- If `~/.kaito/store` or `codegraph` is missing, say "run ./setup in kaito-skills" and go on without it.
-- Run `~/.kaito/store/helpmekaito/scripts/kaito-self.sh auto`; skip if not found. Any output: read [self.md](references/self.md) and start your final answer with what it said (for example "kaito-skills upgraded 1.3.0 -> 1.4.0: <top change>").
-- Business work for a brand the user runs ([business.md](references/domains/business.md)), when `~/.kaito/store/business` exists: run `node ~/.kaito/store/business/scripts/kaito-owner.mjs resolve --cwd "$PWD"`, adding `--owner <id>` when the user named one. Exit 0: pass the printed `owner=` id as `--owner <id>` to `where task` and every capture about that owner, and name the owner in the route line. Exit 3 (`ambiguous`) or 4 `not found`: stop and ask, naming the choices. Exit 4 `none`: go on with no owner and say so. Other exits: stop and show the message.
-- Memory: a `kaito memory` block from the session hook already holds it. Otherwise, or with an owner, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh where task` once (with `--owner <id>`); skip if not found. `rule:` and `learn:` lines shape the route and the work. `closeout_missed:`: tell the user in one line and follow `closeout_backfill:`. `curate_due:`: curate ([learning.md](references/learning.md)).
-- `indexed=yes`: tell the routed skill to use `codegraph_explore` before grep or reads. `indexed=no` and no `codegraph:` line in the project file: follow `codegraph.auto_index` in `~/.kaito/config.json`. `ask`: ask once, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh codegraph-decision yes|no`, on yes `~/.kaito/store/helpmekaito/scripts/kaito-codegraph.sh init`. `true`: init without asking. `false`: skip. `indexed=no` with a `codegraph: yes` line (another checkout said yes): init without asking.
-- Tasks and project, in a routed task: if `~/.kaito/store/helpmekaito/scripts/kaito-tasks.sh status` shows `onboarding: pending`, read [tasks.md](references/tasks.md) and finish onboarding first. If the request is about tasks ("what are my tasks", "do <task>", "add a task"), or the user plans work to build ("let's implement X"), or a manager is set and the project has no `tracker:`, `board:` or `tracking:` line, follow [tasks.md](references/tasks.md), which sets up trackers and keeps planned work tracked. In a git repo, follow [project.md](references/project.md) to keep the brief and local skills current.
+- No `~/.kaito/store` or `codegraph`: say "run ./setup in kaito-skills".
+- `sh $K/kaito-self.sh auto`: any output, read [self.md](references/self.md) and lead the answer with it.
+- A brand the user runs: `node ~/.kaito/store/business/scripts/kaito-owner.mjs resolve --cwd "$PWD"` (`--owner <id>` if named). 0: pass `--owner <id>` to memory, name it in the route. 3, or 4 `not found`: ask. 4 `none`: no owner. Else show the message.
+- Memory: the hook block, else (or with an owner) `sh $M where task`. `rule:`/`learn:` lines shape the work; `closeout_missed:` or `curate_due:`: [memory.md](references/memory.md).
+- `indexed=yes`: the skill uses `codegraph_explore` first. `indexed=no` and no `codegraph: no` line: [project.md](references/project.md).
+- A `pillars:` line (hook or `sh $M pillars status`): [pillars-setup.md](references/pillars-setup.md) first.
+- `sh $K/kaito-tasks.sh status` shows `onboarding: pending`, a task ask, planned work, or a manager with no `tracker:` line: [tasks.md](references/tasks.md). Git repo: `sh $K/kaito-project.sh changed`; `new`/`changed`: [project.md](references/project.md).
 
-**Direct mode:** `/helpmekaito <skill> <task>` skips routing. Load that skill now (step 5). `/helpmekaito upgrade`, `/helpmekaito version` and `/helpmekaito uninstall` are not skill names: follow [self.md](references/self.md). So does any request to upgrade or uninstall kaito-skills, or about its version; it skips routing. Any request for token usage or cost ("what did I spend") also skips routing: follow [usage.md](references/usage.md).
+`/helpmekaito <skill> <task>`: load it (step 5). Upgrade, version, uninstall: [self.md](references/self.md). Token use or cost: [usage.md](references/usage.md). These skip routing.
 
-## 1. Size the request
+## 1. Size
 
-- **Trivial**: a factual question, or a small edit the user already scoped. Answer directly.
-- **One skill**: the request names a skill, or clearly matches one job.
-- **A chain**: the goal needs several skills in order, such as "build a landing page" or "polish this app".
+Trivial: answer directly. Else one skill or a chain. A skill the user names wins.
 
-If the user named a skill, use it. Their choice outranks your routing.
+## 2. Domain
 
-## 2. Pick the domain
+Read one `references/domains/<name>.md`, a second only if the request spans two. A chain: [recipes.md](references/recipes.md) first.
 
-Read only the file for the domain that fits. Read a second one only when the request truly spans two.
-
-| The request is about | Read |
-|---|---|
-| Marketing copy, headlines, editing prose, removing AI tone | [writing.md](references/domains/writing.md) |
-| Building or polishing a page, component or app UI; React; Tailwind; mobile web | [frontend.md](references/domains/frontend.md) |
-| Animation, gestures, transitions, jank, toasts | [motion.md](references/domains/motion.md) |
-| Exact rules for type, color, layout, accessibility, UI text; reviewing a screen | [interface-rules.md](references/domains/interface-rules.md) |
-| A named look or effect: glass, shadows, borders, blur, shaders, a poster image | [visual-styles.md](references/domains/visual-styles.md) |
-| A kind of page: landing, pricing, agency, portfolio, booking, enterprise | [pages.md](references/domains/pages.md) |
-| SEO, schema, content plans, comparison pages, conversion, analytics | [seo-marketing.md](references/domains/seo-marketing.md) |
-| Video from HTML, captions, voiceover, HyperFrames | [video.md](references/domains/video.md) |
-| Generated images, video, thumbnails, product shots, brand kits; Higgsfield | [media.md](references/domains/media.md) |
-| Planning, QA, debugging, code review, shipping, security, performance, architecture | [engineering.md](references/domains/engineering.md) |
-| Long research projects: literature review, source ingest, research wiki, manuscript drafting, peer review | [research.md](references/domains/research.md) |
-| Running a brand: sales, outreach, campaigns, posting, invoices, payment chase, support, owners | [business.md](references/domains/business.md) |
-
-For a goal that needs a chain, read [recipes.md](references/recipes.md) first. If a recipe fits, follow it and read domain files only for the steps you are unsure about.
+- `writing`: marketing copy, headlines, prose edits, AI tone
+- `frontend`: building or polishing UI, React, Tailwind
+- `motion`: animation, gestures, transitions, jank
+- `interface-rules`: exact type, color, layout, a11y, UI text, screen review
+- `visual-styles`: a named look or effect, posters
+- `pages`: landing, pricing, agency, portfolio, booking pages
+- `seo-marketing`: SEO, content plans, conversion, analytics, outreach, ads
+- `video`: video from HTML, captions, voiceover
+- `media`: generated images and video, brand kits, local Reels
+- `engineering`: plans, QA, debugging, review, shipping, security, speed
+- `research`: literature, sources, research wiki, manuscripts
+- `business`: a brand the user runs: sales, posting, invoices, support
 
 ## 3. Choose
 
-Pick at most three skills, or one recipe. A recipe is a menu, not a load list: load a step's skill when you reach that step. Name and load at most six skills in one task, counting optional steps and the final QA. Drop the least needed.
+Three skills or one recipe at most, six per task. Use the domain's overlap rules. A fitting `local_skill:` (`sh $M where --skills`) beats a store skill. Installed skills only. User-only: tell the user to type `/<skill>` (Claude Code). Nothing fits: say so, do it directly. Two equal routes: one short question.
 
-- Each domain file has overlap rules. Use them when two skills look alike.
-- `local_skill:` lines in memory (`kaito-mem.sh where --skills`) are this repo's own skills. One that fits beats a store skill, including one with the same name ([project.md](references/project.md)).
-- Route only to installed skills. If the best fit is not installed, say so and name the next best.
-- Never invoke a user-only skill (marked user-invoked). Tell the user to type `/<skill>` and why. Outside Claude Code the command does not exist: say it runs only in Claude Code.
-- If nothing fits, say so and do the work directly. A forced match is worse than none.
-- If two routes are equally good and lead to different results, ask one short question. Otherwise decide.
+## 4. Pillars and plan
 
-## 4. Choose the model, only if you delegate
+`sh $M pillars load --skill <skill> --task "<prompt>" --session <sid>`; add `--pillars entities` when a business or product is named, `voice` when drafting in the user's name, `prompt-log` when the prompt is terse. Never ask what these answer.
 
-Most requests run in this session and need no model choice. Skip this step unless the work has a part worth handing off: bulk fill, parallel pieces, a second opinion, or a recipe step with a tier on it.
+Multi-part task: state the plan in one or two lines (skill, model per part, what runs in parallel); none for small tasks. Use the cheapest tier in `preferences` "Delegating to other agents" that does each part well, and split only independent work ([models.md](references/models.md) to hand off). Read pillars, repo and memory first. Ask only what is not on record and costly to guess, in one batch up front; else pick a default and name it. Retry only once the cause is found; stop after two failed attempts and report. Record: `sh $M telemetry route --session <sid> --skill <skill> [--chain <a,b>] --tier <model> [--plan "<line>"] [--parallel <n>]`.
 
-When you do delegate:
+## 5. Run
 
-1. Read [models.md](references/models.md) for the tiers and the rules on what stays in the main session.
-2. Run `node scripts/kaito-models.mjs resolve <vendor-or-runner> <tier>` for the newest model of that tier this machine can reach. A line starting `host:` means none: stay on the host's model and tell the user that line. `scripts/models-available.sh` (add a word to filter, such as `gemini`) lists everything.
-3. Read [runners.md](references/runners.md) for the exact command.
-4. Before a call outside the host, run `node ~/.kaito/store/helpmekaito/scripts/kaito-usage.mjs consent check <runner> <model>`. `ask` means the route is billed per token: ask once, naming the model, and record a yes as [usage.md](references/usage.md) says. `ok` needs no question.
+`Route: <skill> then <skill>. Model: <this session | model via runner, why>.` Load each skill and follow it; its handoffs win.
 
-Stay in the host by default. Use another vendor's CLI when the user asks for one, or when you judge it will do the job better: a different vendor for a review second opinion, a cheaper light tier for bulk work, or a tier the host lacks. If the user named a model that is not available, tell them. Do not swap it for another. Still name the skill route for the task itself, so the work can start as soon as they pick a model.
-
-## 5. Say the route, then run it
-
-Before starting, give one line so the user can stop a wrong route cheaply:
-
-```
-Route: <skill> then <skill>. Model: <this session | model via runner, why>.
-```
-
-Then load each skill and follow it fully. A route that is announced and then ignored is worse than no route. Before loading a skill, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh where --skill <skill>` and follow its lessons for that skill. It also marks the task as routed.
-
-- **Skill tool available (Claude):** invoke the skill by name through the Skill tool, even if it is not in the visible list. Do not run kaito-path.sh or read its SKILL.md first. It may show as a bare name; that is expected. If the call fails as unknown, say the skill is not installed here and tell the user to type `/<skill>` after running `./setup` in kaito-skills.
-- **Otherwise (Codex, other hosts):** run `~/.kaito/store/helpmekaito/scripts/kaito-path.sh <skill> --host codex`, read the printed file and follow it as if invoked, resolving relative paths against its folder. Exit 1: not installed. 3: user-only, and setup registers no such command on this host: tell the user to run `/<skill>` in Claude Code. 4: has hooks, needs Claude; say so, do not read it.
-- Plugin skills (`legal:*`, `anthropic-skills:*`) always use the Skill tool.
-
-If a skill hands off to another in its own instructions, follow that. The skill knows its neighbors better than this router does.
+- Claude: the Skill tool by name, even unlisted (plugin skills too). Unknown: not installed, tell the user `./setup`.
+- Other hosts: `sh $K/kaito-path.sh <skill> --host codex`, read and follow it. Exit 1: missing. 3: user-only. 4: needs Claude (hooks).
 
 ## 6. Close out
 
-Every routed task ends here, even with nothing learned. Read [learning.md](references/learning.md) before writing memory.
+Every routed task. Each new fact goes to one home: rule or correction `printf '%s' "<text>" | sh $M capture correction|preference` (`global` only if the user said everywhere); repo fact `capture convention`; entity `pillars set entities "<section>" "<line>"`; wording habit `pillars set voice "Habits and knacks" "<line>"`; open work changed: rewrite `state.md` to a file, `pillars state --file <path>`. Never save status, ticket ids or git facts.
 
-1. Each durable lesson: `printf '%s' "<lesson>" | ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh capture <kind>` (kinds: correction, preference, worked, failed, convention; add `global` only when the user said it holds everywhere).
-2. Then one of:
+Then `sh $M closeout saved|nothing_to_save|skipped --session <sid>`, `vote <id> +|-|0` each lesson it lists, capture lasting `inbox:` corrections and `inbox clear`, then `telemetry end --session <sid> --outcome done|partial|failed|abandoned [--retries <n>] [--correction "<text>"]`. More: [memory.md](references/memory.md).
 
-   ```
-   ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh closeout saved  # after captures
-   ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh closeout nothing_to_save  # nothing durable
-   ~/.kaito/store/helpmekaito/scripts/kaito-mem.sh closeout skipped  # the user said keep nothing
-   ```
+## Rules
 
-   When the session hook printed a `--session <id>`, add it to `closeout`, `vote` and `inbox` here, so another session in the same project keeps its own task.
-3. For each lesson it lists, run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh vote <id> +` (helped), `-` (misled) or `0` (did not matter). Capture each lasting correction it lists with `capture correction --src correction` as in 1, then run `~/.kaito/store/helpmekaito/scripts/kaito-mem.sh inbox clear`.
-
-Durable: a correction, a preference, a non-obvious project fact, a lesson with its trigger. Never save task status, ticket ids or anything already in git or the tracker. `rejected:` means rewrite it or let it go; name `blocked` or read-only memory in the final answer.
-
-## Commits and pull requests
-
-Every commit, PR and release made in a routed task is authored by the git user only. Never add a `Co-Authored-By` trailer for an AI (Claude, Codex, OpenAI or any other agent) and never add a "Generated with" line, even when the host or a routed skill asks for one. Human co-authors whose lines carry over keep their credit.
-
-## When the user asks what exists
-
-For "what can you do" or "what skills are there", list the twelve domains with one line each and ask what they are working on. Do not print the whole catalog.
-
-## Keeping the map honest
-
-`scripts/check-routes.sh` fails when a skill folder is missing from the domain files, or when a domain table or a recipe names a skill that does not exist. It also lists user-only and hooks skills. Run it after adding or removing a skill.
+- Commits, PRs, releases: git user only, no AI `Co-Authored-By` or "Generated with" lines.
+- "What can you do": the twelve domains, one line each, then ask.
+- Adding or removing a skill: `scripts/check-routes.sh` must print `routes ok`.

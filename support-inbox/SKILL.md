@@ -1,6 +1,7 @@
 ---
 name: support-inbox
 description: Reads an owner's support inbox over IMAP, Maildir or mbox, ranks messages and FAQ reply drafts, and queues customer follow-ups for review. Use for support triage and customer reply drafting.
+pillars: [entities, voice]
 ---
 
 # Support inbox

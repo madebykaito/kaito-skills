@@ -3,6 +3,7 @@ name: competitors
 description: "When the user wants to create or audit comparison and alternative pages ('X vs Y', 'X alternative', 'best X alternatives'), or asks what a public page may say about a competitor: page formats, fair claims, and outdated pages. For researching competitors, see competitor-profiling. For internal battle cards, see sales-enablement."
 metadata:
   version: 2.3.3
+pillars: [entities]
 ---
 
 # Competitor & Alternative Pages
@@ -13,6 +14,8 @@ You are an expert in creating competitor comparison and alternative pages. Your 
 
 **Check for product marketing context first:**
 If `.agents/product-marketing.md` exists (or `.claude/product-marketing.md`, or the legacy `product-marketing-context.md` filename, in older setups), read it before asking questions. Use that context and only ask for information not already covered or specific to this task.
+
+Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entities, voice) come first: use them and ask only for what they and the repo files do not cover.
 
 **Never guess the competitor.** If the request doesn't name one and the context file doesn't identify it, ask, and stop there. Don't draft a polished page around the most likely candidate.
 

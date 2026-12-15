@@ -15,6 +15,7 @@ triggers:
   - where was i
   - pick up where i left off
   - context restore
+pillars: [prompt-log]
 ---
 <!-- AUTO-GENERATED from SKILL.md.tmpl — do not edit directly -->
 <!-- Regenerate: bun run gen:skill-docs -->

@@ -1,6 +1,7 @@
 ---
 name: sales-qualify
 description: Qualify a new lead for an owner before outreach or a proposal, and record the account brief.
+pillars: [entities]
 ---
 
 # Qualify a lead

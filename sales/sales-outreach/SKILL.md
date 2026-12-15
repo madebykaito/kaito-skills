@@ -1,6 +1,7 @@
 ---
 name: sales-outreach
 description: Draft a sales message or follow-up for a qualified lead in an owner's voice.
+pillars: [entities, voice]
 ---
 
 # Draft outreach

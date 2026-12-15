@@ -39,6 +39,7 @@ outputs:
   kind: appended
 agents:
 - references/drafter.md
+pillars: [voice]
 ---
 
 # Drafting a Manuscript

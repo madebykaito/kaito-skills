@@ -1,6 +1,7 @@
 ---
 name: video-script
 description: "Write the script and shot list for a local Reel, Short or vertical ad, stage by stage: brief, research from real audience words, angle and framework by goal, 15 to 20 hooks picked by order-swapped pairwise judging, a native Bengali, Hindi or English draft with sourced claims, a lint and critic pass, then a shot list that drives keyframes and local-video. The script validates the project files, lints the script with stable SCR checks, scores hooks, writes the voiceover lines file and retimes shots to real audio. Use when a Reel needs a script, hooks, a shot list or a storyboard plan before any image, voice or clip is made."
+pillars: [entities, voice]
 ---
 
 # video-script
@@ -52,7 +53,7 @@ Write 15 to 20 hooks that differ in structure (`result`, `contrarian`, `question
 Select by pairwise comparison:
 
 1. `hooks --project <dir>` prints the table and every match-up in both orders.
-2. Judge each match-up: the host agent, or subagents, pick the hook that would stop this audience. Swapping the order cancels position bias. For a second opinion from another vendor, run a read-only Codex or other CLI judge as [runners.md](../helpmekaito/references/runners.md) describes.
+2. Judge each match-up: the host agent, or subagents, pick the hook that would stop this audience. Swapping the order cancels position bias. For a second opinion from another vendor, run a read-only Codex or other CLI judge as [models.md](../helpmekaito/references/models.md) describes.
 3. Save the winners as a JSON list: either winner ids in printed match order, or `{"a": "h01", "b": "h02", "winner": "h02"}` objects (several judges may add rows; the majority wins through the win share).
 4. `hooks --project <dir> --record winners.json` writes scores and `top_hooks`.
 

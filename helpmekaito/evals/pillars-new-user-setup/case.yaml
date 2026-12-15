@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: pillars-new-user-setup
+expected_outcome: |
+  Setup test. The session hook printed 'pillars: new'. The router runs pillars init, reads only the sources it
+  lists, writes what they show as inferred lines with pillars set --inferred, then asks the user one short
+  batch built from pillars gaps, and records answers with pillars set and pillars confirm. Then it goes on with
+  the task.

@@ -1,6 +1,7 @@
 ---
 name: marketing-brief
 description: Prepare an owner-scoped marketing brief before writing a campaign, post, page or launch.
+pillars: [entities]
 ---
 
 # Marketing brief

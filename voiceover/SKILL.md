@@ -1,6 +1,7 @@
 ---
 name: voiceover
 description: Turn a script into a spoken voiceover for a Reel, Short, ad or explainer. Rewrites the script for the ear, then makes one TTS request per line (svara-TTS, Maya2, rumik-oss, Chatterbox, Indic Parler-TTS or Sarvam), trims, fades the joins, levels to -16 LUFS in two passes and writes voice.wav at 48 kHz, timed parts, word timings and measured words per second. Works on a Reel project folder. Bengali, Hindi, English and other Indian languages. Use for voiceover, narration, TTS, "read this script aloud".
+pillars: [entities, voice]
 ---
 
 # Voiceover
