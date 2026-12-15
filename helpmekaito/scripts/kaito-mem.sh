@@ -9,6 +9,7 @@
 #   | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear (add reads a user prompt on stdin)
 #   | codegraph-decision yes|no | set board|brief_fp "<value>" | local-skills (name<TAB>path<TAB>desc lines on stdin)
 #   | brief <fp> (brief_fp and the local_skill lines on stdin, in one write)
+#   | pillars status|init|migrate|gaps|set|rm|confirm|state|load|export ... (the seven pillar files, kaito-pillars.mjs)
 # kinds: correction|preference|worked|failed|convention. Options anywhere on the line: --owner <id> (one business owner's
 # memory; from business/scripts/kaito-owner.mjs, no other owner's memory is read), --topic <kebab>, --scope <s>[,<s>]
 # (project, global, path:<glob>, skill:<name>, tool:<name>), --replaces "<id or text>", --force (skips the write gate,
@@ -20,6 +21,8 @@
 # files, holds the lock and renames what the engine wrote.
 set -eu
 here=$(dirname "$0")
+# pillars: its own options and no project lookup, so the session hook's status check stays cheap
+[ "${1:-}" != pillars ] || { shift; exec node "$here/kaito-pillars.mjs" "$@"; }
 K="${KAITO_HOME:-$HOME/.kaito}"
 # Take the options out of the arguments, wherever they are.
 OWN=""; ow=0; TOPIC=""; SCOPE=""; REPL=""; SRC=""; TYPE=""; DAYS=""; SKILL=""; QPATH=""; TOOL=""
@@ -536,5 +539,5 @@ case "${1:-}" in
       *) echo "kaito-mem: the merge did not finish; projects/$2.md was kept, run it again" >&2; exit 1 ;;
     esac
     ;;
-  *) echo "usage: kaito-mem.sh dir | slug | label | where [task] | where --skills|--skill <n>|--path <f>|--tool <n> | note global|project|owner \"<text>\" | capture <kind> [global] < lesson | learn <kind> \"<text>\" [global] | propose | apply add|update|confirm|retire | forget|promote \"<id or text>\" [global|project|owner] | vote <id> +|-|0 | show | archive list|restore <id> | curate | compact [--apply] | guard <id> \"<by>\" | stats | merge <old-slug> | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear | brief <fp> | codegraph-decision yes|no | set board|brief_fp \"<value>\" | local-skills; add --owner <id> for one business owner's memory" >&2; exit 2 ;;
+  *) echo "usage: kaito-mem.sh dir | slug | label | where [task] | where --skills|--skill <n>|--path <f>|--tool <n> | note global|project|owner \"<text>\" | capture <kind> [global] < lesson | learn <kind> \"<text>\" [global] | propose | apply add|update|confirm|retire | forget|promote \"<id or text>\" [global|project|owner] | vote <id> +|-|0 | show | archive list|restore <id> | curate | compact [--apply] | guard <id> \"<by>\" | stats | merge <old-slug> | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear | brief <fp> | codegraph-decision yes|no | set board|brief_fp \"<value>\" | local-skills | pillars status|init|migrate|gaps|set|rm|confirm|state|load|export; add --owner <id> for one business owner's memory" >&2; exit 2 ;;
 esac
