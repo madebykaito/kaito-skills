@@ -1,0 +1,24 @@
+{
+  "bundles": {
+    "motion": ["animate", "animate-expo", "animation-performance", "animation-vocabulary", "apple-design", "ask-sonner", "break-ui", "choreograph", "emil-design-eng", "find-animation-opportunities", "gestures", "improve-animations", "learn-taste", "mobile-native", "pick-ui-library", "prototype", "remove-animations", "review-animations"],
+    "effects": ["beam-glow-states", "beautiful-shadows", "container-lines", "corner-diagonals", "css-border-gradient", "documentary-brutalist-agency", "editorial-portfolio-chapters", "framed-grid-layout", "glass-dark-ui", "landing-page", "liquid-metal-border", "mesh-gradient-dark-blue-clean", "operational-enterprise-ai", "pricing-page", "product-proof-saas", "progressive-blur", "reveal-hover-effect", "service-booking-flow", "shaders-cursor-ripples", "skeuomorphic-ui", "staggered-word-reveal", "thinking-orbs", "webgl-laser"],
+    "hyperframes": ["hyperframes", "hyperframes-cli", "hyperframes-media", "hyperframes-registry", "website-to-hyperframes", "remotion-to-hyperframes", "contribute-catalog", "gsap", "animejs", "waapi", "css-animations", "lottie", "three", "typegpu", "tailwind"],
+    "research": ["acquire-sources", "add-to-library", "brainstorming-research", "drafting-manuscript", "drift-report", "executing-research-plan", "finishing-a-research-project", "grant-finder", "ingest-source", "literature-review", "requesting-peer-review", "revising-manuscript", "scaffold-research-project", "semantic-wiki-review", "wiki-graph", "wiki-lint", "writing-research-plan"],
+    "growth": ["analytics", "competitors", "content-strategy", "copy-editing", "copywriting", "cro", "programmatic-seo", "schema", "seo-audit", "cold-email", "prospecting", "social", "emails", "launch", "lead-magnets", "referrals", "ads", "ad-creative", "influencer-marketing", "marketing-plan", "ab-testing", "churn-prevention"],
+    "anthropic": ["frontend-design", "canvas-design", "algorithmic-art", "mcp-builder", "theme-factory", "internal-comms", "slack-gif-creator"],
+    "taste": ["image-to-code", "imagegen-frontend-web", "imagegen-frontend-mobile", "brandkit", "design-taste-frontend", "stitch-design-taste"],
+    "bora": ["adversarial-review", "ogilvy", "tailwind-v4", "visual-style-presets"],
+    "superpowers": ["systematic-debugging", "test-driven-development", "using-git-worktrees"],
+    "vercel": ["vercel-react-best-practices", "web-design-guidelines"],
+    "performance": ["conductor-rewrite-performance", "linear-local-first-architecture"],
+    "studio": ["video-script", "art-direction", "shot-judge", "captions", "keyframes", "music", "voiceover", "reel-assemble", "shortform-video", "local-video", "media-cleanup", "channel-retro"],
+    "ops": ["business", "money", "email-send", "support-inbox", "social-publish"],
+    "better": ["better-accessibility", "better-colors", "better-interface", "better-layout", "better-motion", "better-typography", "better-ui", "better-writing", "interface-review"],
+    "higgsfield": null,
+    "ponytail": null,
+    "sales": null,
+    "marketing": null,
+    "instagram": null
+  },
+  "standalone": ["helpmekaito", "gstack", "impeccable", "stageshow", "stop-slop", "minimal-zine-poster", "banner-design", "app-store-screenshots"]
+}
