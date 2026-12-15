@@ -1,0 +1,702 @@
+{
+  "ab-testing": {
+    "domain": "seo-marketing",
+    "use": "plan, run, or read A/B tests, or asks a judgement call on one: is the result real, can we stop, which version"
+  },
+  "acquire-sources": {
+    "domain": "research",
+    "use": "AFTER literature-review and BEFORE ingest-source to obtain the actual PDFs for the A+B graded sources"
+  },
+  "ad-creative": {
+    "domain": "seo-marketing",
+    "use": "write or judge ad creative, or asks which ad, hook, or angle to run or kill: headlines, primary text, and"
+  },
+  "add-to-library": {
+    "domain": "research",
+    "use": "add ONE document (a PDF) directly to the shared master library — outside the project ingest flow"
+  },
+  "ads": {
+    "domain": "seo-marketing",
+    "use": "plan, run, or fix paid ads on Google, Meta, and LinkedIn, or asks a judgement call on them: are ads worth it"
+  },
+  "adversarial-review": {
+    "domain": "engineering",
+    "use": "adversarially review a code change — assume it's broken, try to break it, and only report findings that"
+  },
+  "algorithmic-art": {
+    "domain": "visual-styles",
+    "use": "creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration"
+  },
+  "analytics": {
+    "domain": "seo-marketing",
+    "use": "set up or audit analytics, or asks whether a metric or number is calculated right, what to track, or how to"
+  },
+  "animate": {
+    "domain": "motion",
+    "use": "build an animation from scratch, making the decisions in the order that determines whether it feels right"
+  },
+  "animate-expo": {
+    "domain": "motion",
+    "use": "build animations in React Native and Expo, making the decisions in the order that determines whether they"
+  },
+  "animation-performance": {
+    "domain": "motion",
+    "use": "keep web animations inside the frame budget — animate composite-only properties, keep motion off the main"
+  },
+  "animation-vocabulary": {
+    "domain": "motion",
+    "use": "reverse-lookup glossary that turns a vague description of a web animation or motion effect into its exact"
+  },
+  "animejs": {
+    "domain": "video",
+    "use": "anime.js adapter patterns for HyperFrames"
+  },
+  "app-store-screenshots": {
+    "domain": "frontend",
+    "use": "building App Store or Google Play screenshot pages, generating exportable marketing screenshots for iOS"
+  },
+  "apple-design": {
+    "domain": "motion",
+    "use": "apple's approach to interface design and fluid, physical motion, translated for the web"
+  },
+  "art-direction": {
+    "domain": "media",
+    "use": "set the look of a local Reel before any image is made: market codes and one deliberate break, local truth"
+  },
+  "ask-sonner": {
+    "domain": "motion",
+    "use": "guide to Sonner, the React toast library — install and wire up the Toaster, pick the right toast() call"
+  },
+  "banner-design": {
+    "domain": "visual-styles",
+    "use": "design banners for social media, ads, website heroes, creative assets, and print"
+  },
+  "beam-glow-states": {
+    "domain": "visual-styles",
+    "use": "create React loading, processing, selected, current, focus, and pressed states with the border-beam package's"
+  },
+  "beautiful-shadows": {
+    "domain": "visual-styles",
+    "use": "apply exact Tailwind arbitrary shadow utilities for polished, layered neutral elevation"
+  },
+  "better-accessibility": {
+    "domain": "interface-rules",
+    "use": "reviews and fixes keyboard and focus behavior, ARIA, accessible names, forms, screen-reader announcements"
+  },
+  "better-colors": {
+    "domain": "interface-rules",
+    "use": "builds and checks color systems by generating palettes, naming semantic tokens, converting between formats"
+  },
+  "better-interface": {
+    "domain": "interface-rules",
+    "use": "reviews a screen, flow or whole interface across accessibility, layout, writing, typography, color, UI polish"
+  },
+  "better-layout": {
+    "domain": "interface-rules",
+    "use": "sets grouping, alignment, reading order, responsive structure and room for translated text, so a layout holds"
+  },
+  "better-motion": {
+    "domain": "interface-rules",
+    "use": "decides what should animate and builds it, with exact values for duration, easing, scale and distance and"
+  },
+  "better-typography": {
+    "domain": "interface-rules",
+    "use": "sets and reviews how text renders, from the type scale and spacing to font features, wrapping, truncation and"
+  },
+  "better-ui": {
+    "domain": "interface-rules",
+    "use": "polishes surfaces and icons with exact values for border radius, optical alignment, shadows and icon states"
+  },
+  "better-writing": {
+    "domain": "interface-rules",
+    "use": "writes and reviews interface copy, from labels and errors to empty states and confirmations, so it matches"
+  },
+  "brainstorming-research": {
+    "domain": "research",
+    "use": "BEFORE any research work — defining a question, planning a study, starting a chapter, proposing a grant"
+  },
+  "brandkit": {
+    "domain": "media",
+    "use": "premium brand-kit image generation skill for creating high-end brand-guidelines boards, logo systems"
+  },
+  "break-ui": {
+    "domain": "frontend",
+    "use": "try to break a piece of UI by feeding it worst-case data — long names, unbreakable emails, one-letter names"
+  },
+  "business": {
+    "domain": "writing",
+    "use": "runs business work for one owner at a time (a company or a person the user runs a brand for)"
+  },
+  "canvas-design": {
+    "domain": "visual-styles",
+    "use": "create beautiful visual art in .png and .pdf documents using design philosophy"
+  },
+  "captions": {
+    "domain": "video",
+    "use": "make a caption track for a video as transparent PNGs drawn by headless Chrome so Bengali, Hindi and other"
+  },
+  "channel-retro": {
+    "domain": "business",
+    "use": "review one owner's weekly website and Instagram metrics together and identify what to investigate next"
+  },
+  "choreograph": {
+    "domain": "motion",
+    "use": "coordinate several elements that animate together — decide what moves, in what order, how much they overlap"
+  },
+  "churn-prevention": {
+    "domain": "seo-marketing",
+    "use": "reduce churn, or asks why customers cancel, whether to offer a discount or pause: cancellation flows, exit"
+  },
+  "cold-email": {
+    "domain": "seo-marketing",
+    "use": "write or run B2B cold outbound, or asks whether an opener, reason to reach out, or email works or why nobody"
+  },
+  "competitors": {
+    "domain": "seo-marketing",
+    "use": "create or audit comparison and alternative pages ('X vs Y', 'X alternative', 'best X alternatives'), or asks"
+  },
+  "conductor-rewrite-performance": {
+    "domain": "engineering",
+    "use": "building or optimizing a local-first desktop app with React, dealing with excessive re-renders during"
+  },
+  "container-lines": {
+    "domain": "visual-styles",
+    "use": "add vertical container-size guide lines with mini corner squares for precise, structured web layouts"
+  },
+  "content-strategy": {
+    "domain": "seo-marketing",
+    "use": "plan content, or asks which topic or piece to prioritize, what to write about, or why posts bring no"
+  },
+  "contribute-catalog": {
+    "domain": "video",
+    "use": "author a new HyperFrames registry block (caption style, VFX block, transition, lower third) or component"
+  },
+  "copy-editing": {
+    "domain": "writing",
+    "use": "edit, tighten, proofread, or refresh existing copy, or asks whether to keep, cut, or change a line in it"
+  },
+  "copywriting": {
+    "domain": "writing",
+    "use": "write or rewrite page copy (homepage, landing, pricing, feature), or asks which headline, promise, or message"
+  },
+  "corner-diagonals": {
+    "domain": "visual-styles",
+    "use": "apply diagonal-cut corners and chamfered edges to buttons, cards, panels, and container shells"
+  },
+  "cro": {
+    "domain": "seo-marketing",
+    "use": "more conversions from a page or form, or asks why a page isn't converting, what to change first, or whether"
+  },
+  "css-animations": {
+    "domain": "video",
+    "use": "CSS animation adapter patterns for HyperFrames"
+  },
+  "css-border-gradient": {
+    "domain": "visual-styles",
+    "use": "apply subtle gradient-border treatments for premium web surfaces"
+  },
+  "design-taste-frontend": {
+    "domain": "frontend",
+    "use": "tasteskill 2.5.1, the anti-slop frontend skill"
+  },
+  "documentary-brutalist-agency": {
+    "domain": "pages",
+    "use": "create or redesign creative agency, production studio, architecture, culture, and portfolio websites with"
+  },
+  "drafting-manuscript": {
+    "domain": "research",
+    "use": "draft a book chapter, article section, or grant exposé from synthesized wiki content"
+  },
+  "drift-report": {
+    "domain": "research",
+    "use": "check the shared library, the current wiki, and all registered projects for accumulated drift — un-indexed"
+  },
+  "editorial-portfolio-chapters": {
+    "domain": "pages",
+    "use": "create or redesign creative-studio, agency, photographer, artist, and portfolio websites where project work"
+  },
+  "email-send": {
+    "domain": "business",
+    "use": "drafts and sends owner email through SMTP, Amazon SES or listmonk"
+  },
+  "emails": {
+    "domain": "seo-marketing",
+    "use": "create or improve automated email sequences, or asks what to send, when, or whether an email or flow is"
+  },
+  "emil-design-eng": {
+    "domain": "motion",
+    "use": "emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the"
+  },
+  "executing-research-plan": {
+    "domain": "research",
+    "use": "AFTER writing-research-plan has produced a ready plan (status=ready for hermeneutic projects"
+  },
+  "find-animation-opportunities": {
+    "domain": "motion",
+    "use": "search a codebase or UI for places that don't animate but should, and reject everything that shouldn't"
+  },
+  "finishing-a-research-project": {
+    "domain": "research",
+    "use": "a research project reaches completion — manuscript finalized, peer-review cleared, ready for publication /"
+  },
+  "framed-grid-layout": {
+    "domain": "visual-styles",
+    "use": "create minimal framed grid layouts with thin visible boundary lines, L-shaped corner brackets, subtle"
+  },
+  "frontend-design": {
+    "domain": "frontend",
+    "use": "guidance for distinctive, intentional visual design when building new UI or reshaping an existing one"
+  },
+  "gestures": {
+    "domain": "motion",
+    "use": "build drag, swipe, and sheet interactions that track the finger 1:1 and stay interruptible"
+  },
+  "glass-dark-ui": {
+    "domain": "visual-styles",
+    "use": "build dark-mode glassmorphism interfaces with readable contrast, frosted surfaces, and gradient borders using"
+  },
+  "grant-finder": {
+    "domain": "research",
+    "use": "researching German and European funding programs (DFG, ERC, VolkswagenStiftung, Gerda Henkel, Fritz Thyssen"
+  },
+  "gsap": {
+    "domain": "video",
+    "use": "GSAP animation reference for HyperFrames"
+  },
+  "gstack": {
+    "domain": "engineering",
+    "use": "picks the right gstack skill: planning, review, QA, shipping, docs, security or design"
+  },
+  "helpmekaito": {
+    "domain": "router",
+    "use": "router and loader for the kaito-skills collection: picks and loads the right skill or chain of skills, and"
+  },
+  "higgsfield-brandkit": {
+    "domain": "media",
+    "use": "create and extend complete visual brand systems through the Higgsfield CLI and bundled deterministic local"
+  },
+  "higgsfield-faceless-video": {
+    "domain": "media",
+    "use": "create a finished faceless explainer, documentary, illustrated story or children's music video, or edit a"
+  },
+  "higgsfield-generate": {
+    "domain": "media",
+    "use": "generate images/videos/3D assets/audio via Higgsfield AI"
+  },
+  "higgsfield-marketplace-cards": {
+    "domain": "media",
+    "use": "generate marketplace product image cards through Higgsfield: compliant main image, secondary product images"
+  },
+  "higgsfield-product-photoshoot": {
+    "domain": "media",
+    "use": "generate brand-quality product images through Higgsfield product-photoshoot prompt enhancement on GPT Image 2"
+  },
+  "higgsfield-soul-id": {
+    "domain": "media",
+    "use": "train a Soul Character — a personalized model on a person's face that Higgsfield uses for identity-faithful"
+  },
+  "higgsfield-video-explainer": {
+    "domain": "media",
+    "use": "compatibility entry for the former video explainer skill"
+  },
+  "higgsfield-websites": {
+    "domain": "media",
+    "use": "build, edit, and deploy full-stack websites, apps and games via the Higgsfield CLI (`higgsfield website …`)"
+  },
+  "higgsfield-youtube-thumbnail": {
+    "domain": "media",
+    "use": "create high-click-through YouTube thumbnails and vertical video covers through the Higgsfield CLI"
+  },
+  "hyperframes": {
+    "domain": "video",
+    "use": "read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including"
+  },
+  "hyperframes-cli": {
+    "domain": "video",
+    "use": "hyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history; read"
+  },
+  "hyperframes-media": {
+    "domain": "video",
+    "use": "get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover, avatar"
+  },
+  "hyperframes-registry": {
+    "domain": "video",
+    "use": "about 450 ready-made HyperFrames blocks and components installed as editable source - transitions, overlays"
+  },
+  "image-to-code": {
+    "domain": "frontend",
+    "use": "elite website image-to-code skill for Codex"
+  },
+  "imagegen-frontend-mobile": {
+    "domain": "media",
+    "use": "elite mobile app image-generation skill for creating premium, app-native screen concepts and flows"
+  },
+  "imagegen-frontend-web": {
+    "domain": "media",
+    "use": "elite frontend image-direction skill for generating premium, conversion-aware website design references"
+  },
+  "impeccable": {
+    "domain": "frontend",
+    "use": "design, redesign, critique, audit, polish or animate a frontend: websites, landing pages, dashboards, app UI"
+  },
+  "improve-animations": {
+    "domain": "motion",
+    "use": "survey a codebase's animation and motion code as a senior motion advisor, then produce a prioritized audit"
+  },
+  "influencer-marketing": {
+    "domain": "seo-marketing",
+    "use": "creator, influencer, or ambassador partnerships, or asks which creators fit, what to pay, which rights to"
+  },
+  "ingest-source": {
+    "domain": "research",
+    "use": "adding a scholarly source (PDF, book chapter, article) to the research project wiki under a specific focus"
+  },
+  "instagram-insights": {
+    "domain": "business",
+    "use": "pull or review account, Reel, post and Story insights for an owner's Instagram professional account"
+  },
+  "instagram-publish": {
+    "domain": "business",
+    "use": "publish or schedule an Instagram image, Reel, Story or carousel for an owner through their Meta app"
+  },
+  "interface-review": {
+    "domain": "interface-rules",
+    "use": "reviews a branch, pull request or uncommitted change for the interface problems it introduced or regressed"
+  },
+  "internal-comms": {
+    "domain": "writing",
+    "use": "a set of resources to help me write all kinds of internal communications, using the formats that my company"
+  },
+  "keyframes": {
+    "domain": "media",
+    "use": "make stills on this Mac with local mflux models"
+  },
+  "landing-page": {
+    "domain": "pages",
+    "use": "designing or rewriting a high-converting landing page (single-offer page) for SaaS/apps/services"
+  },
+  "launch": {
+    "domain": "seo-marketing",
+    "use": "plan a product or feature launch, or asks whether it's ready, when to announce, or how to get noticed"
+  },
+  "lead-magnets": {
+    "domain": "seo-marketing",
+    "use": "plan or improve a lead magnet, or asks what to give away for emails or how much to ask in return (gating"
+  },
+  "learn-taste": {
+    "domain": "frontend",
+    "use": "turn a session's design corrections into rules, with their why, in DESIGN.md, a project skill, or a lint check"
+  },
+  "linear-local-first-architecture": {
+    "domain": "engineering",
+    "use": "building a web app that must feel instant, when users complain about spinners or perceived slowness despite"
+  },
+  "liquid-metal-border": {
+    "domain": "visual-styles",
+    "use": "add and tune animated liquid-metal WebGL borders with the React `metal-fx` package"
+  },
+  "literature-review": {
+    "domain": "research",
+    "use": "systematic literature search for theology, biblical archaeology, ancient history, and digital humanities"
+  },
+  "local-video": {
+    "domain": "media",
+    "use": "make the clips of a local Reel on this Mac with no cloud: clip takes from approved stills with MiniMax H3"
+  },
+  "lottie": {
+    "domain": "video",
+    "use": "lottie and dotLottie adapter patterns for HyperFrames"
+  },
+  "marketing-brief": {
+    "domain": "business",
+    "use": "prepare an owner-scoped marketing brief before writing a campaign, post, page or launch"
+  },
+  "marketing-plan": {
+    "domain": "seo-marketing",
+    "use": "a full marketing or go-to-market plan for a client, an advised company, or their own product, or asks how to"
+  },
+  "marketing-retro": {
+    "domain": "business",
+    "use": "compare an owner's published marketing results with the agreed brief and record lessons from real metrics"
+  },
+  "marketing-review": {
+    "domain": "business",
+    "use": "review an owner's marketing draft against its agreed brief and evidence before approval"
+  },
+  "mcp-builder": {
+    "domain": "engineering",
+    "use": "guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with"
+  },
+  "media-cleanup": {
+    "domain": "media",
+    "use": "clean up after studio work"
+  },
+  "mesh-gradient-dark-blue-clean": {
+    "domain": "visual-styles",
+    "use": "create a futuristic, premium, clean dark-blue mesh-gradient design system across background rendering, hero"
+  },
+  "minimal-zine-poster": {
+    "domain": "visual-styles",
+    "use": "compile a theme, sentence, object, mood, article idea, or photo into a quiet Japanese/Korean zine-style"
+  },
+  "mobile-native": {
+    "domain": "frontend",
+    "use": "make a web app feel native on a phone — the small CSS and meta-tag fixes that separate \"a website in a"
+  },
+  "money": {
+    "domain": "business",
+    "use": "draft, check, approve and issue owner-scoped INR quotes, Indian GST invoices and credit notes"
+  },
+  "music": {
+    "domain": "media",
+    "use": "make instrumental music beds on this Mac with ACE-Step through ComfyUI, with no cloud and no vocals"
+  },
+  "ogilvy": {
+    "domain": "writing",
+    "use": "apply David Ogilvy's advertising principles when writing or reviewing copy, headlines, product descriptions"
+  },
+  "operational-enterprise-ai": {
+    "domain": "pages",
+    "use": "create or redesign enterprise AI, automation, security, and operations product pages that explain system"
+  },
+  "pick-ui-library": {
+    "domain": "frontend",
+    "use": "pick the library for a frontend task from a curated list — primitives, toasts, drawers, command menus, OTP"
+  },
+  "ponytail": {
+    "domain": "engineering",
+    "use": "lazy senior dev mode: the smallest change that fully solves the task, and a reply a busy human understands in"
+  },
+  "ponytail-audit": {
+    "domain": "engineering",
+    "use": "quality audit of a whole repo: bugs, security holes, what breaks under real load, risky code without tests"
+  },
+  "ponytail-debt": {
+    "domain": "engineering",
+    "use": "list every `shortcut:` comment (and older `ponytail:` ones) as a debt ledger"
+  },
+  "ponytail-review": {
+    "domain": "engineering",
+    "use": "quality review of a change: is the logic right, is it safe, does it hold under real load, is risky code"
+  },
+  "pricing-page": {
+    "domain": "pages",
+    "use": "designing or rewriting a high-converting SaaS pricing page (structure, plan design, copywriting, SEO/AEO"
+  },
+  "product-proof-saas": {
+    "domain": "pages",
+    "use": "create or redesign SaaS and AI product landing pages where a real workflow, interface, or deterministic demo"
+  },
+  "programmatic-seo": {
+    "domain": "seo-marketing",
+    "use": "SEO pages at scale from templates and data, or asks whether a page set will rank or look thin: location"
+  },
+  "progressive-blur": {
+    "domain": "visual-styles",
+    "use": "create a layered CSS progressive blur (top or bottom) using multiple backdrop-filter masks for depth and"
+  },
+  "prospecting": {
+    "domain": "seo-marketing",
+    "use": "find and qualify prospects for outbound, or asks who to target first, which signal to prioritize, or where to"
+  },
+  "prototype": {
+    "domain": "frontend",
+    "use": "build multiple genuinely different versions of a UI piece you describe, rendered behind a visual picker so"
+  },
+  "reel-assemble": {
+    "domain": "media",
+    "use": "assemble vertical short videos from a Reel project (approved shots cut to their planned times on one frame"
+  },
+  "referrals": {
+    "domain": "seo-marketing",
+    "use": "referral and affiliate programs or word of mouth, or asks what to reward, how much to pay, or which loop to"
+  },
+  "remotion-to-hyperframes": {
+    "domain": "video",
+    "use": "bring existing video code or footage into HyperFrames and verify it frame by frame against the original"
+  },
+  "remove-animations": {
+    "domain": "motion",
+    "use": "find the animations an interface doesn't need and remove them — motion on keyboard actions, high-frequency"
+  },
+  "requesting-peer-review": {
+    "domain": "research",
+    "use": "a manuscript (book chapter, article, grant) is drafted and ready for structured review"
+  },
+  "reveal-hover-effect": {
+    "domain": "visual-styles",
+    "use": "build cursor-following spotlight reveals that expose a second aligned image through a soft radial mask"
+  },
+  "review-animations": {
+    "domain": "motion",
+    "use": "reviews animation and motion code against a high craft bar derived from Emil Kowalski's design engineering"
+  },
+  "revising-manuscript": {
+    "domain": "research",
+    "use": "working through an EXISTING manuscript text with the user — paragraph by paragraph or section by section — to"
+  },
+  "sales-outreach": {
+    "domain": "business",
+    "use": "draft a sales message or follow-up for a qualified lead in an owner's voice"
+  },
+  "sales-qualify": {
+    "domain": "business",
+    "use": "qualify a new lead for an owner before outreach or a proposal, and record the account brief"
+  },
+  "sales-retro": {
+    "domain": "business",
+    "use": "record what happened to a won, lost or stalled lead and improve the next sales cycle"
+  },
+  "sales-review": {
+    "domain": "business",
+    "use": "review the exact sales draft, proposal or quote against the account brief before sending"
+  },
+  "scaffold-research-project": {
+    "domain": "research",
+    "use": "create a new research project from the template via conversation — no terminal, no `cp` commands"
+  },
+  "schema": {
+    "domain": "seo-marketing",
+    "use": "add, fix, or validate schema markup (JSON-LD), or asks which type fits a page or whether some markup is"
+  },
+  "semantic-wiki-review": {
+    "domain": "research",
+    "use": "for a *content* review of the wiki — contradictions between pages, outdated claims overtaken by newer"
+  },
+  "seo-audit": {
+    "domain": "seo-marketing",
+    "use": "audit or diagnose SEO, or asks why traffic dropped, a page won't rank, or whether a setup like canonicals"
+  },
+  "service-booking-flow": {
+    "domain": "pages",
+    "use": "create or redesign appointment-based service websites for salons, barbers, spas, wellness studios, clinics"
+  },
+  "shaders-cursor-ripples": {
+    "domain": "visual-styles",
+    "use": "add cursor-following fluid WebGPU distortion over an existing image with the Shaders library's ImageTexture"
+  },
+  "shortform-video": {
+    "domain": "business",
+    "use": "generate a short video from a topic with local MoneyPrinterTurbo and preflight the resulting file"
+  },
+  "shot-judge": {
+    "domain": "writing",
+    "use": "judge what the local Reel chain generated before anyone posts it: mechanical checks with ffmpeg and OCR, a"
+  },
+  "skeuomorphic-ui": {
+    "domain": "visual-styles",
+    "use": "create skeuomorphic web UI surfaces with layered gradients, stacked inner and outer shadows, reflective"
+  },
+  "slack-gif-creator": {
+    "domain": "media",
+    "use": "knowledge and utilities for creating animated GIFs optimized for Slack"
+  },
+  "social": {
+    "domain": "seo-marketing",
+    "use": "organic social content for LinkedIn, X, Instagram, TikTok, or Facebook, or asks what to post, which format to"
+  },
+  "social-publish": {
+    "domain": "business",
+    "use": "publish or schedule an owner’s approved LinkedIn, X or YouTube post through a self-hosted Postiz"
+  },
+  "stageshow": {
+    "domain": "frontend",
+    "use": "build faux product UI that looks like a real product, as a still illustration or an animated demo with a"
+  },
+  "staggered-word-reveal": {
+    "domain": "visual-styles",
+    "use": "create subtle editorial word-by-word text reveal animations where each word fades and rises into place once"
+  },
+  "stitch-design-taste": {
+    "domain": "frontend",
+    "use": "semantic Design System Skill for Google Stitch"
+  },
+  "stop-slop": {
+    "domain": "writing",
+    "use": "remove AI writing patterns from prose"
+  },
+  "support-inbox": {
+    "domain": "business",
+    "use": "reads an owner's support inbox over IMAP, Maildir or mbox, ranks messages and FAQ reply drafts, and queues"
+  },
+  "systematic-debugging": {
+    "domain": "engineering",
+    "use": "encountering any bug, test failure, or unexpected behavior, before proposing fixes"
+  },
+  "tailwind": {
+    "domain": "frontend",
+    "use": "tailwind CSS v4.2 browser-runtime patterns for HyperFrames compositions"
+  },
+  "tailwind-v4": {
+    "domain": "frontend",
+    "use": "tailwind CSS v4 conventions for real projects — CSS-first configuration with @theme, automatic content"
+  },
+  "test-driven-development": {
+    "domain": "engineering",
+    "use": "implementing any feature or bugfix, before writing implementation code"
+  },
+  "theme-factory": {
+    "domain": "visual-styles",
+    "use": "olkit for styling artifacts with a theme"
+  },
+  "thinking-orbs": {
+    "domain": "visual-styles",
+    "use": "add accessible animated AI loading and agent-status indicators with the React thinking-orbs library"
+  },
+  "three": {
+    "domain": "video",
+    "use": "three.js and WebGL adapter patterns for HyperFrames"
+  },
+  "typegpu": {
+    "domain": "video",
+    "use": "typeGPU and raw WebGPU adapter patterns for HyperFrames"
+  },
+  "using-git-worktrees": {
+    "domain": "engineering",
+    "use": "starting feature work that needs isolation from current workspace or before executing implementation plans"
+  },
+  "vercel-react-best-practices": {
+    "domain": "frontend",
+    "use": "react and Next.js performance optimization guidelines from Vercel Engineering"
+  },
+  "video-script": {
+    "domain": "writing",
+    "use": "write the script and shot list for a local Reel, Short or vertical ad, stage by stage: brief, research from"
+  },
+  "visual-style-presets": {
+    "domain": "visual-styles",
+    "use": "pick and apply a complete visual style direction — surface ladder, type scale, accent discipline, and one"
+  },
+  "voiceover": {
+    "domain": "video",
+    "use": "turn a script into a spoken voiceover for a Reel, Short, ad or explainer"
+  },
+  "waapi": {
+    "domain": "video",
+    "use": "web Animations API adapter patterns for HyperFrames"
+  },
+  "web-design-guidelines": {
+    "domain": "frontend",
+    "use": "review UI code for Web Interface Guidelines compliance"
+  },
+  "webgl-laser": {
+    "domain": "visual-styles",
+    "use": "create a fixed full-screen WebGL laser background effect with a thin white-hot vertical core, restrained"
+  },
+  "website-to-hyperframes": {
+    "domain": "video",
+    "use": "capture a website and create a HyperFrames video from it"
+  },
+  "wiki-graph": {
+    "domain": "research",
+    "use": "build and query the knowledge wiki as a graph"
+  },
+  "wiki-lint": {
+    "domain": "research",
+    "use": "validate the knowledge wiki — frontmatter completeness, broken wikilinks, orphaned pages, status consistency"
+  },
+  "writing-research-plan": {
+    "domain": "research",
+    "use": "AFTER brainstorming-research has produced an approved design doc"
+  }
+}
