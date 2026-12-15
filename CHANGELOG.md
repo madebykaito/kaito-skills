@@ -4,18 +4,44 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-15
+
+Memory now runs on seven pillar files. `helpmekaito` and every routed skill load the same pillars in Claude Code, Codex and Cursor, and the router itself costs about half the tokens it did in 1.8.1.
+
+### Breaking
+
+- `global.md` is retired. The first upgrade backs up the memory folder, moves its lines into `preferences.md` and `founder.md` and archives the file.
+- The router loads memory with one command, `kaito-mem.sh pillars load`, in place of reading the handoff files and running `where` and `telemetry route` by hand. Custom prompts that read `handoff/` files one by one should call it too.
+- `helpmekaito/references/learning.md` is merged into `references/memory.md`.
+
 ### Added
 
-- Setup makes the seven memory pillars from templates on a fresh install and ends with one line: the first session fills them with one short interview. On an upgrade it adds missing pillars, backs up memory and moves older ones to the current layout, and once per machine moves `global.md` into the pillars. It never overwrites a pillar. `kaito-self.sh upgrade` runs the same steps and relays what they did.
+- Seven memory pillars in `handoff/` in the memory folder: `00-start-here`, `founder`, `preferences`, `state`, `entities`, `voice` and `prompt-log`. They ship as blank templates. Your content stays on your machine.
+- `kaito-mem.sh pillars status|init|migrate|gaps|set|rm|confirm|state|load|export`. `load` prints only the sections a task needs inside a byte budget (8000 by default, `pillars.budget.*`). `export` prints one Markdown bundle to paste into a web chat app.
+- Skills name the optional pillars they need with a `pillars:` line in their frontmatter. `tools/check-pillars.mjs` checks the catalog.
+- Setup makes the seven pillars from templates on a fresh install and ends with one line: the first session fills them with one short interview. On an upgrade it adds missing pillars, backs up memory and moves older ones to the current layout. It never overwrites a pillar. `kaito-self.sh upgrade` runs the same steps and relays what they did, and `kaito-self.sh pillars` runs them alone.
+- `kaito-mem.sh backup [--label]` copies the whole memory folder to a dated folder beside it, and `restore <date|path>` puts it back.
+- Local telemetry in `~/.kaito/telemetry/routes.jsonl`: the skill and model tier picked, the pillar sections loaded, the outcome, retries and token counts for each routed task. `kaito-mem.sh telemetry route|end|show`. It never leaves the machine.
+- Prompt capture, off until you say yes. Setup asks once in a terminal, `--capture on|off` answers for scripted runs, and `kaito-mem.sh capture on|off|status` changes it later. Captured prompts have keys, tokens and passwords replaced by `[redacted]` and are dropped after 90 days.
+- A weekly review: `kaito-mem.sh review due|run|propose|list|show|apply|reject` reads the log and the captured prompts and proposes a routing fix, a pillar line, a skill or a rule. Nothing is applied without `review apply <id>`.
 - Cursor: setup links `helpmekaito` and the hot list into `~/.cursor/skills` and adds the kaito hooks to `~/.cursor/hooks.json` when `~/.cursor` exists. Uninstall removes both and keeps your own entries.
-- Prompt capture consent: setup asks once in a terminal, `--capture on|off` answers for scripted runs, and the default is off.
+- The router plans execution for a task: model tier, chain or parallel, recorded with the route.
 - `kaito-voice.py` with no `--owner` writes your own email habits into the voice pillar as an inferred line. With an owner it works as before.
+- `tools/measure-route.mjs` measures the router's token overhead for sample tasks against a git ref.
 
 ### Changed
 
-- The SessionStart hook prints the core sections of `preferences.md`, so your rules reach every session, routed or not. New `kaito-mem.sh pillars load --core preferences` prints them, and `pillars load --after-hook` leaves them out of the routed load.
+- `helpmekaito/SKILL.md` is half its size (13,096 to about 6,500 bytes). Router overhead on three sample tasks fell from about 8,500 to 9,100 tokens to about 4,300 to 4,800.
+- The SessionStart hook prints the core sections of `preferences.md`, so your rules reach every session, routed or not. `pillars load --core preferences` prints them, and `pillars load --after-hook` leaves them out of the routed load.
+- Usage rows carry the session id, so a task's token count covers only its own session. Host detection checks Cursor and Codex before Claude Code.
 - `business` says where each fact lives: one short block per business in `entities.md`, brand voice, ICP and offers only in the owner folder, and your own voice in the voice pillar.
 - README: sections on the memory pillars, prompt capture, telemetry and the weekly review, and two known limits.
+
+### Fixed
+
+- `pillars migrate` no longer rewrites pillars that are already on the current layout.
+- `pillars set --replace` and `pillars rm` match a line exactly.
+- Prompt capture skips harness notices such as task notifications and system reminders.
 
 ## [1.8.1] - 2026-12-13
 
@@ -300,7 +326,8 @@ A local Reel pipeline. One project folder, shared by every Reel skill, follows `
 
 First release.
 
-[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/madebykaito/kaito-skills/compare/v1.8.1...v2.0.0
 [1.8.1]: https://github.com/madebykaito/kaito-skills/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/madebykaito/kaito-skills/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/madebykaito/kaito-skills/compare/v1.6.4...v1.7.0
