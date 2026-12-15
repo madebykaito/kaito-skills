@@ -23,7 +23,7 @@ Because agents read the store and not the repo, you can edit or switch branches 
 
 | File | Change | When |
 |---|---|---|
-| `~/.claude/settings.json` | A `skillOverrides` entry of `name-only` per skill | Always |
+| `~/.claude/settings.json` | A `skillOverrides` entry per skill: `user-invocable-only`, or `name-only` for skills with hooks and when `"listing": "names"` | Always |
 | `~/.claude/settings.json` | The learning-loop hooks (`kaito-hook.mjs`) | Unless `--no-hooks` or `"hooks": false` |
 | `~/.codex/hooks.json` | The same hooks for Codex | When `~/.codex` exists, unless turned off |
 | `~/.claude/settings.json` | Allow rules for kaito scripts and `~/.kaito` | Only if you say yes |

@@ -53,8 +53,8 @@ test_gstack_links() {
   assert_link "$HOME/.claude/skills/better-ui" "$(S)/better/better-ui"
   # The Codex render and the loader must agree on the layout.
   assert_eq "$(sh "$REPO/helpmekaito/scripts/kaito-path.sh" review --host codex)" "$(S)/_gstack-codex/.agents/skills/gstack-review/SKILL.md" codex_loader
-  assert_eq "$(ov gstack)" '"name-only"' router_override
-  assert_eq "$(ov review)" '"name-only"' sub_override
+  assert_eq "$(ov gstack)" '"user-invocable-only"' router_override
+  assert_eq "$(ov review)" '"user-invocable-only"' sub_override
   assert_eq "$(ov qa)" "" hot_visible
   assert_eq "$(ov gstack-ship)" "" foreign_no_override
   assert_eq "$(cat "$HOME/.claude/skills/gstack-ship/SKILL.md")" mine foreign_kept
@@ -78,7 +78,7 @@ test_gstack_ship_linked_by_frontmatter_name() {
   assert_link "$HOME/.claude/skills/gstack-ship" "$(S)/_gstack-claude/ship"
   assert_file "$HOME/.claude/skills/gstack-ship/SKILL.md"
   assert_no "$HOME/.claude/skills/ship"
-  assert_eq "$(ov gstack-ship)" '"name-only"' override
+  assert_eq "$(ov gstack-ship)" '"user-invocable-only"' override
   assert_eq "$(sh "$REPO/helpmekaito/scripts/kaito-path.sh" gstack-ship)" "$(S)/_gstack-claude/ship/SKILL.md" loader
   # An older install linked ship: the stale link goes.
   ln -s "$(S)/_gstack-claude/ship" "$HOME/.claude/skills/ship"

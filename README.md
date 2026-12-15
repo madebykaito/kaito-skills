@@ -60,13 +60,13 @@ Install a pack in Claude Code with its marketplace command. Run the normal setup
 `setup` needs `git`, `node` and `npm`. It does this:
 
 - Copies every skill into `~/.kaito/store` (override with `KAITO_HOME`).
-- Links skills per agent. Claude Code gets every skill, listed by name only except `helpmekaito` and your hot list. Codex gets `helpmekaito` plus the hot list. Cursor gets the same as Codex in `~/.cursor/skills`, only when `~/.cursor` exists. The hot list is the `hot` array in `~/.kaito/config.json`.
+- Links skills per agent. Claude Code gets every skill, hidden from the model's skill list (you still type `/name`) except `helpmekaito`, your hot list and skills with hooks, which stay listed by name. `helpmekaito` loads the hidden ones by path. Codex gets `helpmekaito` plus the hot list. Cursor gets the same as Codex in `~/.cursor/skills`, only when `~/.cursor` exists. The hot list is the `hot` array in `~/.kaito/config.json`.
 - Copies each skill family into one store folder and links its skills by name.
 - Builds `gstack` in the store and links it for Claude Code. Needs [bun](https://bun.sh).
 - Installs `@colbymchenry/codegraph` at the version in `codegraph.version` and connects it to Claude and Codex.
 - Makes your seven memory pillars from blank templates, or moves older ones to the current layout. See [Memory pillars](#memory-pillars).
 
-The name-only listing is a `skillOverrides` entry per skill in `~/.claude/settings.json`. Your other settings are kept, and `--uninstall` removes only the entries setup added.
+The listing is a `skillOverrides` entry per skill in `~/.claude/settings.json`: `user-invocable-only` by default, or `name-only` when `"listing": "names"` is set in `~/.kaito/config.json`. Run `./setup --upgrade` after changing it. Your other settings and any value you set yourself are kept, and `--uninstall` removes only the entries setup added.
 
 Setup lists skills you already have under the same name as a kaito skill, and Claude Code plugins that ship one. It asks before replacing a skill (yours is moved to `~/.kaito/backup`, not deleted) or disabling a plugin. The default is no, and a no leaves your copy in place. See [install](docs/install.md#skills-and-plugins-with-the-same-name).
 
