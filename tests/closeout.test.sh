@@ -1,5 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
+. "$(dirname "$0")/memory-pillars.sh"
 MEM="$REPO/helpmekaito/scripts/kaito-mem.sh"
 CG="$REPO/helpmekaito/scripts/kaito-codegraph.sh"
 PROJECT="$REPO/helpmekaito/scripts/kaito-project.sh"
@@ -14,6 +15,16 @@ mem() { (cd "$P" && sh "$MEM" "$@"); }
 on() { d=$1; shift; (cd "$P" && KAITO_TODAY=$d sh "$MEM" "$@"); }
 miss_line() { printf '%s\n' "closeout_missed: a task started $1 has no recorded closeout and may still be running"; }
 BACKFILL='closeout_backfill: if this session did that task, capture its lessons now (kaito-mem.sh capture <kind>); this task still ends with its own closeout'
+# dest: the lines every closeout but skipped prints after its result word: one home per kind of new fact
+dest() { cat <<'EOF'
+destinations: one home per kind of new fact
+  rule or correction: preferences.md; printf '%s' "<text>" | kaito-mem.sh capture correction global
+  repo fact: the project file; kaito-mem.sh note project "<text>"
+  change in what is open: state.md; kaito-mem.sh pillars state --file <file>
+  entity change: entities.md; kaito-mem.sh pillars set entities "<section>" "<line>"
+  wording habit: voice.md; kaito-mem.sh pillars set voice "<section>" "<line>"
+EOF
+}
 stats_line() { printf '%s\n' "closeouts not recorded: $1 of $2 routed tasks started in the last 28 days"; }
 
 start_task() {
@@ -116,7 +127,8 @@ STUB
 test_closeout_nothing_to_save_closes_task() {
   mk_home; proj app; start_task
   out=$(on 2026-06-27 closeout nothing_to_save) || exit 1
-  assert_eq "$out" nothing_to_save receipt
+  assert_eq "$out" "nothing_to_save
+$(dest)" receipt
   assert_closed_and_clean_restart
 }
 
@@ -213,11 +225,10 @@ test_where_cap_preserves_miss_and_priority_order() {
   { i=0; while [ "$i" -lt 40 ]; do i=$((i + 1)); printf 's%s\tp%s\td\n' "$i" "$i"; done; } > "$P/skills" || exit 1
   mem local-skills < "$P/skills" || exit 1
   for i in 1 2 3 4 5 6 7 8 9 10; do on 2026-06-25 learn convention "red$i green$i blue$i stand alone" || exit 1; done
-  on 2026-06-23 learn preference 'confirmed twice' global &&
-    on 2026-06-24 learn preference 'confirmed twice' global &&
+  on 2026-06-23 learn preference 'confirmed twice' &&
+    on 2026-06-24 learn preference 'confirmed twice' &&
     on 2026-06-26 learn correction 'newest wins ties' &&
     on 2026-06-27 learn worked 'a project rule' && mem promote 'a project rule' &&
-    on 2026-06-27 learn worked 'a global rule' global && mem promote 'a global rule' &&
     mem note project 'a plain note about the project' || exit 1
   start_task
   on 2026-06-28 where > "$P/plain" || exit 1
@@ -227,8 +238,7 @@ $BACKFILL
 board: trello b1 Main
 local_skills: 40; kaito-mem.sh where --skills lists them" first_lines
   assert_eq "$(grep -c '^local_skill:' "$P/routed")" 0 skills
-  assert_eq "$(sed -n '8,11p' "$P/routed" | sed 's/ \[[FLR][0-9a-f]*\]$//')" 'rule: a project rule
-rule: a global rule
+  assert_eq "$(sed -n '8,10p' "$P/routed" | sed 's/ \[[FLR][0-9a-f]*\]$//')" 'rule: a project rule
 learn: confirmed twice
 learn: newest wins ties' priority
   assert_eq "$(grep -c '^learn:' "$P/routed")" 10 learnings
@@ -286,7 +296,8 @@ test_closeout_leaves_memory_and_pending_migration_untouched() {
     printf '%s\n' 'rule: keep the global rule' > "$M/global.md" &&
     cp -R "$M" "$P/memory-before" || exit 1
   out=$(on 2026-06-27 closeout nothing_to_save) || exit 1
-  assert_eq "$out" nothing_to_save receipt
+  assert_eq "$out" "nothing_to_save
+$(dest)" receipt
   assert_eq "$(cat "$state")" '2026-06-27 closed' closed
   diff -r "$P/memory-before" "$M" || exit 1
 }
@@ -301,7 +312,8 @@ test_closeout_without_an_open_task_succeeds() {
   on 2026-06-28 closeout skipped >/dev/null || exit 1
   cp "$state" "$P/closed" || exit 1
   out=$(on 2026-06-29 closeout nothing_to_save) || exit 1
-  assert_eq "$out" nothing_to_save receipt
+  assert_eq "$out" "nothing_to_save
+$(dest)" receipt
   cmp "$P/closed" "$state" || exit 1
 }
 
@@ -350,7 +362,7 @@ test_stats_preserves_correction_rows_without_closeout_state() {
     on 2026-06-09 learn correction two && on 2026-06-25 learn correction three &&
     on 2026-06-28 learn worked 'a successful check' && on 2026-05-01 learn correction 'too old' || exit 1
   proj other; b=$s
-  on 2026-06-27 learn correction elsewhere global || exit 1
+  use_pillars; on 2026-06-27 learn correction 'elsewhere the lesson holds in every project' global || exit 1
   assert_no "$KAITO_HOME/closeout"
   out=$(on 2026-06-28 stats) || exit 1
   assert_eq "$out" "corrections per week, oldest first; the last week ends 2026-06-28
@@ -487,6 +499,7 @@ test_closeout_lists_unvoted_lessons_and_vote_clears_them() {
   out=$(on 2026-06-27 closeout saved) || exit 1
   assert_eq "$(printf '%s\n' "$out" | sed -n 1p)" saved receipt
   printf '%s\n' "$out" | grep -q '^vote: ' || { echo "$out"; exit 1; }
+  assert_eq "$(printf '%s\n' "$out" | sed -n 2,7p)" "$(dest)" destinations
   printf '%s\n' "$out" | grep -qxF "  [$a] use pnpm for every install here" &&
     printf '%s\n' "$out" | grep -qxF "  [$b] keep the route line short and plain" || { echo "$out"; exit 1; }
   assert_eq "$(mem vote "$a" +)" "voted $a help=1 harm=0" vote
@@ -495,7 +508,8 @@ test_closeout_lists_unvoted_lessons_and_vote_clears_them() {
   if printf '%s\n' "$out" | grep -qF "[$a]"; then exit 1; fi
   printf '%s\n' "$out" | grep -qF "[$b]" || exit 1
   mem vote "$b" 0 >/dev/null || exit 1
-  assert_eq "$(on 2026-06-27 closeout nothing_to_save)" nothing_to_save all_voted
+  assert_eq "$(on 2026-06-27 closeout nothing_to_save)" "nothing_to_save
+$(dest)" all_voted
 }
 
 test_old_date_only_state_still_works() {

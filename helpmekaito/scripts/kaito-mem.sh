@@ -1,6 +1,6 @@
 #!/bin/sh
-# Cross-project memory in $KAITO_HOME/memory (or memory.path). See references/memory.md and references/learning.md.
-# Usage: kaito-mem.sh dir | slug | label
+# Cross-project memory in $KAITO_HOME/memory (or memory.path). See references/memory.md.
+# Usage: kaito-mem.sh dir | slug | label | backup [--label <text>] | restore <date|path> [--yes] | global migrate
 #   | where [task] [--session <id>] | where --skills | where --skill <name> | where --path <file> | where --tool <name>
 #   | note global|project|owner "<text>"         | capture <kind> [global] < lesson    (both reconcile and pass the write gate)
 #   | learn <kind> "<text>" [global]             | propose ["<text>"]                  | apply add|update|confirm|retire ...
@@ -13,7 +13,8 @@
 # kinds: correction|preference|worked|failed|convention. Options anywhere on the line: --owner <id> (one business owner's
 # memory; from business/scripts/kaito-owner.mjs, no other owner's memory is read), --topic <kebab>, --scope <s>[,<s>]
 # (project, global, path:<glob>, skill:<name>, tool:<name>), --replaces "<id or text>", --force (skips the write gate,
-# never the secret check), --src <word>, --type fact|learn|rule (show), --session <id> (the host session: where, vote,
+# never the secret check, and never for a global write: that is a line in handoff/preferences.md), --section "<heading>"
+# (a global write's section in preferences.md), --src <word>, --type fact|learn|rule (show), --session <id> (the host session: where, vote,
 # closeout and inbox act on that session's task and items), --hook (where task from kaito-hook.mjs: opens the session,
 # not yet a routed task), --all (inbox list: every session's and owner's items, labelled).
 # The project file is keyed on the repo's network remote (origin, else the first remote) when it has one, else on the
@@ -25,12 +26,12 @@ here=$(dirname "$0")
 [ "${1:-}" != pillars ] || { shift; exec node "$here/kaito-pillars.mjs" "$@"; }
 K="${KAITO_HOME:-$HOME/.kaito}"
 # Take the options out of the arguments, wherever they are.
-OWN=""; ow=0; TOPIC=""; SCOPE=""; REPL=""; SRC=""; TYPE=""; DAYS=""; SKILL=""; QPATH=""; TOOL=""
-FORCE=""; APPLY=0; ORPH=0; SKILLS=0; HOOK=0; SID=""; ALL=""; n=$#; i=0
+OWN=""; ow=0; TOPIC=""; SCOPE=""; REPL=""; SRC=""; TYPE=""; DAYS=""; SKILL=""; QPATH=""; TOOL=""; LABEL=""; SECTION=""
+FORCE=""; APPLY=0; ORPH=0; SKILLS=0; HOOK=0; SID=""; ALL=""; YES=0; n=$#; i=0
 while [ "$i" -lt "$n" ]; do
   a=$1; shift; i=$((i + 1))
   case "$a" in
-    --owner|--topic|--scope|--replaces|--src|--type|--days|--skill|--path|--tool|--session)
+    --owner|--topic|--scope|--replaces|--src|--type|--days|--skill|--path|--tool|--session|--label|--section)
       if [ "$i" -ge "$n" ] || [ -z "$1" ]; then
         [ "$a" = --owner ] && echo "kaito-mem: --owner needs one owner id" >&2 || echo "kaito-mem: $a needs a value" >&2; exit 2
       fi
@@ -38,10 +39,10 @@ while [ "$i" -lt "$n" ]; do
       case "$a" in
         --owner) [ "$ow" = 0 ] || { echo "kaito-mem: --owner needs one owner id" >&2; exit 2; }; OWN=$v; ow=1 ;;
         --topic) TOPIC=$v ;; --scope) SCOPE=$v ;; --replaces) REPL=$v ;; --src) SRC=$v ;; --type) TYPE=$v ;;
-        --days) DAYS=$v ;; --skill) SKILL=$v ;; --path) QPATH=$v ;; --tool) TOOL=$v ;;
+        --days) DAYS=$v ;; --skill) SKILL=$v ;; --path) QPATH=$v ;; --tool) TOOL=$v ;; --label) LABEL=$v ;; --section) SECTION=$v ;;
         --session) case "$v" in *[!A-Za-z0-9._-]*) ;; *) SID=$v ;; esac ;;  # anything else is not an id: ignored
       esac ;;
-    --force) FORCE=1 ;; --apply) APPLY=1 ;; --orphans) ORPH=1 ;; --skills) SKILLS=1 ;; --hook) HOOK=1 ;; --all) ALL=1 ;;
+    --force) FORCE=1 ;; --apply) APPLY=1 ;; --orphans) ORPH=1 ;; --skills) SKILLS=1 ;; --hook) HOOK=1 ;; --all) ALL=1 ;; --yes) YES=1 ;;
     *) set -- "$@" "$a" ;;
   esac
 done
@@ -70,6 +71,25 @@ case "$M" in "~") M=$HOME ;; "~/"*) M="$HOME/${M#"~/"}" ;; "") M="$K/memory" ;; 
 [ "${1:-}" != dir ] || { echo "$M"; exit 0; }  # kaito-obsidian.sh calls dir during a mirror: no migration, no writes
 RO="memory is read-only here; to allow Codex writes run setup and answer yes to codexwrite"
 . "$here/kaito-memory-lock.sh"
+# backup and restore come first: a backup copies the memory folder as it is, before any migration step writes to it
+case "${1:-}" in
+  backup|restore)
+    case "$1:$#" in backup:1|restore:2) ;; *) echo "usage: kaito-mem.sh backup [--label <text>] | restore <date|path> [--yes]" >&2; exit 2 ;; esac
+    self="$(cd "$here" && pwd -P)/kaito-mem.sh"
+    set -- "$1" --memory "$M" --self "$self" ${2:+--ref "$2"} ${LABEL:+--label "$LABEL"}
+    [ "$YES" = 0 ] || set -- "$@" --yes
+    brc=0
+    (
+      # a dry-run restore only reads; a backup of read-only memory goes on without the lock
+      if [ -d "$M" ] && { [ "$1" = backup ] || [ "$YES" = 1 ]; }; then
+        lrc=0; memory_lock "$M" || lrc=$?
+        case "$lrc:$1" in 0:*|73:backup) ;; 74:*) echo "kaito-mem: memory is busy; nothing was changed" >&2; exit 74 ;;
+          73:*) echo "kaito-mem: $RO" >&2; exit 73 ;; *) exit "$lrc" ;; esac
+      fi
+      node "$here/kaito-backup.mjs" "$@"
+    ) || brc=$?
+    exit "$brc" ;;
+esac
 
 hash8() { printf %s "$1" | { shasum 2>/dev/null || sha1sum; } | cut -c1-8; }
 g=1; p=$(git rev-parse --show-toplevel 2>/dev/null) || { g=0; p=$(pwd); }
@@ -267,8 +287,9 @@ po=""; [ "$s" = "$os" ] || [ ! -f "$of" ] || po=$of  # still pending: reads incl
 KM_M=$M KM_PF=$pf KM_PO=$po KM_OF=$OF KM_TODAY=$today KM_ROOT=$p KM_CONFIG="$K/config.json" KM_CURATED="$CO.curated"
 KM_TOPIC=$TOPIC KM_SCOPE=$SCOPE KM_REPLACES=$REPL KM_SRC=$SRC KM_TYPE=$TYPE KM_FORCE=$FORCE
 KM_CO=$CO KM_KHOME=$K KM_SID=$SID KM_OWN=$OWN KM_ALL=$ALL KM_SELF="$(cd "$here" && pwd)/kaito-mem.sh" KM_START=""
+KM_SECTION=$SECTION KM_HOOK=""; [ "$HOOK" = 0 ] || KM_HOOK=1
 export KM_M KM_PF KM_PO KM_OF KM_TODAY KM_ROOT KM_CONFIG KM_CURATED KM_TOPIC KM_SCOPE KM_REPLACES KM_SRC KM_TYPE KM_FORCE
-export KM_CO KM_KHOME KM_SID KM_OWN KM_ALL KM_SELF KM_START
+export KM_CO KM_KHOME KM_SID KM_OWN KM_ALL KM_SELF KM_START KM_SECTION KM_HOOK
 engine() { node "$here/kaito-memory.mjs" "$@"; }
 # target project|global|owner: where a write goes. fp is the file, LD the folder locked, MK the folder made,
 # KM_LOG the learning.log and KM_LS the name it counts the write under.
@@ -304,7 +325,27 @@ commit() {
 # mirrorplan <plan>: mirror the memory files a write changed; archives are never mirrored.
 mirrorplan() {
   while IFS='	' read -r op a b; do
-    case "$op:$b" in mv:"$M"/*/.archive/*|mv:"$M"/.archive/*) ;; mv:"$M"/*) mirror "${b#"$M"/}" ;; index:*) mirror MEMORY.md ;; esac
+    case "$op:$b" in mv:"$M"/*/.archive/*|mv:"$M"/.archive/*|mv:"$M"/handoff/.meta.json) ;; mv:"$M"/*) mirror "${b#"$M"/}" ;; index:*) mirror MEMORY.md ;; esac
+  done < "$1"
+}
+# pillars_ok: the pillar engine is installed. Global memory lives in the pillars; without it a global write does nothing.
+pillars_ok() { [ -f "$here/kaito-pillars.mjs" ]; }
+# pillarops <plan>: run the pset and prm steps the engine planned through kaito-mem.sh pillars set|rm, after the lock
+# is released (the pillar engine takes it). Sets prc: 0 ok, 65 a line was refused, else the failing status. With
+# PKEEP=1 (global migrate) a refused line is skipped and the rest go on.
+pillarops() {
+  prc=0
+  grep -q '^p\(set\|rm\)	' "$1" 2>/dev/null || return 0
+  { [ -f "$M/handoff/preferences.md" ] && [ -f "$M/handoff/founder.md" ]; } || sh "$here/kaito-mem.sh" pillars init > /dev/null 2>&1 < /dev/null || :
+  while IFS='	' read -r op a b c d; do
+    src=0
+    case "$op" in
+      pset) if [ -n "$d" ]; then sh "$here/kaito-mem.sh" pillars set "$a" "$b" "$c" --replace "$d" < /dev/null > /dev/null || src=$?
+            else sh "$here/kaito-mem.sh" pillars set "$a" "$b" "$c" < /dev/null > /dev/null || src=$?; fi ;;
+      prm) sh "$here/kaito-mem.sh" pillars rm "$a" "$b" < /dev/null > /dev/null || src=$? ;;
+      *) continue ;;
+    esac
+    case "$src:${PKEEP:-0}" in 0:*) mirror "handoff/$a.md" < /dev/null ;; 2:1|65:1) ;; 2:*|65:*) prc=65; return 0 ;; *) prc=$src; return 0 ;; esac
   done < "$1"
 }
 # wr <lock folder> <folder to make> <engine args>: one write. Sets rc and out (the engine's receipt).
@@ -321,6 +362,10 @@ wr() {
     exit "$nrc"
   ) || rc=$?
   [ "$rc" != 0 ] || [ "$wl" != "$M" ] || mirrorplan "$plan"
+  if [ "$rc" = 0 ]; then
+    pillarops "$plan"
+    case "$prc" in 0) ;; 65) rc=65; out="rejected: the pillar engine refused the line" ;; *) rc=1; out="" ;; esac
+  fi
   rm -f "$plan"
 }
 # wdone <how> [<what was lost>]: report a write. quiet (note, learn): nothing on success, and read-only memory is not
@@ -370,6 +415,7 @@ case "${1:-}" in
     nosecret "$3"; nokey "$3"
     # with --owner only the owner's file: a global or project note would be read in every other owner's tasks
     case "$2:$OWN" in global:|project:) ;; owner:?*) ;; *) echo "kaito-mem: use note global|project without --owner, or note owner with --owner <id>" >&2; exit 2 ;; esac
+    [ "$2" != global ] || pillars_ok || exit 0
     target "$2"
     KM_TEXT=$(printf %s "$3" | tr '\n\r' '  '); export KM_TEXT  # one note, one line: no injected lines
     wr "$LD" "$MK" put fact "$2" auto
@@ -406,6 +452,7 @@ case "${1:-}" in
       { echo "usage: kaito-mem.sh learn $KINDS \"<text>\" [global] | learn <kind> \"<text>\" --owner <id>" >&2; exit 2; }
     nosecret "$t"; nokey "$t"
     w=${4:-project}; [ -z "$OWN" ] || w=owner
+    [ "$w" != global ] || pillars_ok || exit 0
     target "$w"; KM_TEXT=$t; export KM_TEXT
     wr "$LD" "$MK" put "$2" "$w" learn
     [ "$rc" = 2 ] || co close
@@ -423,6 +470,7 @@ case "${1:-}" in
       { echo "usage: kaito-mem.sh capture $KINDS [global] [--topic <t>] [--scope <s>] [--replaces <id>] [--force] < lesson | capture <kind> --owner <id> < lesson" >&2; exit 2; }
     nosecret "$t"; nokey "$t"
     [ -z "$OWN" ] || w=owner
+    [ "$w" != global ] || pillars_ok || exit 0
     target "$w"; KM_TEXT=$t; export KM_TEXT
     wr "$LD" "$MK" put "$2" "$w" auto
     [ "$rc" = 2 ] || co close  # the lesson was assessed: saved, confirmed, rejected or blocked
@@ -445,6 +493,7 @@ case "${1:-}" in
           w=owner
         fi
         t=$(tr '\n\r' '  ' | sed 's/[[:space:]]*$//'); nosecret "$t"; nokey "$t"
+        [ "$w" != global ] || pillars_ok || exit 0
         target "$w"; KM_TEXT=$t; export KM_TEXT
         wr "$LD" "$MK" put "$3" "$w" add ;;
       update|confirm|retire)
@@ -486,6 +535,15 @@ case "${1:-}" in
     wr "$LD" "$LD" vote "$2" "$3"
     if [ "$rc" = 0 ]; then vid=${out#voted }; engine ledger voted "${vid%% *}" "$3" >/dev/null 2>&1 || :; fi
     wdone full
+    ;;
+  global)
+    [ "${2:-}" = migrate ] && [ $# -eq 2 ] || { echo "usage: kaito-mem.sh global migrate" >&2; exit 2; }
+    pillars_ok || exit 0
+    [ -f "$M/global.md" ] || { echo "global migrate: nothing to migrate; there is no global.md"; exit 0; }
+    PKEEP=1; wr "$M" "$M" gmigrate plan; PKEEP=0  # adds the new lines to the pillars; a line the pillar engine refuses is reported below
+    [ "$rc" = 0 ] || wdone full "global.md was kept"
+    wr "$M" "$M" gmigrate apply
+    wdone full "global.md was kept"
     ;;
   show) engine show ;;
   archive)

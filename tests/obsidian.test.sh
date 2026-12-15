@@ -145,3 +145,20 @@ test_managers_and_tasks_notes() {
     case "$o" in "obsidian mirror skipped: unknown note "*) ;; *) echo "$o"; exit 1;; esac
   done
 }
+
+test_handoff_pillars_are_mirrored() {
+  mk_home; stub; setup "$URL"
+  mkdir -p "$KAITO_HOME/memory/handoff/sub"
+  echo "- keep answers short" > "$KAITO_HOME/memory/handoff/preferences.md"
+  echo "# state" > "$KAITO_HOME/memory/handoff/state.md"
+  echo '{}' > "$KAITO_HOME/memory/handoff/.meta.json"
+  echo "- x" > "$KAITO_HOME/memory/handoff/sub/x.md"
+  sh "$OB" push handoff/preferences.md; sh "$OB" push handoff/state.md
+  o1=$(sh "$OB" push handoff/.meta.json); o2=$(sh "$OB" push handoff/sub/x.md); o3=$(sh "$OB" push handoff/../global.md); kill $SPID
+  paths=$(node -pe 'require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(l=>JSON.parse(l).path).join(" ")' "$REC")
+  assert_eq "$paths" "/vault/madebykaito/helpmekaito/handoff/preferences.md /vault/madebykaito/helpmekaito/handoff/state.md" paths
+  assert_eq "$(sed -n 1p "$REC" | node -pe 'JSON.parse(require("fs").readFileSync(0)).body')" "- keep answers short" body
+  for o in "$o1" "$o2" "$o3"; do
+    case "$o" in "obsidian mirror skipped: unknown note "*) ;; *) echo "$o"; exit 1;; esac
+  done
+}
