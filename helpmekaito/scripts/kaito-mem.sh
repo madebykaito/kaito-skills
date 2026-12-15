@@ -1,14 +1,16 @@
 #!/bin/sh
 # Cross-project memory in $KAITO_HOME/memory (or memory.path). See references/memory.md.
 # Usage: kaito-mem.sh dir | slug | label | backup [--label <text>] | restore <date|path> [--yes] | global migrate
-#   | where [task] [--session <id>] | where --skills | where --skill <name> | where --path <file> | where --tool <name>
+#   | where [task] [--session <id>] | where --skills [--domain <d>] | where --skill <name> | where --path <file> | where --tool <name>
 #   | note global|project|owner "<text>"         | capture <kind> [global] < lesson    (both reconcile and pass the write gate)
 #   | learn <kind> "<text>" [global]             | propose ["<text>"]                  | apply add|update|confirm|retire ...
 #   | forget|promote "<id or text>" [global|project|owner] | vote <id> +|-|0 | guard <id> "<enforced by>" | show
 #   | archive list|restore <id> | curate | compact [--apply] [--days <n>] [--orphans] | stats | merge <old-slug>
 #   | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear (add reads a user prompt on stdin)
-#   | codegraph-decision yes|no | set board|brief_fp "<value>" | local-skills (name<TAB>path<TAB>desc lines on stdin)
+#   | codegraph-decision yes|no | set board|brief_fp "<value>" | local-skills (name<TAB>path<TAB>desc[<TAB>domain] lines on stdin)
 #   | brief <fp> (brief_fp and the local_skill lines on stdin, in one write)
+#   | skills domain <name> <domain> | skills stats [--repo|--all] [--skill <name>] [--json]
+#   | skills promote|demote <name> [--apply] (a local skill copied to $KAITO_HOME/local-skills, kaito-skills.mjs)
 #   | pillars status|init|migrate|gaps|set|rm|confirm|state|load|export ... (the seven pillar files, kaito-pillars.mjs)
 #   | telemetry route|end|show | capture on|off|status | review due|run|propose|list|show|apply|reject (kaito-telemetry.mjs)
 # kinds: correction|preference|worked|failed|convention. Options anywhere on the line: --owner <id> (one business owner's
@@ -29,21 +31,24 @@ here=$(dirname "$0")
 if [ "${1:-}" = pillars ]; then
   shift
   [ "${1:-}" = load ] || exec node "$here/kaito-pillars.mjs" "$@"
-  # load also takes the route's --tier, --plan, --chain and --parallel, so one command records the route too.
-  n=$#; i=0; sk=""; sid=""; tier=""; plan=""; chain=""; par=""; prev=""
+  # load also takes the route's --tier, --plan, --chain, --parallel and --kind, so one command records the route too.
+  n=$#; i=0; sk=""; sid=""; tier=""; plan=""; chain=""; par=""; kind=""; prev=""
   while [ "$i" -lt "$n" ]; do
     a=$1; shift; i=$((i + 1))
     case "$prev" in
       --tier) tier=$a; prev=""; continue ;; --plan) plan=$a; prev=""; continue ;;
-      --chain) chain=$a; prev=""; continue ;; --parallel) par=$a; prev=""; continue ;;
+      --chain) chain=$a; prev=""; continue ;; --parallel) par=$a; prev=""; continue ;; --kind) kind=$a; prev=""; continue ;;
       --skill) sk=$a ;; --session) sid=$a ;;
     esac
-    case "$a" in --tier|--plan|--chain|--parallel) prev=$a; continue ;; esac
+    case "$a" in --tier|--plan|--chain|--parallel|--kind) prev=$a; continue ;; esac
     case "$prev" in --skill|--session|--pillars|--task|--budget|--core) prev="" ;; *) prev=$a ;; esac
     set -- "$@" "$a"
   done
   [ -n "$sk" ] || exec node "$here/kaito-pillars.mjs" "$@"
-  KAITO_HOME="${KAITO_HOME:-$HOME/.kaito}" node "$here/kaito-telemetry.mjs" telemetry route --skill "$sk" --tier "${tier:-session}" \
+  # kinds: the copy each skill ran, from this repo (local) or the user store (user); --kind is the router's choice, else
+  # it is found, and a weak local or user copy counts as store. The record counts each copy apart.
+  kinds=$(sh "$0" skills kinds "$sk${chain:+,$chain}" "$kind" < /dev/null 2>/dev/null) || kinds=""
+  KAITO_HOME="${KAITO_HOME:-$HOME/.kaito}" node "$here/kaito-telemetry.mjs" telemetry route --skill "$sk" --tier "${tier:-session}" ${kinds:+--kinds "$kinds"} \
     ${sid:+--session "$sid"} ${plan:+--plan "$plan"} ${chain:+--chain "$chain"} ${par:+--parallel "$par"} > /dev/null 2>&1 || :
   prc=0; node "$here/kaito-pillars.mjs" "$@" || prc=$?
   sh "$0" where --skill "$sk" ${sid:+--session "$sid"} < /dev/null || :
@@ -54,12 +59,12 @@ K="${KAITO_HOME:-$HOME/.kaito}"
 # capture <kind> stays the lesson command below; only capture on|off|status is prompt capture.
 case "${1:-}:${2:-}" in telemetry:*|review:*|capture:on|capture:off|capture:status) KAITO_HOME=$K exec node "$here/kaito-telemetry.mjs" "$@" ;; esac
 # Take the options out of the arguments, wherever they are.
-OWN=""; ow=0; TOPIC=""; SCOPE=""; REPL=""; SRC=""; TYPE=""; DAYS=""; SKILL=""; QPATH=""; TOOL=""; LABEL=""; SECTION=""
-FORCE=""; APPLY=0; ORPH=0; SKILLS=0; HOOK=0; SID=""; ALL=""; YES=0; n=$#; i=0
+OWN=""; ow=0; TOPIC=""; SCOPE=""; REPL=""; SRC=""; TYPE=""; DAYS=""; SKILL=""; QPATH=""; TOOL=""; LABEL=""; SECTION=""; DOMAIN=""
+FORCE=""; APPLY=0; ORPH=0; SKILLS=0; HOOK=0; SID=""; ALL=""; YES=0; JSON=""; REPO=""; n=$#; i=0
 while [ "$i" -lt "$n" ]; do
   a=$1; shift; i=$((i + 1))
   case "$a" in
-    --owner|--topic|--scope|--replaces|--src|--type|--days|--skill|--path|--tool|--session|--label|--section)
+    --owner|--topic|--scope|--replaces|--src|--type|--days|--skill|--path|--tool|--session|--label|--section|--domain)
       if [ "$i" -ge "$n" ] || [ -z "$1" ]; then
         [ "$a" = --owner ] && echo "kaito-mem: --owner needs one owner id" >&2 || echo "kaito-mem: $a needs a value" >&2; exit 2
       fi
@@ -67,10 +72,11 @@ while [ "$i" -lt "$n" ]; do
       case "$a" in
         --owner) [ "$ow" = 0 ] || { echo "kaito-mem: --owner needs one owner id" >&2; exit 2; }; OWN=$v; ow=1 ;;
         --topic) TOPIC=$v ;; --scope) SCOPE=$v ;; --replaces) REPL=$v ;; --src) SRC=$v ;; --type) TYPE=$v ;;
-        --days) DAYS=$v ;; --skill) SKILL=$v ;; --path) QPATH=$v ;; --tool) TOOL=$v ;; --label) LABEL=$v ;; --section) SECTION=$v ;;
+        --days) DAYS=$v ;; --skill) SKILL=$v ;; --path) QPATH=$v ;; --tool) TOOL=$v ;; --label) LABEL=$v ;; --section) SECTION=$v ;; --domain) DOMAIN=$v ;;
         --session) case "$v" in *[!A-Za-z0-9._-]*) ;; *) SID=$v ;; esac ;;  # anything else is not an id: ignored
       esac ;;
     --force) FORCE=1 ;; --apply) APPLY=1 ;; --orphans) ORPH=1 ;; --skills) SKILLS=1 ;; --hook) HOOK=1 ;; --all) ALL=1 ;; --yes) YES=1 ;;
+    --json) JSON=1 ;; --repo) REPO=1 ;;
     *) set -- "$@" "$a" ;;
   esac
 done
@@ -104,7 +110,7 @@ case "${1:-}" in
   backup|restore)
     case "$1:$#" in backup:1|restore:2) ;; *) echo "usage: kaito-mem.sh backup [--label <text>] | restore <date|path> [--yes]" >&2; exit 2 ;; esac
     self="$(cd "$here" && pwd -P)/kaito-mem.sh"
-    set -- "$1" --memory "$M" --self "$self" ${2:+--ref "$2"} ${LABEL:+--label "$LABEL"}
+    set -- "$1" --memory "$M" --local-skills "$K/local-skills" --self "$self" ${2:+--ref "$2"} ${LABEL:+--label "$LABEL"}
     [ "$YES" = 0 ] || set -- "$@" --yes
     brc=0
     (
@@ -196,14 +202,17 @@ nokey() {
 wsrefuse() {
   [ "$ws" = 0 ] || { echo "kaito-mem: this folder holds $ws git repos, not one project; cd into a repo for project memory (global and owner memory still work)" >&2; exit 2; }
 }
-# put <key>[|<key>...] <lines>: replace every "<key>:" line of the project file with <lines>, in one rename.
+# put <key>[|<key>...] <lines> [<command>...]: replace every "<key>:" line of the project file with <lines> and what the
+# command prints, in one rename. The command runs under the lock, so it may read the lines it replaces.
 put() {
   wsrefuse
+  pk=$1 pl=$2; shift 2
   (
     mkdir -p "$M/projects" || exit 1
     memory_lock "$M" || exit $?
+    if [ $# -gt 0 ]; then pn=$("$@") || exit 3; pl=$(printf '%s\n' "$pl" "$pn" | grep -v '^$' || :); fi
     [ -e "$pf" ] || printf "%s\n" "$ix" >> "$M/MEMORY.md"
-    { grep -Ev "^($1):" "$pf" 2>/dev/null || :; [ -z "$2" ] || printf "%s\n" "$2"; } > "$pf.$$.tmp"
+    { grep -Ev "^($pk):" "$pf" 2>/dev/null || :; [ -z "$pl" ] || printf "%s\n" "$pl"; } > "$pf.$$.tmp"
     memory_lock_held || { rm -f "$pf.$$.tmp"; exit 74; }
     mv "$pf.$$.tmp" "$pf"
   ) 2>/dev/null || wfail $?
@@ -319,6 +328,8 @@ KM_SECTION=$SECTION KM_HOOK=""; [ "$HOOK" = 0 ] || KM_HOOK=1
 export KM_M KM_PF KM_PO KM_OF KM_TODAY KM_ROOT KM_CONFIG KM_CURATED KM_TOPIC KM_SCOPE KM_REPLACES KM_SRC KM_TYPE KM_FORCE
 export KM_CO KM_KHOME KM_SID KM_OWN KM_ALL KM_SELF KM_START KM_SECTION KM_HOOK
 engine() { node "$here/kaito-memory.mjs" "$@"; }
+skl() { node "$here/kaito-skills.mjs" "$@"; }
+sklmerge() { printf '%s\n' "$in" | skl merge; }  # the lines in $in, each with the domain it had or brings
 # target project|global|owner: where a write goes. fp is the file, LD the folder locked, MK the folder made,
 # KM_LOG the learning.log and KM_LS the name it counts the write under.
 target() {
@@ -423,7 +434,8 @@ case "${1:-}" in
   slug) echo "$s" ;;
   label) echo "${id:-$p}" ;;
   where)
-    if [ "$SKILLS" = 1 ]; then engine skills; exit; fi
+    if [ "$SKILLS" = 1 ]; then skl list "$DOMAIN"; exit; fi
+    [ -z "$DOMAIN" ] || { echo "usage: kaito-mem.sh where --skills --domain <domain>" >&2; exit 2; }
     if [ -n "$SKILL$QPATH$TOOL" ]; then
       if [ -n "$SKILL" ]; then engine scoped skill "$SKILL"; elif [ -n "$QPATH" ]; then engine scoped path "$QPATH"; else engine scoped tool "$TOOL"; fi
       exit
@@ -462,14 +474,34 @@ case "${1:-}" in
   local-skills)
     in=$(tr -d '\r' | grep -v '^[[:space:]]*$' || :)
     nosecret "$in"
-    put local_skill "$(printf "%s\n" "$in" | grep -v '^$' | tr '\t' ' ' | sed 's/^/local_skill: /' || :)"
+    put local_skill "" sklmerge
+    ;;
+  skills)
+    case "${2:-}:$#" in kinds:3|kinds:4) skl kinds "$3" "${4:-}"; exit ;; esac
+    su="usage: kaito-mem.sh skills domain <name> <domain> | skills stats [--repo|--all] [--skill <name>] [--json] | skills promote|demote <name> [--apply]"
+    case "${2:-}:$#" in
+      domain:4)
+        t=$(skl target "$3" "$4") || exit $?
+        if [ "$t" = user ]; then skl usertag "$3" "$4"; else put local_skill "" skl retag "$3" "$4"; fi
+        echo "domain: $3 $4" ;;
+      stats:2)
+        [ -z "$ALL" ] || [ -z "$REPO" ] || { echo "$su" >&2; exit 2; }
+        w=repo; [ -z "$ALL" ] || w=all
+        skl stats "$w" ${SKILL:+--skill "$SKILL"} ${JSON:+--json} ;;
+      promote:3|demote:3|promote:5)
+        [ "$2" = demote ] || wsrefuse
+        case "$#:${4:-}" in 3:|5:--id) ;; *) echo "$su" >&2; exit 2 ;; esac
+        set -- "$2" "$3" ${5:+--id "$5"}; [ "$APPLY" = 0 ] || set -- "$@" --apply
+        skl "$@" ;;
+      *) echo "$su" >&2; exit 2 ;;
+    esac
     ;;
   brief)
-    [ $# -eq 2 ] && [ -n "$2" ] || { echo "usage: kaito-mem.sh brief <fp> < local skills (name<TAB>path<TAB>desc lines)" >&2; exit 2; }
+    [ $# -eq 2 ] && [ -n "$2" ] || { echo "usage: kaito-mem.sh brief <fp> < local skills (name<TAB>path<TAB>desc[<TAB>domain] lines)" >&2; exit 2; }
     in=$(tr -d '\r' | grep -v '^[[:space:]]*$' || :)
     nosecret "$2"; nosecret "$in"
-    sk=$(printf "%s\n" "$in" | grep -v '^$' | tr '\t' ' ' | sed 's/^/local_skill: /' || :)
-    put 'brief_fp|local_skill' "$(printf '%s\n' "brief_fp: $(printf %s "$2" | tr '\n\r' '  ')" "$sk" | grep -v '^$')"
+    put 'brief_fp|local_skill' "brief_fp: $(printf %s "$2" | tr '\n\r' '  ')" sklmerge
+    skl undomained
     ;;
   learn)
     ok=1; t=$(printf %s "${3:-}" | tr '\n\r' '  ')
@@ -627,5 +659,5 @@ case "${1:-}" in
       *) echo "kaito-mem: the merge did not finish; projects/$2.md was kept, run it again" >&2; exit 1 ;;
     esac
     ;;
-  *) echo "usage: kaito-mem.sh dir | slug | label | where [task] | where --skills|--skill <n>|--path <f>|--tool <n> | note global|project|owner \"<text>\" | capture <kind> [global] < lesson | learn <kind> \"<text>\" [global] | propose | apply add|update|confirm|retire | forget|promote \"<id or text>\" [global|project|owner] | vote <id> +|-|0 | show | archive list|restore <id> | curate | compact [--apply] | guard <id> \"<by>\" | stats | merge <old-slug> | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear | brief <fp> | codegraph-decision yes|no | set board|brief_fp \"<value>\" | local-skills | pillars status|init|migrate|gaps|set|rm|confirm|state|load|export | telemetry route|end|show | capture on|off|status | review due|run|propose|list|show|apply|reject; add --owner <id> for one business owner's memory" >&2; exit 2 ;;
+  *) echo "usage: kaito-mem.sh dir | slug | label | where [task] | where --skills [--domain <d>]|--skill <n>|--path <f>|--tool <n> | note global|project|owner \"<text>\" | capture <kind> [global] < lesson | learn <kind> \"<text>\" [global] | propose | apply add|update|confirm|retire | forget|promote \"<id or text>\" [global|project|owner] | vote <id> +|-|0 | show | archive list|restore <id> | curate | compact [--apply] | guard <id> \"<by>\" | stats | merge <old-slug> | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear | brief <fp> | codegraph-decision yes|no | set board|brief_fp \"<value>\" | local-skills | skills domain|stats|promote|demote | pillars status|init|migrate|gaps|set|rm|confirm|state|load|export | telemetry route|end|show | capture on|off|status | review due|run|propose|list|show|apply|reject; add --owner <id> for one business owner's memory" >&2; exit 2 ;;
 esac

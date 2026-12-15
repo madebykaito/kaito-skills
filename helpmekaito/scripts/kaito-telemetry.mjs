@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Local telemetry for routed tasks, opt-in prompt capture and the periodic review. Everything stays in
 // $KAITO_HOME/telemetry/ on this machine (never the memory folder) and nothing here opens a network connection.
-//   telemetry route --session <id> --skill <name> [--chain <csv>] --tier <model> [--plan "<text>"] [--parallel <n>] [--host <h>]
+//   telemetry route --session <id> --skill <name> [--chain <csv>] [--kinds <name>=local|user,...] --tier <model> [--plan "<text>"] [--parallel <n>] [--host <h>]
 //   telemetry end --session <id> --outcome done|partial|failed|abandoned [--retries <n>] [--correction "<text>"] [--models "<m>=<in>/<out>,..."]
 //   telemetry show [--days <n>]
 //   capture on|off|status
@@ -30,7 +30,7 @@ export function khome(env = process.env) {
   return path.join(env.HOME || env.USERPROFILE || '', '.kaito');
 }
 const tdir = (K) => path.join(K, 'telemetry');
-const routesFile = (K) => path.join(tdir(K), 'routes.jsonl');
+export const routesFile = (K) => path.join(tdir(K), 'routes.jsonl');
 const promptsFile = (K) => path.join(tdir(K), 'prompts.jsonl');
 const turnsFile = (K) => path.join(tdir(K), 'turns.jsonl');
 const propDir = (K) => path.join(tdir(K), 'proposals');
@@ -50,7 +50,7 @@ function writeAtomic(f, text) {
   try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, f); } catch (err) { try { fs.unlinkSync(tmp); } catch { /* gone */ } throw err; }
 }
 // jsonl <file> [tailBytes]: the parsed lines; a bad line is skipped. With tailBytes only the end of the file is read.
-function jsonl(f, tailBytes = 0) {
+export function jsonl(f, tailBytes = 0) {
   let text = '';
   try {
     if (tailBytes) {
@@ -133,22 +133,40 @@ function openRoutes(events, sid) {
 }
 
 function route(argv, K) {
-  const o = opts(argv, ['session', 'skill', 'chain', 'tier', 'plan', 'parallel', 'host']);
+  const o = opts(argv, ['session', 'skill', 'chain', 'kinds', 'tier', 'plan', 'parallel', 'host']);
   if (!o.session || !SID.test(o.session)) throw new Usage('--session <id> is required (letters, digits, . _ -)');
   if (!o.skill) throw new Usage('--skill <name> is required');
   if (!o.tier) throw new Usage('--tier <model> is required');
   const ms = nowMs(), sid = o.session;
   const events = jsonl(routesFile(K), TAIL);
   for (const { route: r, missed } of openRoutes(events, sid)) if (!missed) append(routesFile(K), missedEvent(r, ms));
-  const seq = Math.max(0, ...events.filter((e) => e.t === 'route' && e.sid === sid).map((e) => e.seq || 0)) + 1;
+  // seq: past this session's every route, not only those in the tail, so a seq is never used twice
+  const seq = maxSeq(routesFile(K), sid) + 1;
+  const kinds = {};  // which copy ran: a name not listed ran as a store skill
+  for (const kv of String(o.kinds || '').split(',')) {
+    const m = /^\s*([^=,]+?)\s*=\s*(local|user)\s*$/.exec(kv);
+    if (m) kinds[m[1].slice(0, 80)] = m[2]; else if (kv.trim()) throw new Usage('--kinds takes "<name>=local|user,..."');
+  }
   const ev = {
     t: 'route', ts: iso(ms), sid, seq, skill: String(o.skill).slice(0, 80),
     chain: o.chain ? String(o.chain).split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12) : [],
     tier: String(o.tier).slice(0, 80), plan: cleanText(o.plan || '', 400), parallel: int(o.parallel, '--parallel', 1),
-    host: hostOf(o.host), slug: slugOf(K, sid),
+    host: hostOf(o.host), slug: slugOf(K, sid), ...(Object.keys(kinds).length ? { kinds } : {}),
   };
   append(routesFile(K), ev);
   console.log(`route: session ${sid} seq ${seq} skill ${ev.skill} tier ${ev.tier}`);
+}
+
+// maxSeq: the highest seq of a session's routes in the whole log; only lines that name the session are parsed
+function maxSeq(f, sid) {
+  let text = ''; try { text = fs.readFileSync(f, 'utf8'); } catch { return 0; }
+  const tag = `"sid":${JSON.stringify(sid)}`;
+  let max = 0;
+  for (const l of text.split('\n')) {
+    if (!l.includes(tag)) continue;
+    try { const e = JSON.parse(l); if (e?.t === 'route' && e.sid === sid && Number.isInteger(e.seq) && e.seq > max) max = e.seq; } catch { /* skip */ }
+  }
+  return max;
 }
 
 const missedEvent = (r, ms) => ({ t: 'end', ts: iso(ms), sid: r.sid, seq: r.seq, outcome: 'missed', retries: 0, correction: '',
@@ -555,19 +573,21 @@ function propose(argv, K) {
   if (bad) process.exit(1);
 }
 
-function proposals(K) {
+export function proposals(K) {
   let fs_; try { fs_ = fs.readdirSync(propDir(K)); } catch { return []; }
   return fs_.filter((f) => /^P[0-9a-f]{8}\.json$/.test(f)).map((f) => readJson(path.join(propDir(K), f))).filter(Boolean)
     .sort((a, b) => (a.created < b.created ? -1 : a.created > b.created ? 1 : a.id < b.id ? -1 : 1));
 }
-function getProposal(K, id) {
+export function getProposal(K, id) {
   if (!/^P[0-9a-f]{8}$/.test(id || '')) return null;
   return readJson(path.join(propDir(K), `${id}.json`));
 }
-const saveProposal = (K, p) => writeAtomic(path.join(propDir(K), `${p.id}.json`), JSON.stringify(p, null, 2) + '\n');
+// proposalLock: held while a proposal's status changes, so an apply and a reject never both win
+export const proposalLock = (K, id, fn) => locked(path.join(propDir(K), `${id}.lock`), fn);
+export const saveProposal = (K, p) => writeAtomic(path.join(propDir(K), `${p.id}.json`), JSON.stringify(p, null, 2) + '\n');
 
-function mem(args) {
-  const r = spawnSync('sh', [memScript(), ...args], { encoding: 'utf8', timeout: 30000, env: process.env });
+function mem(args, cwd) {
+  const r = spawnSync('sh', [memScript(), ...args], { encoding: 'utf8', timeout: 30000, env: process.env, cwd });
   return { code: r.status ?? 1, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() };
 }
 
@@ -575,6 +595,12 @@ function apply(id, K) {
   const p = getProposal(K, id);
   if (!p) { console.error(`kaito-telemetry: no proposal ${id || '(none given)'}; review list shows the ids. Nothing was changed.`); process.exit(1); }
   if (p.status !== 'open') { console.error(`kaito-telemetry: ${id} is already ${p.status}; nothing was changed.`); process.exit(1); }
+  if (p.kind === 'promote') {  // made by kaito-mem.sh skills promote, which checks the files again and closes the proposal
+    const r = mem(['skills', 'promote', p.target, '--apply', '--id', p.id], p.root);
+    if (r.code !== 0) { console.error(`kaito-telemetry: ${r.err || `could not run in ${p.root}`}. ${id} was not applied.`); process.exit(1); }
+    console.log(`${r.out}\napplied ${id}`);
+    return;
+  }
   if (p.kind === 'pillar' || p.kind === 'rule') {
     const probe = mem(['pillars', 'status']);
     if (probe.code !== 0) {
@@ -623,11 +649,15 @@ function review(argv, K) {
     }
     case 'apply': return apply(rest[0], K);
     case 'reject': {
-      const p = getProposal(K, rest[0]);
-      if (!p) { console.error(`kaito-telemetry: no proposal ${rest[0] || '(none given)'}; nothing was changed.`); process.exit(1); }
-      if (p.status !== 'open') { console.error(`kaito-telemetry: ${p.id} is already ${p.status}`); process.exit(1); }
-      saveProposal(K, { ...p, status: 'rejected', decided: iso(nowMs()) });
-      console.log(`rejected ${p.id}`); return;
+      if (!getProposal(K, rest[0])) { console.error(`kaito-telemetry: no proposal ${rest[0] || '(none given)'}; nothing was changed.`); process.exit(1); }
+      let was = '';
+      proposalLock(K, rest[0], () => {  // read again under the lock: an apply that holds it finishes first
+        const p = getProposal(K, rest[0]);
+        if (p.status !== 'open') { was = p.status; return; }
+        saveProposal(K, { ...p, status: 'rejected', decided: iso(nowMs()) });
+      });
+      if (was) { console.error(`kaito-telemetry: ${rest[0]} is already ${was}`); process.exit(1); }
+      console.log(`rejected ${rest[0]}`); return;
     }
     default: throw new Usage('usage: kaito-mem.sh review due|run [--days <n>]|propose --file <json>|list [--all]|show <id>|apply <id>|reject <id>');
   }

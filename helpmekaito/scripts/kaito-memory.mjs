@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Memory entries for kaito-mem.sh: parse, rank, print, reconcile, archive and compact. Run it through kaito-mem.sh,
 // which finds the project and owner files, holds the memory lock for writes and passes them in KM_* variables.
-// Commands: where | skills | scoped skill|path|tool <value> | show | propose | curate | locate <ref> [archive]
+// Commands: where | scoped skill|path|tool <value> | show | propose | curate | locate <ref> [archive]
 //   | put <fact|kind> <project|global|owner> <auto|learn|add|update|confirm|retire> [<ref>] | forget|promote <ref> [<scope>]
 //   | vote <ref> +|-|0 | guard <ref> <enforced-by> | archive list|restore <id> | compact [apply] [orphans] [<days>]
 //   | gmigrate plan|apply | ledger close|status|closeout <result>|inbox add|list|drop <n>|clear  (kaito-ledger.mjs)
@@ -809,10 +809,6 @@ function scoped(what, value) {
   if (b.items.length) { const ids = emit([], b); quiet(() => ledger().addIds(ids, SID)); }
   return 0;
 }
-function skills() {
-  for (const e of [...keyed('project'), ...keyed('old')]) if (e.key === 'local_skill') say(e.raw);
-  return 0;
-}
 function describe(e) {
   const bits = [`[${idOf(e)}]`, fileName(e.src, e), e.type === 'learn' ? `learn ${e.kind}` : e.type, `seen=${e.seen}`, `help=${help(e)}`, `harm=${harm(e)}`];
   if (conf(e)) bits.push(`confirmed=${conf(e)}`);
@@ -1150,7 +1146,6 @@ function main(argv) {
   const [cmd, a, b, c, d] = argv;
   switch (cmd) {
     case 'where': return where();
-    case 'skills': return skills();
     case 'scoped': return scoped(a, b);
     case 'show': return show(E.KM_TOPIC || '', E.KM_TYPE || '');
     case 'propose': return propose();
