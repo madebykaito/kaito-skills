@@ -313,6 +313,7 @@ export function sessionCo(khome, sid) {
 export const SECRETS = [
   /-----BEGIN[^\n-]*-----[\s\S]*?(?:-----END[^\n-]*-----|$)/g,
   /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\s*(?::|\/|\s+pass(?:word)?\s*[:=]?)\s*\S+/gi,
+  /((["'])[A-Za-z0-9_.-]*(?:api[_ -]?key|token|passw(?:or)?d|pwd|secret)\2\s*[:=]\s*)(?:"(?:[^"\\\n]|\\.)+"|'(?:[^'\\\n]|\\.)+')/gi,  // "password": "x", to its closing quote
   /((?:api[_ -]?key|token|passw(?:or)?d|pwd|secret)\s*(?::|=|is\s))\s*\S+/gi,
   /(bearer\s+)[A-Za-z0-9._+/=-]{12,}/gi,
   /-----BEGIN[\s\S]*/g,

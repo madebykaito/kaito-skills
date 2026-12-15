@@ -46,7 +46,7 @@ Read one `references/domains/<name>.md`, a second only if the request spans two.
 
 ## 3. Choose
 
-Three skills or one recipe at most, six per task. Use the domain's overlap rules. A fitting `local_skill:` (`sh $M where --skills`) beats a store skill. User-only: tell the user to type `/<skill>` (Claude Code). Nothing fits: say so, do it directly. Two equal routes: one short question.
+Three skills or one recipe at most, six per task. Use the domain's overlap rules. A local or user fit (`sh $M where --skills --domain <d>`) wins unless `weak`. User-only: tell the user to type `/<skill>` (Claude Code). Nothing fits: say so, do it directly. Two equal routes: one short question.
 
 ## 4. Pillars and plan
 

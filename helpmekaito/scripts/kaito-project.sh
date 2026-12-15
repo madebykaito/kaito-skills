@@ -36,19 +36,25 @@ scan() {
     files="$files$f
 "
     d=${f%/SKILL.md}; d=${d##*/}
-    # name and description from the frontmatter; a folded or literal description (> or |) continues on indented lines
+    # name, domain (domain: or metadata.domain) and description from the frontmatter; a folded or literal description (> or |) continues on indented lines
     nd=$(awk '
       NR == 1 { if ($0 != "---") exit; next }
       $0 == "---" { exit }
       match($0, /^[A-Za-z_-]+:/) { cur = substr($0, 1, RLENGTH - 1); v = substr($0, RLENGTH + 1); sub(/^[ \t]+/, "", v)
-        if (cur == "name") name = v; else if (cur == "description") desc = v; next }
+        if (cur == "name") name = v; else if (cur == "description") desc = v
+        else if (cur == "domain") dom = v
+        else if (cur == "metadata" && match(v, /[{, ]domain:[ \t]*[^,} \t]+/)) { mdom = substr(v, RSTART, RLENGTH); sub(/^.*domain:[ \t]*/, "", mdom) }
+        next }
+      cur == "metadata" && /^[ \t]+domain:/ { mdom = $0; sub(/^[ \t]+domain:[ \t]*/, "", mdom); next }
       cur == "description" && /^[ \t]/ { t = $0; sub(/^[ \t]+/, "", t); desc = desc " " t }
       END { sub(/^[>|][-+]?[ \t]*/, "", desc); gsub(/^ +| +$/, "", desc)
-        gsub(/^["\047]|["\047]$/, "", name); gsub(/^["\047]|["\047]$/, "", desc); print name "\t" desc }' "$f" | tr '\r' ' ')
-    n=${nd%%"	"*}; ds=${nd#*"	"}
+        gsub(/^["\047]|["\047]$/, "", name); gsub(/^["\047]|["\047]$/, "", desc)
+        if (dom == "") dom = mdom
+        sub(/[ \t]+#.*$/, "", dom); gsub(/["\047 \t\r]/, "", dom); print name "\t" tolower(dom) "\t" desc }' "$f" | tr '\r' ' ')
+    n=${nd%%"	"*}; ds=${nd#*"	"}; dm=${ds%%"	"*}; ds=${ds#*"	"}
     [ -n "$n" ] || n=$d
     ds=$(printf %s "$ds" | tr '\t' ' ' | sed 's/  */ /g' | cut -c1-120)
-    printf "local_skill: %s\t%s\t%s\n" "$n" "$f" "$ds"
+    printf "local_skill: %s\t%s\t%s%s\n" "$n" "$f" "$ds" "${dm:+	$dm}"
   done
   # fp: hash of "<path> <content hash>" lines, uncommitted files included
   list=$(printf %s "$files" | grep -v '^$' | LC_ALL=C sort | while IFS= read -r f; do printf "%s %s\n" "$f" "$(sha < "$f")"; done || :)
@@ -68,7 +74,8 @@ case "$cmd" in
   record)
     out=$(scan)
     cd "$root"
-    # fingerprint and local skills in one write: a failed write keeps neither, so changed never says same too early
+    # fingerprint and local skills in one write: a failed write keeps neither, so changed never says same too early.
+    # brief prints a needs_domain: line for each skill with no routing domain
     printf "%s\n" "$out" | sed -n 's/^local_skill: //p' | sh "$here/kaito-mem.sh" brief "$(printf "%s\n" "$out" | sed -n 's/^fp=//p')"
     ;;
 esac

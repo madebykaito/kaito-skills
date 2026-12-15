@@ -366,3 +366,22 @@ test_host_prefers_cursor_and_codex_over_inherited_claude() {
   (cd "$P" && CLAUDECODE=1 CODEX_THREAD_ID=t sh "$MEM" telemetry route --session s-x --skill demo --tier auto > /dev/null) || exit 1
   assert_eq "$(js 'r.filter((e) => e.t === "route").map((e) => e.host).join()')" 'cursor,codex' hosts
 }
+
+# a seq stays unique when the session's last route is older than the lookback
+test_route_seq_looks_past_the_tail() {
+  setup
+  at 2026-12-10T10:00:00Z telemetry route --session s-1 --skill qa --tier haiku > /dev/null || exit 1
+  node -e 'const l = JSON.stringify({t: "pillars", ts: "2026-12-10T10:00:01Z", sid: "s-2", pad: "x".repeat(1000)}) + "\n";
+    require("fs").appendFileSync(process.argv[1], l.repeat(400))' "$T/routes.jsonl" || exit 1
+  at 2026-12-10T11:00:00Z telemetry route --session s-1 --skill qa --tier haiku > /dev/null || exit 1
+  assert_eq "$(js 'r.filter((e) => e.t === "route").map((e) => e.seq).join()')" '1,2' seq
+}
+
+# a quoted credential key with a quoted value is redacted in captured prompts too
+test_capture_redacts_quoted_json_credentials() {
+  setup
+  mem capture on > /dev/null || exit 1
+  ev UserPromptSubmit "$(inp s-1 ',"prompt":"config is {\"password\": \"hunter2xyz\"} ok"')" || exit 1
+  ! grep -q hunter2xyz "$T/prompts.jsonl" || { cat "$T/prompts.jsonl"; exit 1; }
+  grep -q 'ok' "$T/prompts.jsonl" || exit 1
+}
