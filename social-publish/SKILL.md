@@ -1,6 +1,7 @@
 ---
 name: social-publish
 description: Publish or schedule an owner’s approved LinkedIn, X or YouTube post through a self-hosted Postiz. Use for publishing and scheduling, after resolving the owner and using the business approval ledger.
+pillars: [entities]
 ---
 
 # Social publishing

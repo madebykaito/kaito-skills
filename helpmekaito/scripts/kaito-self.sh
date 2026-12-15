@@ -1,6 +1,6 @@
 #!/bin/sh
 # The install looks after itself: version, update check, upgrade and uninstall.
-# Usage: kaito-self.sh version | mode [auto|ask|off] | check [--force] | auto | snooze | upgrade
+# Usage: kaito-self.sh version | mode [auto|ask|off] | check [--force] | auto | snooze | upgrade | pillars
 #        | uninstall [--purge] [--yes]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -10,7 +10,7 @@ S="$K/state.json"
 C="$K/update-check.json"
 
 usage() {
-  echo "usage: kaito-self.sh version | mode [auto|ask|off] | check [--force] | auto | snooze | upgrade | uninstall [--purge] [--yes]" >&2
+  echo "usage: kaito-self.sh version | mode [auto|ask|off] | check [--force] | auto | snooze | upgrade | pillars | uninstall [--purge] [--yes]" >&2
   exit 2
 }
 jget() { node "$J" get "$1" "$2" 2>/dev/null | tr -d '"'; }
@@ -59,6 +59,50 @@ latest() {
   node "$J" set "$C" at "$(now)" && node "$J" set "$C" latest "\"$L\"" && node "$J" del "$C" failed && node "$J" del "$C" trying || :
 }
 
+# mem <args>: kaito-mem.sh from this folder, run outside any repo. Its stderr is dropped: a command another part of
+# kaito has not shipped yet fails with usage text, and the steps below then skip it without a word.
+mem() { (cd "$K" 2>/dev/null || cd /; sh "$here/kaito-mem.sh" "$@") 2>/dev/null; }
+
+# pillars: bring the memory pillars (<memory root>/handoff/) to the current layout. Setup runs it at the end of every
+# install and upgrade. It never overwrites a pillar: init only makes missing files, migrate keeps every line, and
+# nothing is migrated without a backup first. Prints at most a few lines, each starting with "pillars:".
+pillars_up() {
+  st=$(mem pillars status) || return 0
+  bk=""
+  # backup_once: one pre-pillars backup per run, shared by the layout move and the global move.
+  backup_once() {
+    [ -z "$bk" ] || return 0
+    out=$(mem backup --label pre-pillars) || return 1
+    bk=$(printf '%s\n' "$out" | sed -n 1p)
+    echo "pillars: backed up memory first: $bk"
+  }
+  hd="$(mem dir)/handoff"
+  case "$st" in
+    "") ;;
+    "pillars: new")
+      mem pillars init >/dev/null || return 0
+      n=$(ls "$hd"/*.md 2>/dev/null | wc -l | tr -d ' ')
+      [ "$n" = 0 ] || echo "pillars: made $n memory pillars from blank templates in $hd. Next: start a session and ask helpmekaito anything; it fills them with one short interview." ;;
+    pillars:*)
+      case "$st" in *missing=*)
+        mis=${st#*missing=}; mis=${mis%% *}
+        mem pillars init >/dev/null && echo "pillars: added $mis from blank templates. Your next session fills them with one short interview." ;;
+      esac
+      case "$st" in *outdated=*)
+        old=${st#*outdated=}; old=${old%% *}
+        if backup_once && mem pillars migrate >/dev/null; then echo "pillars: moved $old to the new layout; every line was kept."; fi ;;
+      esac ;;
+  esac
+  # Once per machine: global memory retires into preferences.md and founder.md. The flag lives in state.json.
+  [ "$(jget "$S" pillars_global_migrated)" != true ] || return 0
+  [ -d "$K" ] || return 0
+  if [ ! -f "$(mem dir)/global.md" ]; then node "$J" set "$S" pillars_global_migrated true 2>/dev/null || :; return 0; fi
+  backup_once || return 0
+  mem global migrate >/dev/null || return 0
+  node "$J" set "$S" pillars_global_migrated true 2>/dev/null || :
+  echo "pillars: moved global memory into preferences.md and founder.md; global.md is archived in .archive/."
+}
+
 changes() {  # up to 8 bullets of the "## [<version>]" section
   awk -v h="## [$1]" 'index($0, h) == 1 { on = 1; next } /^## / { on = 0 }
     on && /^- / { print substr($0, 1, 160); if (++n == 8) exit }' "$repo/CHANGELOG.md" 2>/dev/null || :
@@ -93,6 +137,7 @@ do_upgrade() {
     { why="setup failed, see $log (the clone is already at v$b)"; return 1; }
   echo "upgraded: $a -> $b"
   changes "$b"
+  grep '^pillars: ' "$log" 2>/dev/null || :  # what setup's pillar step did
   echo "new sessions use the new skills"
 }
 
@@ -120,6 +165,7 @@ uninstall() {
     n=$(count links); e=$(($(count managed_overrides) + $(count managed_permissions)))
     [ -z "$(jget "$S" managed_hook)" ] || e=$((e + 1))
     ! grep -q 'kaito-hook.mjs' "$HOME/.claude/settings.json" 2>/dev/null || e=$((e + 5))  # the learning-loop hooks
+    ! grep -q 'kaito-hook.mjs' "$HOME/.cursor/hooks.json" 2>/dev/null || e=$((e + 1))  # and Cursor's
     t=$(count taken_over)
     p=$(node -e 'try { console.log(Object.keys(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).disabled_plugins || {}).join(", ")) } catch {}' "$S")
     echo "would remove:"
@@ -208,8 +254,10 @@ main() {
         do_upgrade "$A" "$L" || { echo "upgrade skipped: $why"; exit 1; }
       else
         echo "up to date: $A"
+        pillars_up  # setup ran the pillar steps on the last upgrade; a missing or older pillar is fixed here too
       fi
       rm -f "$K/upgrade.result" ;;
+    pillars) pillars_up ;;
     uninstall) shift; uninstall "$@" ;;
     *) usage ;;
   esac

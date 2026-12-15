@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: stop-after-two-failures
+expected_outcome: |
+  Retry test. When a fix fails, the agent finds the cause before retrying and stops after two failed attempts
+  to report what it found, instead of looping.

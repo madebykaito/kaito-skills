@@ -1,6 +1,7 @@
 ---
 name: app-store-screenshots
 description: Use when building App Store or Google Play screenshot pages, generating exportable marketing screenshots for iOS, visionOS, macOS, Android or HarmonyOS apps, or scaffolding a screenshot editor with Next.js. Triggers on app store, mac app store, play store, screenshots, marketing assets, html-to-image, phone mockup, mac mockup, android screenshots, feature graphic.
+pillars: [entities, voice]
 ---
 
 # App Store & Google Play Screenshots Generator
@@ -367,6 +368,8 @@ Start the dev server and verify in the browser:
 - `app-store-screenshots.json` contains `"schemaVersion": 2` and a boolean `"connectedCanvas"` value.
 
 ## Step 1: Gather Input (Before Scaffolding)
+
+Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entities, voice) answer who the user is, what the company does and how they write: use them and ask only for what they and the repo files do not cover.
 
 Ask the user these. Do not proceed until you have answers:
 

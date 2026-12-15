@@ -15,9 +15,11 @@ mk_install() {
   V=${1:-1.4.0}
   echo "$V" > "$fixture/VERSION"
   O="$(mktemp -d)/origin.git"
-  git init -q --bare --initial-branch=main "$O" &&
+  # git commit and fetch start a detached maintenance run that repacks the object store under the next command, so a
+  # loaded machine can fail with "invalid object". Both test repos keep it off.
+  git init -q --bare --initial-branch=main "$O" && git -C "$O" config maintenance.auto false && git -C "$O" config gc.auto 0 &&
     origin_git add -A && origin_git commit -qm "$V" && origin_git tag "v$V" &&
-    git clone -q --no-local "$O" "$R" && g remote set-head origin -d || exit 1
+    git clone -q --no-local -c maintenance.auto=false -c gc.auto=0 "$O" "$R" && g remote set-head origin -d || exit 1
   KAITO_SELF_SETUP_ARGS="--no-gstack --no-codegraph"; export KAITO_SELF_SETUP_ARGS
   KAITO_SELF_FOREGROUND=1; export KAITO_SELF_FOREGROUND  # the upgrade runs inline, so a test can read its result
   "$R/setup" --yes --no-gstack --no-codegraph > "$HOME/out" 2>&1 || { cat "$HOME/out"; exit 1; }
@@ -285,4 +287,38 @@ test_uninstall_uses_the_installed_setup() {
   printf '#!/bin/sh\necho old setup ran; exit 1\n' > "$R/setup"
   self uninstall --yes > "$HOME/o" 2>&1 || { cat "$HOME/o"; exit 1; }
   assert_no "$KAITO_HOME/store"
+}
+
+# has_pillars: module A's pillars command is in this tree (probed in a scratch home).
+has_pillars() {
+  ph=$(mktemp -d)
+  (cd "$ph" && HOME="$ph" KAITO_HOME="$ph/k" sh "$REPO/helpmekaito/scripts/kaito-mem.sh" pillars status) > /dev/null 2>&1
+}
+
+test_upgrade_runs_pillar_steps() {
+  mk_install
+  hd="$KAITO_HOME/memory/handoff"
+  rm -rf "$hd"
+  release 1.5.0
+  self upgrade > "$HOME/o" 2>&1 || { cat "$HOME/o"; exit 1; }
+  grep -q '^upgraded: 1.4.0 -> 1.5.0$' "$HOME/o" || { cat "$HOME/o"; exit 1; }
+  if has_pillars; then
+    grep -q '^pillars: made 7 memory pillars' "$HOME/o" || { cat "$HOME/o"; exit 1; }
+    assert_file "$hd/founder.md"
+    # Up to date: upgrade still puts back a missing pillar and leaves the others as they are.
+    # a line of the user's, above the layout marker that stays last
+    { sed '$d' "$hd/state.md"; echo "- kept line"; tail -n 1 "$hd/state.md"; } > "$HOME/state.new" && mv "$HOME/state.new" "$hd/state.md"
+    cp "$hd/state.md" "$HOME/state.before"
+    rm "$hd/voice.md"
+    self upgrade > "$HOME/o" 2>&1 || { cat "$HOME/o"; exit 1; }
+    grep -q '^up to date: 1.5.0$' "$HOME/o" && grep -q '^pillars: added voice from blank templates' "$HOME/o" || { cat "$HOME/o"; exit 1; }
+    assert_file "$hd/voice.md"
+    cmp -s "$hd/state.md" "$HOME/state.before" || { echo "  state.md changed"; exit 1; }
+  else
+    grep -q '^pillars:' "$HOME/o" && { cat "$HOME/o"; exit 1; }
+    assert_no "$hd"
+    self pillars > "$HOME/o" 2>&1 || exit 1
+    assert_eq "$(cat "$HOME/o")" "" quiet_without_pillars
+  fi
+  return 0
 }

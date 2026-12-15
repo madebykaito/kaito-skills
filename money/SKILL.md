@@ -1,6 +1,7 @@
 ---
 name: money
 description: "Draft, check, approve and issue owner-scoped INR quotes, Indian GST invoices and credit notes. Use for document revisions, GST and place of supply, payment recording, aging and payment reminder drafts."
+pillars: [entities]
 ---
 
 # Money

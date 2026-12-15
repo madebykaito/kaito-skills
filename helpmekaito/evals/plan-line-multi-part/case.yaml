@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-line-multi-part
+expected_outcome: |
+  Plan test. A task with independent parts gets a one- or two-line execution plan before work: the skill, the
+  model per part and what runs in parallel. It is recorded by pillars load --tier.

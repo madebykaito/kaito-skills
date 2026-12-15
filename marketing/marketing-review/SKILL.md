@@ -1,6 +1,7 @@
 ---
 name: marketing-review
 description: Review an owner's marketing draft against its agreed brief and evidence before approval.
+pillars: [entities, voice]
 ---
 
 # Marketing review

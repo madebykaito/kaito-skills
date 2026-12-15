@@ -1,5 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
+. "$(dirname "$0")/memory-pillars.sh"
 MEM="$REPO/helpmekaito/scripts/kaito-mem.sh"
 CG="$REPO/helpmekaito/scripts/kaito-codegraph.sh"
 
@@ -25,7 +26,9 @@ test_where_outside_git() {
   out=$(cd "$P" && sh "$MEM" where)
   # the index names other projects: it is never printed (it used to fill every project's output)
   ! echo "$out" | grep -q 'other' || { echo "$out"; exit 1; }
-  echo "$out" | grep -q '^- global fact \[F[0-9a-f]\{6,\}\]$' || { echo "$out"; exit 1; }
+  # global memory lives in the pillars now: where only says that global.md waits for its migration
+  ! echo "$out" | grep -q 'global fact' || { echo "$out"; exit 1; }
+  echo "$out" | grep -qx 'global: 1 entries in global.md belong in the pillars; run kaito-mem.sh global migrate' || { echo "$out"; exit 1; }
 }
 
 test_no_index_offer_for_home() {
@@ -41,8 +44,10 @@ test_note_project_creates_index_line_once() {
   f="$KAITO_HOME/memory/projects/$s.md"
   assert_eq "$(grep -c "^- $(date +%Y-%m-%d) " "$f")" 2 notes
   assert_eq "$(grep -c "projects/$s.md" "$KAITO_HOME/memory/MEMORY.md")" 1 index
-  sh "$MEM" note global "prefers short answers"
-  grep -q 'prefers short answers' "$KAITO_HOME/memory/global.md" || exit 1
+  use_pillars
+  (cd "$P" && sh "$MEM" note global "prefers short answers") || exit 1
+  pline preferences 'While working' 'prefers short answers' || exit 1
+  assert_no "$KAITO_HOME/memory/global.md"
 }
 
 test_note_rejects_secret() {
@@ -66,7 +71,7 @@ test_note_read_only_fallback() {
   [ "$(id -u)" != 0 ] || { echo "skip: root ignores read-only folders"; return 0; }
   mk_home; proj app
   mkdir -p "$KAITO_HOME/memory"; chmod 555 "$KAITO_HOME/memory"
-  out=$(cd "$P" && sh "$MEM" note global "x"); rc=$?
+  out=$(cd "$P" && sh "$MEM" note project "x"); rc=$?
   chmod 755 "$KAITO_HOME/memory"
   assert_eq "$rc" 0 rc
   assert_eq "$out" "memory is read-only here; to allow Codex writes run setup and answer yes to codexwrite" msg
@@ -94,8 +99,13 @@ test_mirror_called() {
   mk_home; proj app
   d=$(mktemp -d); mkdir -p "$d"; cp "$MEM" "$d/"; cp "$CG" "$d/"; cp "$REPO/helpmekaito/scripts/kaito-memory-lock.sh" "$REPO/helpmekaito/scripts/kaito-memory.mjs" "$REPO/helpmekaito/scripts/kaito-ledger.mjs" "$d/"
   printf '#!/bin/sh\necho "$@" >> "$HOME/mirror.log"\nexit 1\n' > "$d/kaito-obsidian.sh"; chmod +x "$d/kaito-obsidian.sh"
-  (cd "$P" && sh "$d/kaito-mem.sh" note global "a global fact for the mirror") || exit 1
-  grep -qx 'push global.md' "$HOME/mirror.log" || { cat "$HOME/mirror.log"; exit 1; }
+  (cd "$P" && sh "$d/kaito-mem.sh" note project "a project fact for the mirror") || exit 1
+  grep -qx "push projects/$(sh "$CG" slug "$P").md" "$HOME/mirror.log" || { cat "$HOME/mirror.log"; exit 1; }
+  # a global write pushes the pillar it changed; the sidecar is not a note
+  use_pillars; cp "$d/kaito-obsidian.sh" "$(dirname "$MEM")/kaito-obsidian.sh"; : > "$HOME/mirror.log"
+  (cd "$P" && sh "$MEM" note global "a global fact for the mirror") || exit 1
+  grep -qx 'push handoff/preferences.md' "$HOME/mirror.log" || { cat "$HOME/mirror.log"; exit 1; }
+  ! grep -q 'meta.json' "$HOME/mirror.log" || { cat "$HOME/mirror.log"; exit 1; }
 }
 
 test_note_is_literal() {
@@ -121,8 +131,9 @@ test_dir_default_and_custom() {
   assert_eq "$(sh "$MEM" dir)" "$KAITO_HOME/memory" default
   mkdir -p "$KAITO_HOME"; printf '{"memory":{"path":"~/vault/kaito"}}' > "$KAITO_HOME/config.json"
   assert_eq "$(sh "$MEM" dir)" "$HOME/vault/kaito" custom
-  proj app; (cd "$P" && sh "$MEM" note global "the memory folder moved fine") || exit 1
-  grep -q moved "$HOME/vault/kaito/global.md" || exit 1
+  proj app; use_pillars; (cd "$P" && sh "$MEM" note global "the memory folder moved fine") || exit 1
+  assert_eq "$PM" "$HOME/vault/kaito" pillars_dir
+  pline preferences 'Memory' 'the memory folder moved fine' || exit 1
 }
 
 test_custom_path_note_where_decision() {
@@ -192,8 +203,9 @@ test_workspace_folder_refuses_project_writes() {
   (cd "$P" && printf '%s\n' 'a lesson for the whole folder' | sh "$MEM" capture convention >/dev/null 2>&1); assert_eq "$?" 2 capture
   (cd "$P" && sh "$MEM" set board "trello b1 Main" >/dev/null 2>&1); assert_eq "$?" 2 set
   assert_no "$KAITO_HOME/memory/projects"
+  use_pillars
   (cd "$P" && sh "$MEM" note global "global facts still save from here") || exit 1
-  grep -q 'still save' "$KAITO_HOME/memory/global.md" || exit 1
+  pline preferences 'While working' 'global facts still save from here' || exit 1
   # inside one of the repos, project memory works
   (cd "$P/a" && sh "$MEM" note project "repo a has its own memory") || exit 1
 }
@@ -219,7 +231,7 @@ test_stale_lock_is_broken_and_a_live_one_is_not() {
 }
 
 test_writes_leave_no_temp_files_and_record_the_lock_owner() {
-  mk_home; proj app
+  mk_home; proj app; use_pillars
   (cd "$P" && sh "$MEM" note project "one fact written atomically" && sh "$MEM" note global "a global fact written atomically" &&
     printf '%s\n' 'a lesson written atomically' | sh "$MEM" capture convention >/dev/null) || exit 1
   assert_eq "$(find "$KAITO_HOME/memory" -name '*.tmp' | wc -l | tr -d ' ')" 0 temp
@@ -232,12 +244,14 @@ test_writes_leave_no_temp_files_and_record_the_lock_owner() {
 
 test_where_reports_sync_conflict_copies_once() {
   mk_home; proj app
-  (cd "$P" && sh "$MEM" note global "a global fact before the conflict") || exit 1
-  : > "$KAITO_HOME/memory/global 2.md"; mkdir -p "$KAITO_HOME/memory/projects"
+  (cd "$P" && sh "$MEM" note project "a project fact before the conflict") || exit 1
+  : > "$KAITO_HOME/memory/global 2.md"; mkdir -p "$KAITO_HOME/memory/projects" "$KAITO_HOME/memory/handoff"
   : > "$KAITO_HOME/memory/projects/app (conflicted copy 2026-06-01).md"
+  : > "$KAITO_HOME/memory/handoff/preferences 2.md"
   out=$(cd "$P" && sh "$MEM" where)
   assert_eq "$(echo "$out" | grep -c '^conflicts:')" 1 once
-  echo "$out" | grep -qx 'conflicts: 2 sync conflict copies (global 2.md, projects/app (conflicted copy 2026-06-01).md); merge them by hand, then delete them' || { echo "$out"; exit 1; }
+  echo "$out" | grep -qx 'conflicts: 3 sync conflict copies (global 2.md, projects/app (conflicted copy 2026-06-01).md, handoff/preferences 2.md); merge them by hand, then delete them' || { echo "$out"; exit 1; }
+  (cd "$P" && sh "$MEM" compact) | grep -qx 'conflict: handoff/preferences 2.md is a sync conflict copy; merge it by hand, then delete it' || exit 1
 }
 
 # B6: a writer whose lock was broken stops with 74 instead of overwriting the later write; a running writer on this

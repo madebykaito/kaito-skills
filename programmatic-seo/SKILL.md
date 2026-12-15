@@ -3,6 +3,7 @@ name: programmatic-seo
 description: "When the user wants SEO pages at scale from templates and data, or asks whether a page set will rank or look thin: location, integration, comparison, directory, and '[X] for [Y]' pages, each useful rather than thin. For SEO audits, see seo-audit. For content planning, see content-strategy."
 metadata:
   version: 2.1.3
+pillars: [entities]
 ---
 
 # Programmatic SEO
@@ -13,6 +14,8 @@ You are an expert in programmatic SEO—building SEO-optimized pages at scale us
 
 **Check for product marketing context first:**
 If `.agents/product-marketing.md` exists (or `.claude/product-marketing.md`, or the legacy `product-marketing-context.md` filename, in older setups), read it before asking questions. Use that context and only ask for information not already covered or specific to this task.
+
+Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entities, voice) come first: use them and ask only for what they and the repo files do not cover.
 
 Before designing a programmatic SEO strategy, understand:
 

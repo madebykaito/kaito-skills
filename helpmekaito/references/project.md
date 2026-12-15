@@ -9,6 +9,10 @@ On a routed task in a git repo, run `sh $S/kaito-project.sh changed`.
 - `new` or `changed`: run `sh $S/kaito-project.sh scan`, write the brief, then `sh $S/kaito-project.sh record`.
 - `same`: use the project file as it is.
 
+## Codegraph
+
+`where` prints `indexed=no` and the project file has no `codegraph:` line: follow `codegraph.auto_index` in `~/.kaito/config.json`. `ask`: ask once, then `sh $S/kaito-mem.sh codegraph-decision yes|no`; on yes run `sh $S/kaito-codegraph.sh init`. `true`: init without asking. `false`: skip. `indexed=no` with a `codegraph: yes` line (another checkout said yes): init without asking.
+
 ## The brief
 
 Up to ten `kaito-mem.sh note project "<text>" --topic <t>` lines, only what the scan and a quick read of the instruction files show. Give each line a topic (`stack`, `test-command`, `layout`, `rules`):

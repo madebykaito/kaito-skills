@@ -1,6 +1,7 @@
 ---
 name: email-send
 description: Drafts and sends owner email through SMTP, Amazon SES or listmonk. Use to prepare an email for approval, send an approved email, or manage unsubscribe and do-not-contact entries for an owner.
+pillars: [entities, voice]
 ---
 
 # Email send

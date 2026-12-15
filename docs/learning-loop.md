@@ -2,7 +2,7 @@
 
 `helpmekaito` records what it learns while it works for you and reads it back at the start of the next task, so it works more the way you do in each repo. This is the first version.
 
-Everything stays on your machine, in the memory folder (`~/.kaito/memory`, or `memory.path`). Nothing is sent anywhere or shared between users. If you turned on the Obsidian mirror, the project file and `global.md` are mirrored to your own vault like any other note.
+Everything stays on your machine, in the memory folder (`~/.kaito/memory`, or `memory.path`). Nothing is sent anywhere or shared between users. If you turned on the Obsidian mirror, the project file and the pillar files in `handoff/` are mirrored to your own vault like any other note.
 
 ## What is stored, and where
 
@@ -19,13 +19,14 @@ The optional comment holds the entry's id, a topic key, a scope (`project`, `glo
 | Where | Holds |
 |---|---|
 | `projects/<slug>.md` | Learnings about one repo. The slug comes from the repo's `origin` remote, so checkouts and worktrees of one repo share the file. A repo with no network remote uses the folder name plus a hash of its path. |
-| `global.md` | Learnings about you that hold in every repo (`learn ... global`). |
+| `handoff/preferences.md` | Rules and corrections that hold in every repo (`capture correction global`). One of the seven memory pillars: plain prose, one line each, no ids. Cross-repo facts are in `handoff/founder.md`. |
+| `handoff/.meta.json` | The counters for pillar lines: times seen, votes, last confirmation. |
 | `learning.log` | One line per saved or confirmed learning: `<date> <project slug> <kind>`. Only `stats` reads it; `compact --apply` drops lines older than 90 days. |
-| `projects/.archive/<slug>.md`, `.archive/global.md` | Replaced, merged and retired entries. Never loaded; `archive list` and `archive restore <id>` read them. |
+| `projects/.archive/<slug>.md`, `.archive/pillars.md` | Replaced, merged and retired entries. Never loaded; `archive list` and `archive restore <id>` read them. |
 
 Kinds: `correction` (you corrected the agent), `preference` (how you like things done), `worked` (an approach you confirmed), `failed` (a route, skill, runner or model that failed), `convention` (a repo rule that is written nowhere).
 
-A promoted learning becomes a `rule: <text>` line in the same file. The files are plain text. You can read, edit or delete lines by hand.
+A promoted learning becomes a `rule: <text>` line in the same project file. A promoted pillar line keeps its text and counts as a rule in `.meta.json`. An older `global.md` moves into the pillars with `kaito-mem.sh global migrate`; setup runs it once per machine, after a backup, and keeps the old file in `.archive/`. The files are plain text. You can read, edit or delete lines by hand.
 
 ## Capture
 
@@ -33,7 +34,7 @@ Every routed task ends with a durable-learning assessment. When it finds one eli
 
 ## The task ledger
 
-`where task` records each routed task in `~/.kaito/closeout/<slug>` (one line per task, `<date> open|closed|missed`) and `<slug>.task` (start time, host session id, the lesson ids `where` printed, the votes). `where --skill <name>` marks the task as routed, and starts one when none is open. `capture`, `learn`, `note`, `apply` and `closeout` close it. A second `where task` in the same session, or within 15 minutes of an open start with no session id (`closeout.window_minutes`), reuses the open task, so a skill or a second start inside one task no longer counts as a miss. Any other start marks the open task missed and prints `closeout_missed:` and a `closeout_backfill:` line. Only the lead session opens and closes a task; a subagent runs neither.
+`where task` records each routed task in `~/.kaito/closeout/<slug>` (one line per task, `<date> open|closed|missed`) and `<slug>.task` (start time, host session id, the lesson ids `where` printed, the votes). `pillars load --skill <name>` runs `where --skill <name>` after the pillars, which marks the task as routed, or starts one when none is open, and prints the lessons scoped to that skill. `capture`, `learn`, `note`, `apply` and `closeout` close it. A second `where task` in the same session, or within 15 minutes of an open start with no session id (`closeout.window_minutes`), reuses the open task, so a skill or a second start inside one task no longer counts as a miss. Any other start marks the open task missed and prints `closeout_missed:` and a `closeout_backfill:` line. Only the lead session opens and closes a task; a subagent runs neither.
 
 `kaito-mem.sh closeout status` prints the state: `open=`, `routed=`, `session=`, `start=`, `loaded=`, `unvoted=`, `inbox=`. Older files with date-only lines keep working. Two starts at the same moment can still lose one line, and closing a recovered lesson closes the current task too.
 
@@ -47,9 +48,9 @@ The UserPromptSubmit hook looks for correction phrasing in the user's prompt: a 
 
 ## Host hooks
 
-Setup adds one hook script, `helpmekaito/scripts/kaito-hook.mjs`, to Claude Code (`~/.claude/settings.json`) and, when `~/.codex` exists, Codex (`~/.codex/hooks.json`; trust it once in `/hooks`):
+Setup adds one hook script, `helpmekaito/scripts/kaito-hook.mjs`, to Claude Code (`~/.claude/settings.json`) and, when `~/.codex` exists, Codex (`~/.codex/hooks.json`; trust it once in `/hooks`), and when `~/.cursor` exists, Cursor (`~/.cursor/hooks.json`, every event below but PreCompact):
 
-- SessionStart (startup, resume, clear, compact) prints the `where` output for the folder as context and opens the session.
+- SessionStart (startup, resume, clear, compact) prints the `pillars:` line when a pillar is missing or older, the `where` output for the folder, the user's core rules from `preferences.md`, and `review: due` when the weekly review is due. It opens the session.
 - UserPromptSubmit runs the correction check above.
 - Stop: when a routed task of this session is open with no closeout, it asks for the closeout once per session. It does nothing when the host says a stop hook already continued the turn.
 - PreCompact asks the summary to keep the open task, its lesson ids and the user's corrections.
@@ -57,7 +58,7 @@ Setup adds one hook script, `helpmekaito/scripts/kaito-hook.mjs`, to Claude Code
 
 Hooks in a subagent do nothing. Every hook exits 0 on any error and has a hard time limit, so it never blocks a prompt. `./setup --no-hooks` or `"hooks": false` in `~/.kaito/config.json` turns them off; the script then does nothing even if a host still runs it. On a host without hooks the next `where task` reports the miss, as before.
 
-Project scope is the default. Global scope requires the user to say that a correction or preference applies across projects. The writer does not store one-off task progress, secrets, code, diffs, or unverified deductions. `helpmekaito/references/learning.md` defines the exact capture rules.
+Project scope is the default. Global scope requires the user to say that a correction or preference applies across projects; it is saved as a line in `preferences.md`. The writer does not store one-off task progress, secrets, code, diffs, or unverified deductions. `helpmekaito/references/memory.md` defines the exact capture rules.
 
 `learn` remains for explicit or separately confirmed learning. Repeating it raises the count and date as before. Automatic closeout retries on the same day do not add another confirmation. `+`, `#` and a dot inside a word are kept in comparison, so `C++`, `C#` and `Node.js` stay apart.
 
@@ -67,10 +68,10 @@ Text that looks like a secret is refused: `token: x`, `password is x`, bearer to
 
 ## Apply
 
-`helpmekaito` runs `kaito-mem.sh where task` at the start of a routed task. With the hooks on, the SessionStart hook runs it once for the session and the router reuses that output for the first task. The output fits one byte budget (6000 by default, `memory.where_bytes`), the header and the `more:` line included; header lines are cut to 300 characters. After the header and tracker lines it prints:
+`helpmekaito` runs `kaito-mem.sh where task` at the start of a routed task. With the hooks on, the SessionStart hook runs it once for the session and the router reuses that output for the first task. The router then runs `kaito-mem.sh pillars load --skill <name> --after-hook`, which prints the pillars the task needs, less the rules the hook already printed. `where` prints the project only. Its output fits one byte budget (6000 by default, `memory.where_bytes`; 2400 from the hook, `memory.hook_bytes`), the header and the `more:` line included; header lines are cut to 300 characters. After the header and tracker lines it prints:
 
-1. `rule:` lines of the project, the owner and `global.md` (twelve, then `rules_more:`). Rules use at most half of the budget, and rules with learnings at most 80%, so facts always get room.
-2. Up to ten learnings: seven from the project or owner, three from `global.md`, ranked by votes, times seen and the last confirmation.
+1. `rule:` lines of the project and the owner (twelve, then `rules_more:`). Rules use at most half of the budget, and rules with learnings at most 80%, so facts always get room.
+2. Up to ten learnings from the project or owner, ranked by votes, times seen and the last confirmation.
 3. Facts, newest first, one per topic.
 4. `more: <n> entries not shown` for whatever did not fit; `kaito-mem.sh show` lists everything.
 
@@ -89,8 +90,8 @@ The agent uses them to pick the route, the skill and the model, and passes the r
 
 `where` prints `curate_due:` when there is such work and curate has not run in seven days. The agent then acts with explicit commands, one learning at a time:
 
-- `kaito-mem.sh forget <id or text> [global|project]` moves one entry to the archive. Without the last word it looks in the project file first, then in `global.md`. `archive restore <id>` undoes it.
-- `kaito-mem.sh promote <id or text> [global|project]` turns one learning into a `rule:` line, which is always printed and never goes stale.
+- `kaito-mem.sh forget <id or text> [global|project]` moves one entry to the archive. Without the last word it looks in the project file first, then in the pillars. A pillar line goes to `.archive/pillars.md`. `archive restore <id>` undoes it.
+- `kaito-mem.sh promote <id or text> [global|project]` turns one learning into a rule, which never goes stale.
 - A learning that is a procedure of several steps can become a local skill in the repo's `.claude/skills/`. The agent asks first, writes the skill, and `kaito-project.sh record` lists it as a `local_skill:` line.
 
 `kaito-mem.sh compact` is a deterministic clean-up, a dry run unless `--apply`: it merges near duplicates (adding their counts), keeps one fact per topic, archives single-seen learnings and untopiced facts not confirmed for 60 days, drops index lines of missing files and old log lines, and lists project files whose folder is gone. `--apply` keeps a `.bak` of each file it changes.

@@ -1,6 +1,7 @@
 ---
 name: keyframes
 description: "Make stills on this Mac with local mflux models. For a Reel project it drafts several takes per shot from shots.json and look.json, writes a contact sheet, and finishes the take the judge picked at the project size. It routes each shot to one of two kept models (Z-Image Turbo for people and editorial looks, FLUX.2 klein 4B for hero, layout and multi-reference same-face, product or edit stills), writes the prompt in that model's style, strips words that give the AI look, trains a character LoRA, upscales with SeedVR2 and checks the install with doctor. Single stills, same-face stills and a likeness score still work on their own. Not for Higgsfield or Gemini images."
+pillars: [entities]
 ---
 
 # keyframes

@@ -1,6 +1,7 @@
 ---
 name: marketing-retro
 description: Compare an owner's published marketing results with the agreed brief and record lessons from real metrics.
+pillars: [entities, prompt-log]
 ---
 
 # Marketing retro

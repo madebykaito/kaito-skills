@@ -1,6 +1,7 @@
 ---
 name: instagram-insights
 description: Pull or review account, Reel, post and Story insights for an owner's Instagram professional account. Use for Instagram metrics, daily snapshots, skipped legacy media and reporting on a published ledger ref.
+pillars: [entities]
 ---
 
 # Instagram insights

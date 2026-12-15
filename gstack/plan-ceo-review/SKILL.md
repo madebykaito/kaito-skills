@@ -46,6 +46,7 @@ gbrain:
       sort: updated_at_desc
       limit: 5
       render_as: "## Recent CEO review activity"
+pillars: [entities, prompt-log]
 ---
 <!-- AUTO-GENERATED from SKILL.md.tmpl — do not edit directly -->
 <!-- Regenerate: bun run gen:skill-docs -->

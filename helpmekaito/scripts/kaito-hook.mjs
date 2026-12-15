@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Host hooks for helpmekaito's learning loop, for Claude Code (settings.json) and Codex (hooks.json).
+// Host hooks for helpmekaito's learning loop, for Claude Code (settings.json), Codex (hooks.json) and Cursor
+// (~/.cursor/hooks.json).
 //   node kaito-hook.mjs SessionStart|UserPromptSubmit|Stop|PreCompact|SessionEnd   the hook JSON on stdin
-//   node kaito-hook.mjs install|uninstall <settings or hooks.json> <claude|codex> [<this script's path>]  (setup)
+//   node kaito-hook.mjs sessionStart|beforeSubmitPrompt|stop|sessionEnd          the same, from Cursor
+//   node kaito-hook.mjs install|uninstall <settings or hooks.json> <claude|codex|cursor> [<this script's path>]  (setup)
 // A hook never fails the host: any error, a slow step or `"hooks": false` in config.json exits 0 with no output.
 // Hooks in a subagent (agent_id in the input) do nothing: only the lead session opens and closes a task.
 import fs from 'node:fs';
@@ -19,7 +21,19 @@ const EVENTS = [  // event, matcher, timeout in seconds
   ['PreCompact', '', 5],
   ['SessionEnd', '', 2],
 ];
-const BUDGET = { SessionStart: 12000, SessionEnd: 1200 };
+// Cursor's names for the same events. Cursor has its own handler list shape: {version, hooks: {<event>: [handler]}}.
+const CURSOR = [  // cursor event, our event, timeout in seconds
+  ['sessionStart', 'SessionStart', 15],
+  ['beforeSubmitPrompt', 'UserPromptSubmit', 5],
+  ['stop', 'Stop', 10],
+  ['sessionEnd', 'SessionEnd', 2],
+];
+const FROM_CURSOR = Object.fromEntries(CURSOR.map(([c, e]) => [c, e]));
+const BUDGET = { SessionStart: 12000, sessionStart: 12000, SessionEnd: 1200, sessionEnd: 1200 };
+// telemetry: kaito-telemetry.mjs, loaded only when a hook needs it. Missing or broken: null, and the hook goes on.
+const telemetry = () => import('./kaito-telemetry.mjs').catch(() => null);
+const capturing = (K) => { try { return JSON.parse(fs.readFileSync(path.join(K, 'config.json'), 'utf8'))?.telemetry?.prompts === true; } catch { return false; } };
+const quiet = (fn) => { try { return fn(); } catch { return undefined; } };
 
 // KAITO_HOME, else the home this script is installed in (<home>/store/helpmekaito/scripts), else ~/.kaito.
 function khome() {
@@ -79,42 +93,82 @@ function mem(args, { cwd, input = '', timeout = 8000, K }) {
 const stopReason = (sid) => `helpmekaito: this routed task has no closeout yet. Do step 6 now: capture each durable lesson `
   + `(printf '%s' "<lesson>" | sh ${MEM} capture <kind>), then run sh ${MEM} closeout saved --session ${sid}, or closeout nothing_to_save `
   + `--session ${sid} when there is none (closeout skipped when the user said not to keep it). Vote on the lessons it lists `
-  + `(kaito-mem.sh vote <id> +|-|0 --session ${sid}), then finish.`;
+  + `(kaito-mem.sh vote <id> +|-|0 --session ${sid}), record the outcome with sh ${MEM} telemetry end --session ${sid} `
+  + `--outcome done|partial|failed|abandoned, then finish.`;
+const RULES_LABEL = "user rules (the user's standing rules from preferences.md; follow them in every task, routed or not):";
 let OUT = '';
 const print = (s) => { OUT += s; };
 
-async function hook(ev) {
+// host: which agent sent the event. Cursor uses its own event names; Codex keeps its transcripts under .codex.
+function hostOf(ev, input) {
+  if (FROM_CURSOR[ev]) return 'cursor';
+  return typeof input.transcript_path === 'string' && /[\\/]\.codex[\\/]/.test(input.transcript_path) ? 'codex' : 'claude';
+}
+
+async function hook(name) {
   const raw = await readStdin(1500);
   let input = {};
   try { input = raw.trim() ? JSON.parse(raw) : {}; } catch { input = {}; }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) input = {};
+  const host = hostOf(name, input);
+  const ev = FROM_CURSOR[name] || name;
   const K = khome();
   if (hooksOff(path.join(K, 'config.json'))) return;
   if (input.agent_id) return;  // a subagent or teammate: the lead owns the task
-  const sid = typeof input.session_id === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(input.session_id) ? input.session_id : '';
-  const cwd = typeof input.cwd === 'string' && fs.existsSync(input.cwd) ? input.cwd : process.cwd();
+  const id = host === 'cursor' ? input.session_id || input.conversation_id : input.session_id;
+  const sid = typeof id === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(id) ? id : '';
+  const dir = host === 'cursor' && Array.isArray(input.workspace_roots) ? input.workspace_roots[0] : input.cwd;
+  const cwd = typeof dir === 'string' && fs.existsSync(dir) ? dir : process.cwd();
   const co = sessionCo(K, sid);
+  // The telemetry module loads only when there is something for it: a route log, or prompt capture turned on.
+  const logged = () => fs.existsSync(path.join(K, 'telemetry', 'routes.jsonl'));
   const L = () => new Ledger(co, { config: path.join(K, 'config.json'), khome: K });
   switch (ev) {
     case 'SessionStart': {
+      // In order: the pillars status line (only when a pillar is missing or outdated), the where block,
+      // the core sections of the preferences pillar (the user's rules, for sessions that never route), the review line.
       const args = ['where', 'task', '--hook'];
       if (sid) args.push('--session', sid);
-      const out = (await mem(args, { cwd, K, timeout: 10000 })).trim();
-      if (!out) return;
-      const ss = sid ? ` --session ${sid}` : '';
-      print('kaito memory (helpmekaito; loaded by the session hook, so this session needs no `kaito-mem.sh where task` '
-        + `for its first task; run \`kaito-mem.sh where --skill <name>${ss}\` when you load a skill, and end each routed task `
-        + `with the closeout, step 6, adding${ss || ' nothing'} to closeout, vote and inbox):\n` + out + '\n');
+      const [st, where, rules, T] = await Promise.all([
+        mem(['pillars', 'status', '--hook'], { cwd, K, timeout: 3000 }),
+        mem(args, { cwd, K, timeout: 10000 }),
+        mem(['pillars', 'load', '--core', 'preferences'], { cwd, K, timeout: 3000 }),
+        logged() ? telemetry() : null,
+      ]);
+      const out = [];
+      if (st.trim()) out.push(st.trim().split('\n')[0]);
+      if (where.trim()) {
+        const ss = sid ? ` --session ${sid}` : '';
+        out.push(`kaito memory (helpmekaito hook; where task is done${ss ? `; add${ss} to kaito-mem.sh calls` : ''}):\n${where.trim()}`);
+      }
+      if (rules.trim()) out.push(`${RULES_LABEL}\n${rules.trim()}`);
+      const due = T ? quiet(() => T.reviewDue(K)) : '';
+      if (due) out.push(due);
+      if (!out.length) return;
+      const text = out.join('\n') + '\n';
+      print(host === 'cursor' ? JSON.stringify({ additional_context: text }) + '\n' : text);
       return;
     }
     case 'UserPromptSubmit': {
-      if (!detect(input.prompt)) return;  // the common case: no correction, no process started
-      if (co) { const x = detect(input.prompt); L().inboxAdd(x, sid); return; }
-      await mem(['inbox', 'add', ...(sid ? ['--session', sid] : [])], { cwd, K, input: String(input.prompt).slice(0, 8000), timeout: 3000 });
+      const prompt = typeof input.prompt === 'string' ? input.prompt : '';
+      // Capture is off unless telemetry.prompts is true; then one redacted line, a plain append.
+      if (prompt && capturing(K)) { const T = await telemetry(); if (T) quiet(() => T.capturePrompt(K, { sid, host, text: prompt })); }
+      const x = detect(prompt);
+      if (!x) return;  // the common case: no correction, no process started
+      if (co) { L().inboxAdd(x, sid); return; }
+      await mem(['inbox', 'add', ...(sid ? ['--session', sid] : [])], { cwd, K, input: prompt.slice(0, 8000), timeout: 3000 });
       return;
     }
     case 'Stop': {
-      if (input.stop_hook_active || !co) return;
-      if (L().gate(sid)) print(JSON.stringify({ decision: 'block', reason: stopReason(sid) }) + '\n');
+      const T = logged() || host === 'cursor' ? await telemetry() : null;
+      if (host === 'cursor' && T) quiet(() => T.recordTurn(K, { sid, model: input.model, input: input.input_tokens, output: input.output_tokens }));
+      const again = input.stop_hook_active || (host === 'cursor' && Number(input.loop_count) > 0);
+      const asked = !again && co && L().gate(sid);
+      if (asked) {
+        print(JSON.stringify(host === 'cursor' ? { followup_message: stopReason(sid) } : { decision: 'block', reason: stopReason(sid) }) + '\n');
+        return;
+      }
+      if (T) quiet(() => T.missed(K, sid));  // a route the agent never ended
       return;
     }
     case 'PreCompact': {
@@ -125,9 +179,12 @@ async function hook(ev) {
         + ', and every correction the user made, in their words.\n');
       return;
     }
-    case 'SessionEnd':
+    case 'SessionEnd': {
       if (co) L().end(sid);
+      const T = logged() ? await telemetry() : null;
+      if (T) quiet(() => T.missed(K, sid));
       return;
+    }
     default:
   }
 }
@@ -136,7 +193,7 @@ async function hook(ev) {
 // A kaito handler is one whose command runs kaito-hook.mjs with an event name. Install and uninstall change those
 // handlers only: a group the user shares with a kaito handler keeps its other handlers, and a group goes only when it
 // held nothing but kaito handlers. The file is not written when it does not parse.
-const NAMES = EVENTS.map(([e]) => e);
+const NAMES = [...EVENTS.map(([e]) => e), ...CURSOR.map(([c]) => c)];
 const mine = (h) => typeof h?.command === 'string' && new RegExp(`kaito-hook\\.mjs"?\\s+(${NAMES.join('|')})\\s*$`).test(h.command);
 const has = (g) => Array.isArray(g?.hooks) && g.hooks.some(mine);
 const onlyOurs = (g) => Array.isArray(g?.hooks) && g.hooks.length > 0 && g.hooks.every(mine);
@@ -175,8 +232,44 @@ function writeConfig(file, data) {
     fs.renameSync(tmp, target);
   } catch (err) { try { fs.unlinkSync(tmp); } catch { /* gone */ } throw err; }
 }
+// Cursor: one kaito handler per event, beside the user's own handlers in the same list.
+function installCursor(file, script) {
+  const { data } = readConfig(file);
+  const before = JSON.stringify(data);
+  if (data.version === undefined) data.version = 1;
+  data.hooks = data.hooks || {};
+  for (const [ev, , t] of CURSOR) {
+    const w = { command: `node "${script}" ${ev}`, timeout: t };
+    const cur = Array.isArray(data.hooks[ev]) ? data.hooks[ev] : data.hooks[ev] === undefined ? [] : null;
+    if (!cur) throw new Error(`"hooks.${ev}" is not a list`);
+    const ours = cur.filter(mine);
+    if (ours.length === 1 && JSON.stringify(ours[0]) === JSON.stringify(w)) continue;
+    data.hooks[ev] = [...cur.filter((h) => !mine(h)), w];
+  }
+  if (JSON.stringify(data) === before) return 'unchanged';
+  writeConfig(file, data);
+  return 'installed';
+}
+function uninstallCursor(file) {
+  if (!fs.existsSync(file)) return 'unchanged';
+  const { data } = readConfig(file);
+  if (!data.hooks) return 'unchanged';
+  let hit = false;
+  for (const ev of Object.keys(data.hooks)) {
+    const cur = data.hooks[ev];
+    if (!Array.isArray(cur) || !cur.some(mine)) continue;
+    hit = true;
+    const rest = cur.filter((h) => !mine(h));
+    if (rest.length) data.hooks[ev] = rest; else delete data.hooks[ev];
+  }
+  if (!hit) return 'unchanged';
+  writeConfig(file, data);
+  return 'removed';
+}
+
 // install: one kaito group per event. One that is already right stays where it is.
 function install(file, host, script) {
+  if (host === 'cursor') return installCursor(file, script);
   const { data } = readConfig(file);
   const before = JSON.stringify(data);
   data.hooks = data.hooks || {};
@@ -193,7 +286,8 @@ function install(file, host, script) {
   return 'installed';
 }
 // uninstall: remove kaito handlers only. A list or the hooks object that only we emptied goes too.
-function uninstall(file) {
+function uninstall(file, host) {
+  if (host === 'cursor') return uninstallCursor(file);
   if (!fs.existsSync(file)) return 'unchanged';
   const { data } = readConfig(file);
   if (!data.hooks) return 'unchanged';
@@ -214,8 +308,8 @@ function uninstall(file) {
 const [cmd, file, host, self] = process.argv.slice(2);
 if (cmd === 'install' || cmd === 'uninstall') {
   try {
-    if (!file || !['claude', 'codex'].includes(host)) throw new Error('usage: kaito-hook.mjs install|uninstall <file> claude|codex');
-    console.log(cmd === 'install' ? install(file, host, self || fileURLToPath(import.meta.url)) : uninstall(file));
+    if (!file || !['claude', 'codex', 'cursor'].includes(host)) throw new Error('usage: kaito-hook.mjs install|uninstall <file> claude|codex|cursor');
+    console.log(cmd === 'install' ? install(file, host, self || fileURLToPath(import.meta.url)) : uninstall(file, host));
   } catch (err) {
     console.error(`kaito-hook: ${file}: ${err.message}`);
     process.exit(1);

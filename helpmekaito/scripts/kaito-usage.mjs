@@ -3,7 +3,7 @@
 //   node kaito-usage.mjs consent check <runner> <model>  prints ask (pay-per-token, no yes today) or ok
 //   node kaito-usage.mjs consent yes <model>             records today's yes under ~/.kaito
 // KAITO_TODAY=YYYY-MM-DD replaces today's date (tests).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, openSync, readSync, closeSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, openSync, readSync, closeSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -64,7 +64,7 @@ function claude(since) {
       let o; try { o = obj(JSON.parse(l)); } catch { continue; }
       const m = obj(o.message), u = m.usage;
       if (!u || typeof u !== 'object' || !m.model || m.model === '<synthetic>') continue;
-      const row = { ts: o.timestamp, model: m.model, input: num(u.input_tokens), output: num(u.output_tokens),
+      const row = { ts: o.timestamp, sid: typeof o.sessionId === 'string' ? o.sessionId : '', model: m.model, input: num(u.input_tokens), output: num(u.output_tokens),
         cacheRead: num(u.cache_read_input_tokens), cacheWrite: num(u.cache_creation_input_tokens),
         cacheWrite1h: num(obj(u.cache_creation).ephemeral_1h_input_tokens) };
       // Streaming and resumed sessions write one response several times: the fullest count is the final one.
@@ -81,11 +81,12 @@ function codex(since) {
   if (!dirs.some(existsSync)) return { error: `no session logs at ${dirs[0]}` };
   const rows = [], seen = new Set();
   const bad = each(recent(dirs, since, /\.jsonl$/), (f) => {
-    let model = 'unknown', prev;
+    let model = 'unknown', prev, sid = '';
     for (const l of lines(f)) {
-      if (!l.includes('"turn_context"') && !l.includes('"token_count"')) continue;
+      if (!l.includes('"turn_context"') && !l.includes('"token_count"') && !l.includes('"session_meta"')) continue;
       let o; try { o = obj(JSON.parse(l)); } catch { continue; }
       const p = obj(o.payload);
+      if (o.type === 'session_meta') { if (!sid && typeof p.id === 'string') sid = p.id; continue; }
       if (o.type === 'turn_context' && p.model) { model = p.model; continue; }
       const info = p.type === 'token_count' ? obj(p.info) : {}, t = info.total_token_usage;
       if (!t || typeof t !== 'object') continue;
@@ -97,7 +98,7 @@ function codex(since) {
       const reset = from && num(t.total_tokens) < num(from.total_tokens);
       const d = (k) => (from ? num(num(t[k]) - (reset ? 0 : num(from[k]))) : num(info.last_token_usage[k]));
       const cached = d('cached_input_tokens');
-      const row = { ts: o.timestamp, model, input: num(d('input_tokens') - cached), output: d('output_tokens'),
+      const row = { ts: o.timestamp, sid, model, input: num(d('input_tokens') - cached), output: d('output_tokens'),
         cacheRead: cached, cacheWrite: d('cache_write_input_tokens'), cacheWrite1h: 0 };
       prev = t;
       if (!copied && total(row)) rows.push(row);
@@ -358,8 +359,12 @@ function consent([sub, a, b]) {
   process.exit(2);
 }
 
-const [cmd, ...rest] = process.argv.slice(2);
-if (cmd === 'report') await report(rest[0]);
+// The readers, for kaito-telemetry.mjs (tokens per routed task). Each row also carries sid when the log names its session.
+export const READERS = Object.fromEntries(RUNNERS);
+const main = (() => { try { return realpathSync(process.argv[1] || '') === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })();
+const [cmd, ...rest] = main ? process.argv.slice(2) : ['--imported'];
+if (cmd === '--imported') { /* imported as a module: no command */ }
+else if (cmd === 'report') await report(rest[0]);
 else if (cmd === 'consent') consent(rest);
 else {
   console.error('usage: kaito-usage.mjs report [days] | consent check <runner> <model> | consent yes <model>');

@@ -1,6 +1,7 @@
 ---
 name: instagram-publish
 description: Publish or schedule an Instagram image, Reel, Story or carousel for an owner through their Meta app. Use for Instagram posting, AI disclosure, collaborators, locations, Reel covers and checking a lost publish response.
+pillars: [entities]
 ---
 
 # Instagram publish

@@ -1,6 +1,7 @@
 ---
 name: captions
 description: Make a caption track for a video as transparent PNGs drawn by headless Chrome so Bengali, Hindi and other Indic conjuncts shape correctly. Builds phrase captions from aligned word times with line breaks, reading speed and an optional active-word highlight in the brand look, or times them from a voiceover parts JSON, with an ffmpeg overlay filter and a concat list. Works on a Reel project folder. Also transcribes existing video with whisper.cpp. Use for captions, subtitles, burned-in text, "transcribe this video".
+pillars: [entities]
 ---
 
 # Captions

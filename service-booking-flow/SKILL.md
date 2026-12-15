@@ -1,6 +1,7 @@
 ---
 name: service-booking-flow
 description: Create or redesign appointment-based service websites for salons, barbers, spas, wellness studios, clinics, and hospitality brands. Use for warm editorial layouts, serif-led identity, documentary portrait crops, calm treatment selectors, location-aware booking, and operational states that remain elegant and trustworthy.
+pillars: [entities, voice]
 ---
 
 # Editorial Service Booking

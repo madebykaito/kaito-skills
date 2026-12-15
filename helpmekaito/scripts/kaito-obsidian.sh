@@ -30,6 +30,8 @@ case "$note" in
   managers/*.md) dest=$note ;;
   tasks/*/*/*) skip "unknown note $note" ;;
   tasks/*/index.md) dest=$note ;;
+  handoff/*/*) skip "unknown note $note" ;;
+  handoff/*.md) dest=$note ;;  # the pillars; handoff/.meta.json is not a note
   *) skip "unknown note $note" ;;
 esac
 [ -f "$M/$note" ] || skip "missing file $note"

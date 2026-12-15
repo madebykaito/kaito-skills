@@ -1,6 +1,7 @@
 ---
 name: editorial-portfolio-chapters
 description: Create or redesign creative-studio, agency, photographer, artist, and portfolio websites where project work leads the story. Use for dark editorial shells, full-bleed campaign media, color-coded case-study chapters, oversized service typography, restrained project reveals, and a decisive contact finale.
+pillars: [entities, voice]
 ---
 
 # Editorial Portfolio Chapters
