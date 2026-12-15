@@ -104,9 +104,10 @@ const int = (v, name, dflt) => {
 // host: the agent host, from --host or the environment the host sets for its commands
 function hostOf(given, env = process.env) {
   if (given) return String(given).toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32) || 'unknown';
-  if (env.CLAUDECODE || env.CLAUDE_CODE_ENTRYPOINT) return 'claude';
-  if (env.CODEX_THREAD_ID || env.CODEX_SANDBOX || env.CODEX_MANAGED_BY_NPM) return 'codex';
+  // Cursor and Codex first: a run started from inside a Claude Code shell inherits Claude's variables.
   if (env.CURSOR_AGENT || env.CURSOR_TRACE_ID) return 'cursor';
+  if (env.CODEX_THREAD_ID || env.CODEX_SANDBOX || env.CODEX_MANAGED_BY_NPM) return 'codex';
+  if (env.CLAUDECODE || env.CLAUDE_CODE_ENTRYPOINT) return 'claude';
   if (env.OPENCODE || env.OPENCODE_SESSION) return 'opencode';
   if (env.GEMINI_CLI) return 'gemini';
   return 'unknown';
@@ -178,7 +179,7 @@ function parseModels(s) {
 
 const RUNNER_OF = { claude: ['claude'], codex: ['codex'], opencode: ['opencode'], gemini: ['gemini'] };
 // hostTokens: input and output tokens per model from the host's own logs, for one session between two times.
-// Rows that name the session win; with none, every row of the host's runners inside the window counts.
+// Rows that carry session ids count only for this session; the window alone is used for logs with no ids.
 export async function hostTokens(K, r, fromMs, toMs) {
   const tok = {};
   const add = (model, i, o) => { const t = tok[model] || (tok[model] = { in: 0, out: 0 }); t.in += i; t.out += o; };
@@ -196,9 +197,11 @@ export async function hostTokens(K, r, fromMs, toMs) {
   for (const n of names) {
     let res; try { res = await READERS[n](fromMs - 60000); } catch { continue; }
     if (!res || res.error) continue;
-    rows.push(...res.rows.filter((x) => { const t = msOf(x.ts); return t >= fromMs - 1000 && t <= toMs + 1000; }));
+    rows.push(...res.rows.filter((x) => { const t = msOf(x.ts); return t >= fromMs - 1000 && t <= toMs + 1000; }).map((x) => ({ ...x, runner: n })));
   }
-  if (rows.some((x) => x.sid === r.sid)) rows = rows.filter((x) => x.sid === r.sid);
+  // Rows that carry session ids are counted only for this session: other sessions running at the same time must not
+  // be added in. The window alone is used only for logs that have no session ids at all.
+  if (rows.some((x) => x.sid)) rows = rows.filter((x) => x.sid === r.sid || !x.sid && !rows.some((y) => y.sid && y.runner === x.runner));
   for (const x of rows) add(String(x.model), (x.input || 0) + (x.cacheRead || 0) + (x.cacheWrite || 0), x.output || 0);
   return tok;
 }

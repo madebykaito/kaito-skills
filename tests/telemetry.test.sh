@@ -64,6 +64,10 @@ test_tokens_from_a_claude_log() {
   out=$(at 2026-12-10T10:05:00Z telemetry end --session sess-a --outcome done) || exit 1
   assert_eq "$out" 'end: session sess-a seq 1 done 300000ms tokens claude-sonnet-5-5=1100/40,claude-haiku-5-5=20/5' claude
   assert_eq "$(js 'r[1].est')" false not_estimated
+  # A session the log does not name gets no tokens from other sessions in the same window.
+  at 2026-12-10T10:00:30Z telemetry route --session sess-z --skill qa --tier sonnet --host claude > /dev/null || exit 1
+  out=$(at 2026-12-10T10:05:00Z telemetry end --session sess-z --outcome done) || exit 1
+  case "$out" in *7777*|*1100*) echo "  other sessions counted: $out"; exit 1 ;; esac
 }
 
 test_tokens_from_a_codex_log() {
@@ -346,4 +350,12 @@ test_capture_skips_harness_notices() {
   assert_no "$T/prompts.jsonl"
   ev UserPromptSubmit "$(inp s-1 ',"prompt":"make the hero premium"')" || exit 1
   assert_eq "$(wc -l < "$T/prompts.jsonl" | tr -d ' ')" 1 typed
+}
+
+# A run started from inside a Claude Code shell still reports its own host.
+test_host_prefers_cursor_and_codex_over_inherited_claude() {
+  setup
+  (cd "$P" && CLAUDECODE=1 CURSOR_AGENT=1 sh "$MEM" telemetry route --session s-c --skill demo --tier auto > /dev/null) || exit 1
+  (cd "$P" && CLAUDECODE=1 CODEX_THREAD_ID=t sh "$MEM" telemetry route --session s-x --skill demo --tier auto > /dev/null) || exit 1
+  assert_eq "$(js 'r.filter((e) => e.t === "route").map((e) => e.host).join()')" 'cursor,codex' hosts
 }
