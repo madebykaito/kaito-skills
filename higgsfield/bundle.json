@@ -1,16 +1,16 @@
 {
   "name": "higgsfield",
-  "source": "https://github.com/higgsfield-ai/skills",
+  "source": "[higgsfield-ai/skills](https://github.com/higgsfield-ai/skills), Higgsfield AI",
   "license": "MIT",
   "skills": [
-    "higgsfield-brandkit",
-    "higgsfield-faceless-video",
-    "higgsfield-generate",
-    "higgsfield-marketplace-cards",
-    "higgsfield-product-photoshoot",
-    "higgsfield-soul-id",
-    "higgsfield-video-explainer",
-    "higgsfield-websites",
-    "higgsfield-youtube-thumbnail"
+    {"name": "higgsfield-brandkit", "domain": "media", "use": "create working brand files: SVG marks, a palette and a PPTX or PDF brandbook"},
+    {"name": "higgsfield-faceless-video", "domain": "media", "use": "make a finished narrated faceless video, such as an explainer or documentary, from a topic"},
+    {"name": "higgsfield-generate", "domain": "media", "use": "generate or edit one image, video, 3D asset or audio clip with Higgsfield"},
+    {"name": "higgsfield-marketplace-cards", "domain": "media", "use": "generate marketplace listing images: compliant main images, secondary images and A+ style cards"},
+    {"name": "higgsfield-product-photoshoot", "domain": "media", "use": "make brand-quality product photos for use outside a marketplace listing"},
+    {"name": "higgsfield-soul-id", "domain": "media", "use": "train a Soul Character so one face stays consistent across generated images"},
+    {"name": "higgsfield-video-explainer", "domain": "media", "use": "make an explainer video through Higgsfield, the compatibility entry for the old video explainer skill"},
+    {"name": "higgsfield-websites", "domain": "media", "use": "build, edit and deploy full-stack websites, apps or games on Higgsfield"},
+    {"name": "higgsfield-youtube-thumbnail", "domain": "media", "use": "create high-click-through YouTube thumbnails and vertical video covers with Higgsfield"}
   ]
 }

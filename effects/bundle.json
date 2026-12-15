@@ -1,0 +1,30 @@
+{
+  "name": "effects",
+  "source": "[MengTo/Skills](https://github.com/MengTo/Skills), Meng To",
+  "license": "MIT",
+  "skills": [
+    {"name": "beam-glow-states", "domain": "visual-styles", "use": "add an animated beam glow to loading states"},
+    {"name": "beautiful-shadows", "domain": "visual-styles", "use": "apply layered neutral elevation shadows"},
+    {"name": "container-lines", "domain": "visual-styles", "use": "add vertical container guide lines to a layout"},
+    {"name": "corner-diagonals", "domain": "visual-styles", "use": "cut diagonal, chamfered corners"},
+    {"name": "css-border-gradient", "domain": "visual-styles", "use": "add a static gradient border in plain CSS"},
+    {"name": "documentary-brutalist-agency", "domain": "pages", "use": "build a loud black-and-white agency site"},
+    {"name": "editorial-portfolio-chapters", "domain": "pages", "use": "build a portfolio site in color-coded chapters"},
+    {"name": "framed-grid-layout", "domain": "visual-styles", "use": "build a whole layout as a thin-lined framed grid"},
+    {"name": "glass-dark-ui", "domain": "visual-styles", "use": "build a dark frosted-glass interface"},
+    {"name": "landing-page", "domain": "pages", "use": "design or rewrite a single-offer landing page"},
+    {"name": "liquid-metal-border", "domain": "visual-styles", "use": "add an animated liquid-metal WebGL border"},
+    {"name": "mesh-gradient-dark-blue-clean", "domain": "visual-styles", "use": "style a whole page in dark navy mesh gradients"},
+    {"name": "operational-enterprise-ai", "domain": "pages", "use": "build an enterprise AI or security page"},
+    {"name": "pricing-page", "domain": "pages", "use": "design or rewrite a SaaS pricing page"},
+    {"name": "product-proof-saas", "domain": "pages", "use": "build a SaaS page led by a real product demo"},
+    {"name": "progressive-blur", "domain": "visual-styles", "use": "add a progressive blur to a page edge"},
+    {"name": "reveal-hover-effect", "domain": "visual-styles", "use": "reveal a second image under a hover spotlight"},
+    {"name": "service-booking-flow", "domain": "pages", "use": "build a salon, clinic or spa site with booking"},
+    {"name": "shaders-cursor-ripples", "domain": "visual-styles", "use": "add WebGPU cursor ripples over an image"},
+    {"name": "skeuomorphic-ui", "domain": "visual-styles", "use": "create tactile, pressed or embossed UI surfaces"},
+    {"name": "staggered-word-reveal", "domain": "visual-styles", "use": "reveal a headline word by word on scroll"},
+    {"name": "thinking-orbs", "domain": "visual-styles", "use": "show AI working or agent status as orbs"},
+    {"name": "webgl-laser", "domain": "visual-styles", "use": "add a full-screen WebGL laser background"}
+  ]
+}

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Approval ledger, kaito-approve and kaito-today (packages 1.2 and 1.3). Fictional owners only.
 . "$(dirname "$0")/lib.sh"
-B="$REPO/business/scripts"
+B="$REPO/ops/business/scripts"
 L() { node "$B/kaito-ledger.mjs" "$@"; }
 A() { node "$B/kaito-approve.mjs" "$@"; }
 T() { node "$B/kaito-today.mjs" "$@"; }
@@ -276,7 +276,7 @@ test_migrations_idempotent() {
   assert_eq "$(sql "select group_concat(version) from (select version from schema_version where version <= 2 order by version)")" "1,2" foundation-versions
   assert_eq "$(sql "pragma journal_mode")" wal wal
   # A later package adds a numbered file; it is applied once, after the others.
-  R="$HOME/repo"; mkdir -p "$R"; cp -R "$REPO/business" "$R/"
+  R="$HOME/repo"; mkdir -p "$R"; cp -R "$REPO/ops/business" "$R/"
   next=$(sql "select max(version) + 1 from schema_version")
   migration="$(printf '%03d' "$next")-test"
   printf 'CREATE TABLE migration_test (id INTEGER PRIMARY KEY);\n' > "$R/business/migrations/$migration.sql"
@@ -514,7 +514,7 @@ test_feature_migration_numbers_upgrade() {
   for layout in sales email; do
     mk_home
     mkdir -p "$KAITO_HOME/business"
-    node --no-warnings --input-type=module - "$REPO/business/scripts/kaito-ledger-lib.mjs" "$KAITO_HOME/business/ledger.db" "$layout" <<'JS' || exit 1
+    node --no-warnings --input-type=module - "$REPO/ops/business/scripts/kaito-ledger-lib.mjs" "$KAITO_HOME/business/ledger.db" "$layout" <<'JS' || exit 1
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 const [lib, file, layout] = process.argv.slice(2);
@@ -548,7 +548,7 @@ JS
 
 test_upgrade_rejects_unclaimed_legacy_prompt_approvals() {
   mk_home; owners
-  cp -R "$REPO/business" "$HOME/business" || exit 1
+  cp -R "$REPO/ops/business" "$HOME/business" || exit 1
   B="$HOME/business/scripts"
   mv "$HOME/business/migrations/011-dispatch-safety.sql" "$HOME/dispatch.sql" || exit 1
   prop

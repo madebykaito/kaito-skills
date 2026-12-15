@@ -1,0 +1,29 @@
+{
+  "name": "growth",
+  "source": "[coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines",
+  "license": "MIT",
+  "skills": [
+    {"name": "analytics", "domain": "seo-marketing", "use": "set up or audit analytics, GA4, GTM or UTMs"},
+    {"name": "competitors", "domain": "seo-marketing", "use": "create 'X vs Y' or 'X alternative' pages"},
+    {"name": "content-strategy", "domain": "seo-marketing", "use": "plan topic clusters and an editorial calendar"},
+    {"name": "copy-editing", "domain": "writing", "use": "tighten or proofread existing marketing copy"},
+    {"name": "copywriting", "domain": "writing", "use": "write or rewrite marketing copy for a page"},
+    {"name": "cro", "domain": "seo-marketing", "use": "raise conversions on an existing page or form"},
+    {"name": "programmatic-seo", "domain": "seo-marketing", "use": "create SEO pages at scale from a template and data"},
+    {"name": "schema", "domain": "seo-marketing", "use": "add, fix or validate JSON-LD schema markup"},
+    {"name": "seo-audit", "domain": "seo-marketing", "use": "diagnose why a site does not rank"},
+    {"name": "cold-email", "domain": "seo-marketing", "use": "write B2B cold emails and follow-up sequences"},
+    {"name": "prospecting", "domain": "seo-marketing", "use": "find and qualify prospects for outbound"},
+    {"name": "social", "domain": "seo-marketing", "use": "create organic social content for any network"},
+    {"name": "emails", "domain": "seo-marketing", "use": "build automated welcome, onboarding or nurture emails"},
+    {"name": "launch", "domain": "seo-marketing", "use": "plan a product or feature launch"},
+    {"name": "lead-magnets", "domain": "seo-marketing", "use": "plan a lead magnet to collect emails"},
+    {"name": "referrals", "domain": "seo-marketing", "use": "design a referral or affiliate program"},
+    {"name": "ads", "domain": "seo-marketing", "use": "plan, run or fix paid ads and budget split"},
+    {"name": "ad-creative", "domain": "seo-marketing", "use": "write or judge ad headlines, text and variants"},
+    {"name": "influencer-marketing", "domain": "seo-marketing", "use": "plan creator or influencer partnerships"},
+    {"name": "marketing-plan", "domain": "seo-marketing", "use": "plan a full marketing or go-to-market program"},
+    {"name": "ab-testing", "domain": "seo-marketing", "use": "plan, run or read an A/B test"},
+    {"name": "churn-prevention", "domain": "seo-marketing", "use": "reduce churn with cancel flows and save offers"}
+  ]
+}

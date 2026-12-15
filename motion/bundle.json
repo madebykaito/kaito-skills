@@ -1,0 +1,25 @@
+{
+  "name": "motion",
+  "source": "[emilkowalski/skills](https://github.com/emilkowalski/skills) commit `8191efe18fc813cc77854c0b7dc10960d18130fa`, Emil Kowalski",
+  "license": "MIT",
+  "skills": [
+    {"name": "animate", "domain": "motion", "use": "build one animation from scratch, deciding first whether it should move and with which tool"},
+    {"name": "animate-expo", "domain": "motion", "use": "build animations in React Native or Expo, choosing the thread and props that make them feel right"},
+    {"name": "animation-performance", "domain": "motion", "use": "keep web animations inside the frame budget, on composite-only properties and off a busy main thread"},
+    {"name": "animation-vocabulary", "domain": "motion", "use": "turn a vague description of a motion effect into its exact term, such as pop in or spring"},
+    {"name": "apple-design", "domain": "motion", "use": "build gesture-driven UI with physical, spring-driven and interruptible motion in the Apple style"},
+    {"name": "ask-sonner", "domain": "motion", "use": "install and use Sonner toasts in React, including promise, loading, updating and dismissing"},
+    {"name": "break-ui", "domain": "frontend", "use": "stress-test a UI with worst-case data such as long names, missing fields, zero items or huge counts"},
+    {"name": "choreograph", "domain": "motion", "use": "coordinate several elements that animate together, deciding order, overlap and what stays still"},
+    {"name": "emil-design-eng", "domain": "motion", "use": "polish a component's interaction details, such as press and hover states, popover origin and tooltip timing"},
+    {"name": "find-animation-opportunities", "domain": "motion", "use": "find places in a codebase or UI that should animate but do not, without making any edits"},
+    {"name": "gestures", "domain": "motion", "use": "build drag, swipe, fling or sheet interactions that track the finger 1:1 and stay interruptible"},
+    {"name": "improve-animations", "domain": "motion", "use": "audit a codebase's animation code and get a prioritized plan other agents can implement"},
+    {"name": "learn-taste", "domain": "frontend", "use": "turn a session's design corrections into rules saved in DESIGN.md, a project skill or a lint check"},
+    {"name": "mobile-native", "domain": "frontend", "use": "make a web app feel native on a phone with sticky hover, 100vh, input zoom and safe-area fixes"},
+    {"name": "pick-ui-library", "domain": "frontend", "use": "pick a UI library for a frontend task, such as toasts, drawers, command menus, charts or drag and drop"},
+    {"name": "prototype", "domain": "frontend", "use": "compare several different versions of a UI piece in a visual picker you can flip through live"},
+    {"name": "remove-animations", "domain": "motion", "use": "find animations an interface does not need, such as motion on keyboard actions, and remove them"},
+    {"name": "review-animations", "domain": "motion", "use": "review animation code against a high craft bar, flagging problems rather than approving by default"}
+  ]
+}

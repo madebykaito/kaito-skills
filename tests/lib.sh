@@ -28,7 +28,7 @@ mk_home() {
 }
 
 fixture_approve() {
-  KAITO_TEST_APPROVAL=1 node "$REPO/business/scripts/kaito-approve.mjs" "$1" --digest "$2"
+  KAITO_TEST_APPROVAL=1 node "$REPO/ops/business/scripts/kaito-approve.mjs" "$1" --digest "$2"
 }
 
 # mv_shim <dir>: put an mv in <dir> that fails on purpose, for rename-failure tests. Put <dir> first on PATH for the

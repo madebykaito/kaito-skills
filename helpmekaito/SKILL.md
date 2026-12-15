@@ -5,13 +5,13 @@ description: Router and loader for the kaito-skills collection: picks and loads 
 
 # helpmekaito
 
-Pick the few skills that fit, run them in order, each part on the cheapest model that does it well.
+Pick the fitting skills, run them in order, each part on the cheapest model that does it well.
 
 `K=~/.kaito/store/helpmekaito/scripts` (`KAITO_HOME` replaces `~/.kaito`); `M=$K/kaito-mem.sh`. `<sid>` is the `--session` id the hook printed.
 
 ## 0. Start
 
-Trivial requests and subagents skip steps 0 and 6.
+Trivial requests and subagents skip 0 and 6.
 
 - No `~/.kaito/store` or `codegraph`: say "run ./setup in kaito-skills".
 - `sh $K/kaito-self.sh auto`: any output, read [self.md](references/self.md) and lead the answer with it.
@@ -29,7 +29,7 @@ Trivial: answer directly. Else one skill or a chain. A skill the user names wins
 
 ## 2. Domain
 
-Read one `references/domains/<name>.md`, a second only if the request spans two. A chain: [recipes.md](references/recipes.md) first.
+Read one `references/domains/<name>.md`, a second only if the request spans two. A chain: [recipes.md](references/recipes.md) first. A row linking `../bundles/<b>.md` is a bundle index: read it, pick the member, never a second per part.
 
 - `writing`: marketing copy, headlines, prose edits, AI tone
 - `frontend`: building or polishing UI, React, Tailwind
@@ -46,24 +46,24 @@ Read one `references/domains/<name>.md`, a second only if the request spans two.
 
 ## 3. Choose
 
-Three skills or one recipe at most, six per task. Use the domain's overlap rules. A fitting `local_skill:` (`sh $M where --skills`) beats a store skill. Installed skills only. User-only: tell the user to type `/<skill>` (Claude Code). Nothing fits: say so, do it directly. Two equal routes: one short question.
+Three skills or one recipe at most, six per task. Use the domain's overlap rules. A local fit (`sh $M where --skills --domain <d>`) wins unless `weak`. User-only: tell the user to type `/<skill>` (Claude Code). Nothing fits: say so, do it directly. Two equal routes: one short question.
 
 ## 4. Pillars and plan
 
-Before step 5; never read handoff files by hand: `sh $M pillars load --skill <skill> --after-hook --task "<prompt>" --session <sid> --tier <model> [--plan "<line>"] [--chain <a,b>] [--parallel <n>]`. Drop `--after-hook` if no hook printed `user rules` this session (web chat). Add `--pillars entities` for a named business or product, `voice` to draft in the user's name, `prompt-log` for a terse prompt. It records the route.
+Before step 5; never read handoff files by hand: `sh $M pillars load --skill <skill> --after-hook --task "<prompt>" --session <sid> --tier <model> [--plan "<line>"] [--chain <a,b>] [--parallel <n>]`. Drop `--after-hook` if no hook printed `user rules` this session. Add `--pillars entities` for a named business or product, `voice` to draft in the user's name, `prompt-log` for a terse prompt. It records the route.
 
-Multi-part: state a one or two line plan (skill, model per part, what runs in parallel), not for small tasks. Use the cheapest tier in `preferences` "Delegating to other agents" that does each part well; split only independent work ([models.md](references/models.md) to hand off). Read pillars, repo and memory first. Ask only what is off record and costly to guess, in one batch; else name a default. Retry only once the cause is found; stop after two failed attempts and report.
+Multi-part: a one or two line plan (skill, model per part, what runs in parallel); none for small tasks. Use the cheapest tier in `preferences` "Delegating to other agents" that does each part well; split only independent work ([models.md](references/models.md) to hand off). Ask only what is off record and costly to guess, in one batch; else name a default. Retry only once the cause is found; stop after two failed attempts and report.
 
 ## 5. Run
 
 `Route: <skill> then <skill>. Model: <this session | model via runner, why>.` Load each skill and follow it; its handoffs win.
 
-- Claude: the Skill tool by name, even unlisted (plugin skills too). Unknown: not installed, tell the user `./setup`.
-- Other hosts: `sh $K/kaito-path.sh <skill> --host codex`, read and follow it. Exit 1: missing. 3: user-only. 4: needs Claude (hooks).
+- Claude: the Skill tool by name (plugin skills too); refused or unknown: by path.
+- By path: `sh $K/kaito-path.sh <skill>` (other hosts add `--host codex`), read and follow it. Exit 1: missing, say `./setup`. 3: user-only. 4: needs Claude (hooks).
 
 ## 6. Close out
 
-Every routed task. Each new fact goes to one home: rule or correction `printf '%s' "<text>" | sh $M capture correction|preference` (`global` only if the user said everywhere); repo fact `capture convention`; entity `pillars set entities "<section>" "<line>"`; wording habit `pillars set voice "Habits and knacks" "<line>"`; open work changed: rewrite `state.md` to a file, `pillars state --file <path>`. Never save status, ticket ids or git facts.
+Each new fact goes to one home: rule or correction `printf '%s' "<text>" | sh $M capture correction|preference` (`global` only if the user said everywhere); repo fact `capture convention`; entity `pillars set entities "<section>" "<line>"`; wording habit `pillars set voice "Habits and knacks" "<line>"`; open work changed: rewrite `state.md` to a file, `pillars state --file <path>`. Never save status, ticket ids or git facts.
 
 Then `sh $M closeout saved|nothing_to_save|skipped --session <sid>`, `vote <id> +|-|0` each lesson it lists, capture lasting `inbox:` corrections and `inbox clear`, then `telemetry end --session <sid> --outcome done|partial|failed|abandoned [--retries <n>] [--correction "<text>"]`. More: [memory.md](references/memory.md).
 

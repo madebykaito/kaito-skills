@@ -20,7 +20,7 @@ A skill is a folder with a `SKILL.md`. It tells the agent how to do one job well
 Review this diff and try to break it before I ship.
 ```
 
-Claude Code lists most skills by name only, to keep its prompt small. They still load when called. `helpmekaito` and your hot list are listed in full, so the agent picks them on its own more often.
+Claude Code hides most skills from its own list, to keep its prompt small. `/helpmekaito` routes to them and `/<skill>` still runs each one. `helpmekaito` and your hot list are listed in full, so the agent picks them on its own. Set `"listing": "names"` in `~/.kaito/config.json` and run `./setup` to list every skill by name again.
 
 ## What to ask for
 

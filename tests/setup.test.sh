@@ -12,6 +12,16 @@ run_setup() {
 }
 links() { for l in "$HOME/.claude/skills"/* "$HOME/.agents/skills"/*; do echo "$l -> $(readlink "$l")"; done; }
 ov() { node "$J" get "$HOME/.claude/settings.json" "skillOverrides.$1"; }
+# Claude's skill list: hidden by default (user-invocable-only), name-only with listing "names".
+ovfile() { node "$J" get "$HOME/.claude/settings.json" skillOverrides; }
+# hooks_repo: give the repo copy one skill with a hooks: line in its frontmatter
+hooks_repo() { printf -- '---\nname: ponytail-audit\ndescription: x\nhooks:\n  Stop: []\n---\nbody\n' > "$R/ponytail/ponytail-audit/SKILL.md"; }
+
+# drop_skill <bundle> <skill>: take a skill out of the repo copy's bundle.json (entries are {name, domain, use}).
+drop_skill() {
+  node -e 'const fs = require("fs"), [f, n] = process.argv.slice(1), b = JSON.parse(fs.readFileSync(f, "utf8"));
+    b.skills = b.skills.filter((s) => (s.name || s) !== n); fs.writeFileSync(f, JSON.stringify(b, null, 2) + "\n")' "$R/$1/bundle.json" "$2"
+}
 
 test_setup_fresh_home() {
   mk_home; mk_repo; run_setup
@@ -19,7 +29,7 @@ test_setup_fresh_home() {
   assert_no "$KAITO_HOME/store/gstack"
   assert_link "$HOME/.claude/skills/better-ui" "$KAITO_HOME/store/"
   assert_link "$HOME/.claude/skills/helpmekaito" "$KAITO_HOME/store/"
-  assert_eq "$(ov better-ui)" '"name-only"' override
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' override
   assert_eq "$(ov helpmekaito)" "" router_visible
   assert_eq "$(ls "$HOME/.agents/skills")" helpmekaito codex
   assert_eq "$(node "$J" get "$KAITO_HOME/config.json" codegraph.auto_index)" '"ask"' config
@@ -43,10 +53,12 @@ test_setup_idempotent() {
   assert_eq "$(links)" "$before" same_links
   grep -qi '^skip\|error' "$HOME/out" && { cat "$HOME/out"; exit 1; }
   rm -rf "$R/better/better-ui"
-  node "$J" rm "$R/better/bundle.json" skills '"better-ui"'
+  drop_skill better better-ui
   run_setup
   assert_no "$HOME/.claude/skills/better-ui"
   assert_no "$KAITO_HOME/store/better/better-ui"
+  assert_no "$KAITO_HOME/store/better-ui"
+  assert_eq "$(readlink "$KAITO_HOME/store/better-colors")" better/better-colors other_link_kept
   assert_eq "$(ov better-ui)" "" override_dropped
 }
 
@@ -67,7 +79,95 @@ test_overrides_preserve_user_entries() {
   run_setup
   assert_eq "$(node "$J" get "$HOME/.claude/settings.json" model)" '"m"' model
   assert_eq "$(ov mything)" '"off"' user_entry
-  assert_eq "$(ov better-ui)" '"name-only"' ours
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' ours
+}
+
+test_listing_hides_skills_by_default() {
+  mk_home; mk_repo; hooks_repo
+  mkdir -p "$KAITO_HOME"; echo '{"hot":["impeccable"]}' > "$KAITO_HOME/config.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' hidden
+  assert_eq "$(ov business)" '"user-invocable-only"' hidden_bundled
+  assert_eq "$(ov helpmekaito)" "" router_listed
+  assert_eq "$(ov impeccable)" "" hot_listed
+  assert_eq "$(ov ponytail-audit)" '"name-only"' hooks_skill_stays_name_only
+  assert_eq "$(ov design-taste-frontend)" '"name-only"' shipped_hooks_skill
+  assert_eq "$(ovfile | grep -o '"name-only"' | wc -l | tr -d ' ')" 2 only_the_hooks_skills
+  grep -q '^listing: hidden\. [0-9]* of [0-9]* skills hidden from Claude' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  n=$(sed -n 's/^listing: hidden\. \([0-9]*\) of .*/\1/p' "$HOME/out")
+  assert_eq "$n" "$(ovfile | grep -o '"user-invocable-only"' | wc -l | tr -d ' ')" summary_count
+}
+
+test_listing_names_gives_the_old_result() {
+  mk_home; mk_repo; hooks_repo
+  mkdir -p "$KAITO_HOME"; echo '{"listing":"names"}' > "$KAITO_HOME/config.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"name-only"' names
+  assert_eq "$(ov ponytail-audit)" '"name-only"' hooks
+  assert_eq "$(ov helpmekaito)" "" router_listed
+  assert_eq "$(ovfile | grep -c 'user-invocable-only')" 0 none_hidden
+  grep -q '^listing: names\. 0 of ' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+}
+
+test_listing_keeps_a_users_own_value() {
+  mk_home; mk_repo
+  mkdir -p "$HOME/.claude"
+  echo '{"skillOverrides":{"better-ui":"off","better-colors":"user-invocable-only","better-layout":"name-only"}}' > "$HOME/.claude/settings.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"off"' off_kept
+  assert_eq "$(ov better-colors)" '"user-invocable-only"' own_hidden_kept
+  assert_eq "$(ov better-layout)" '"user-invocable-only"' name_only_is_ours_so_it_moves
+  assert_eq "$(ov better-motion)" '"user-invocable-only"' others
+  node "$J" set "$HOME/.claude/settings.json" skillOverrides.better-motion '"off"'
+  run_setup --upgrade
+  assert_eq "$(ov better-motion)" '"off"' hand_edit_kept
+  run_setup --uninstall
+  assert_eq "$(ov better-ui)" '"off"' off_after_uninstall
+  assert_eq "$(ov better-motion)" '"off"' hand_edit_after_uninstall
+  assert_eq "$(ov better-colors)" '"user-invocable-only"' own_after_uninstall
+  assert_eq "$(ov better-layout)" "" ours_removed
+  assert_eq "$(ov business)" "" ours_removed_too
+}
+
+test_upgrade_moves_old_name_only_entries_to_hidden() {
+  mk_home; mk_repo; hooks_repo
+  mkdir -p "$KAITO_HOME"; echo '{"listing":"names"}' > "$KAITO_HOME/config.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"name-only"' before
+  rm "$KAITO_HOME/config.json"   # an old install had no listing key
+  run_setup --upgrade
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' converted
+  assert_eq "$(ov ponytail-audit)" '"name-only"' hooks_unchanged
+  # state.json lost: an exact name-only value on a skill we link is still ours
+  node "$J" set "$HOME/.claude/settings.json" skillOverrides.better-colors '"name-only"'
+  rm "$KAITO_HOME/state.json"
+  run_setup --upgrade
+  assert_eq "$(ov better-colors)" '"user-invocable-only"' lost_state
+}
+
+test_switching_listing_back_to_names_converts_ours() {
+  mk_home; mk_repo
+  run_setup
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' hidden
+  node "$J" set "$HOME/.claude/settings.json" skillOverrides.better-colors '"off"'
+  node "$J" set "$KAITO_HOME/config.json" listing '"names"'
+  run_setup --upgrade
+  assert_eq "$(ov better-ui)" '"name-only"' names
+  assert_eq "$(ov better-colors)" '"off"' user_value_kept
+  node "$J" set "$KAITO_HOME/config.json" listing '"hidden"'
+  run_setup --upgrade
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' hidden_again
+}
+
+test_uninstall_removes_both_listing_values() {
+  mk_home; mk_repo; hooks_repo; run_setup
+  [ -n "$(ov better-ui)" ] && [ -n "$(ov ponytail-audit)" ] || exit 1
+  run_setup --uninstall
+  assert_eq "$(ovfile)" "{}" cleaned
+  mk_home; mk_repo; mkdir -p "$KAITO_HOME"; echo '{"listing":"names"}' > "$KAITO_HOME/config.json"; run_setup
+  [ -n "$(ov better-ui)" ] || exit 1
+  run_setup --uninstall
+  assert_eq "$(ovfile)" "{}" cleaned_names
 }
 
 test_user_changed_override_survives() {
@@ -138,13 +238,22 @@ test_purge_refuses_dangerous_home() {
 }
 
 test_lost_state_still_uninstalls_overrides() {
-  mk_home; mk_repo; run_setup
+  mk_home; mk_repo; mkdir -p "$KAITO_HOME"; echo '{"listing":"names"}' > "$KAITO_HOME/config.json"; run_setup
   rm "$KAITO_HOME/state.json"
   run_setup
   assert_eq "$(node "$J" get "$KAITO_HOME/state.json" managed_overrides | grep -c better-ui)" 1 reclaimed
   rm "$KAITO_HOME/state.json"
   run_setup --uninstall
   assert_eq "$(ov better-ui)" "" removed
+  # hidden: with state.json lost the entries are not recognised on re-run (a user-invocable-only value could be the
+  # user's), but uninstall still removes the ones on skills we link
+  mk_home; mk_repo; run_setup
+  rm "$KAITO_HOME/state.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' kept
+  rm "$KAITO_HOME/state.json"
+  run_setup --uninstall
+  assert_eq "$(ov better-ui)" "" removed_hidden
 }
 
 test_corrupt_files_stop_setup_early() {
@@ -152,7 +261,7 @@ test_corrupt_files_stop_setup_early() {
   echo '{"oops"' > "$KAITO_HOME/state.json"
   "$R/setup" --yes --no-gstack --no-codegraph > "$HOME/out" 2>&1 && exit 1
   "$R/setup" --uninstall > "$HOME/out" 2>&1 && exit 1
-  assert_eq "$(ov better-ui)" '"name-only"' untouched
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' untouched
   assert_no "$KAITO_HOME/.setup.lock"
 }
 
@@ -392,7 +501,7 @@ test_takeover_yes_moves_links_and_uninstall_restores() {
   ! grep -q '^skip' "$HOME/out" || exit 1
   assert_eq "$(cat "$KAITO_HOME/backup/.claude/skills/better-ui/SKILL.md")" mine backup
   assert_link "$HOME/.claude/skills/better-ui" "$KAITO_HOME/store/"
-  assert_eq "$(ov better-ui)" '"name-only"' override
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' override
   st taken_over | grep -qF "$HOME/.claude/skills/better-ui" || exit 1
   st links | grep -qF "$HOME/.claude/skills/better-ui" || exit 1
   run_setup  # a re-run keeps the record and asks nothing
@@ -564,7 +673,7 @@ test_bundle_migrates_flat_skills_and_uninstalls() {
   run_setup --upgrade
   assert_file "$KAITO_HOME/store/ponytail/bundle.json"
   assert_no "$KAITO_HOME/store/ponytail/SKILL.md"
-  assert_no "$KAITO_HOME/store/ponytail-audit"
+  assert_eq "$(readlink "$KAITO_HOME/store/ponytail-audit")" ponytail/ponytail-audit flat_copy_became_link
   assert_link "$HOME/.claude/skills/ponytail" "$KAITO_HOME/store/ponytail/ponytail"
   assert_link "$HOME/.agents/skills/ponytail-audit" "$KAITO_HOME/store/ponytail/ponytail-audit"
   node "$J" get "$HOME/.claude/settings.json" hooks.SessionStart | grep -qF '/ponytail/ponytail/SKILL.md' || exit 1
@@ -572,6 +681,125 @@ test_bundle_migrates_flat_skills_and_uninstalls() {
   assert_no "$KAITO_HOME/store"
   assert_no "$HOME/.claude/skills/ponytail"
   assert_no "$HOME/.agents/skills/ponytail-audit"
+}
+
+store_links_list() { for l in "$KAITO_HOME/store"/*; do echo "${l##*/} $(readlink "$l")"; done; }
+
+test_store_links_keep_the_old_store_paths_working() {
+  mk_home; mk_repo; run_setup
+  assert_eq "$(readlink "$KAITO_HOME/store/business")" ops/business relative_link
+  assert_eq "$(readlink "$KAITO_HOME/store/better-ui")" better/better-ui bundle_skill
+  assert_file "$KAITO_HOME/store/business/scripts/kaito-owner.mjs"
+  assert_file "$KAITO_HOME/store/ops/business/scripts/kaito-owner.mjs"
+  # standalone skills are real folders, and a bundle named like its skill gets no link
+  [ ! -L "$KAITO_HOME/store/helpmekaito" ] && [ -d "$KAITO_HOME/store/helpmekaito" ] || { echo "helpmekaito is not a real folder"; exit 1; }
+  [ ! -L "$KAITO_HOME/store/ponytail" ] || { echo "ponytail bundle replaced by a link"; exit 1; }
+  assert_eq "$(readlink "$KAITO_HOME/store/ponytail-audit")" ponytail/ponytail-audit sibling
+  node "$J" get "$KAITO_HOME/state.json" store_links | grep -q '"business"' || { echo "state does not list the links"; exit 1; }
+  # the loader prints the bundle path, and it exists
+  p=$(sh "$KAITO_HOME/store/helpmekaito/scripts/kaito-path.sh" business) || exit 1
+  assert_eq "$p" "$KAITO_HOME/store/ops/business/SKILL.md" loader
+  assert_file "$p"
+  # the catalog counts every skill once: links are not second copies
+  cat_js=$(cd "$KAITO_HOME/store/helpmekaito/scripts" && pwd -P)/kaito-catalog.mjs  # the script runs itself only under its real path
+  node "$cat_js" "$KAITO_HOME/store" > "$HOME/catalog" || exit 1
+  assert_eq "$(sed 's|.*/||' "$HOME/catalog" | sort | uniq -d)" "" duplicates
+  grep -qx 'ops/business' "$HOME/catalog" || { echo "catalog lost ops/business"; cat "$HOME/catalog"; exit 1; }
+  grep -qx 'business' "$HOME/catalog" && { echo "catalog counted the link"; exit 1; }
+  # a second run changes nothing, and uninstall takes the links with the store
+  before=$(store_links_list)
+  run_setup
+  assert_eq "$(store_links_list)" "$before" same_store
+  grep -qi '^skip' "$HOME/out" && { cat "$HOME/out"; exit 1; }
+  run_setup --uninstall
+  assert_no "$KAITO_HOME/store"
+  assert_no "$KAITO_HOME/store/business"
+  assert_file "$R/ops/business/scripts/kaito-owner.mjs"
+}
+
+test_store_links_never_replace_what_is_not_ours() {
+  mk_home; mk_repo
+  mkdir -p "$KAITO_HOME/store/better-colors" "$KAITO_HOME/store/elsewhere"
+  echo mine > "$KAITO_HOME/store/better-colors/note"
+  ln -s "$HOME" "$KAITO_HOME/store/better-ui"
+  run_setup
+  assert_eq "$(cat "$KAITO_HOME/store/better-colors/note")" mine real_folder
+  [ ! -L "$KAITO_HOME/store/better-colors" ] || { echo "real folder replaced"; exit 1; }
+  assert_eq "$(readlink "$KAITO_HOME/store/better-ui")" "$HOME" foreign_link
+  grep -q "^skip (not ours): $KAITO_HOME/store/better-colors" "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  assert_eq "$(readlink "$KAITO_HOME/store/business")" ops/business others_still_linked
+  run_setup --uninstall
+  assert_no "$KAITO_HOME/store/business"; assert_no "$KAITO_HOME/store/ops"
+  assert_eq "$(cat "$KAITO_HOME/store/better-colors/note")" mine real_folder_kept
+  assert_eq "$(readlink "$KAITO_HOME/store/better-ui")" "$HOME" foreign_link_kept
+  [ -d "$KAITO_HOME/store/elsewhere" ] || { echo "user folder removed"; exit 1; }
+}
+
+test_store_links_replace_the_old_flat_folders_on_upgrade() {
+  mk_home; mk_repo; run_setup
+  # An old install: store/business was a real folder, and state.json knew nothing of links.
+  rm "$KAITO_HOME/store/business" && cp -R "$KAITO_HOME/store/ops/business" "$KAITO_HOME/store/business"
+  echo old > "$KAITO_HOME/store/business/old-marker"
+  node "$J" del "$KAITO_HOME/state.json" store_links
+  node "$J" set "$KAITO_HOME/state.json" store_skills '["business","ops","better"]'
+  run_setup --upgrade
+  assert_eq "$(readlink "$KAITO_HOME/store/business")" ops/business now_a_link
+  assert_no "$KAITO_HOME/store/ops/business/old-marker"
+  assert_file "$KAITO_HOME/store/business/scripts/kaito-owner.mjs"
+  assert_eq "$(node "$J" get "$KAITO_HOME/state.json" store_skills | tr -d '[]" ' | tr ',' '\n' | grep -cx business)" 0 flat_dropped
+  grep -qi '^skip' "$HOME/out" && { cat "$HOME/out"; exit 1; }
+  run_setup --uninstall
+  assert_no "$KAITO_HOME/store"
+}
+
+test_store_never_mirrors_or_removes_a_users_folder_named_like_a_bundle() {
+  mk_home; mk_repo
+  for b in studio ops motion; do mkdir -p "$KAITO_HOME/store/$b"; echo mine > "$KAITO_HOME/store/$b/notes.txt"; done
+  run_setup
+  for b in studio ops motion; do
+    assert_eq "$(cat "$KAITO_HOME/store/$b/notes.txt")" mine "kept_$b"
+    assert_no "$KAITO_HOME/store/$b/bundle.json"
+    grep -q "^skip (not ours): $KAITO_HOME/store/$b\$" "$HOME/out" || { cat "$HOME/out"; exit 1; }
+    node "$J" get "$KAITO_HOME/state.json" store_skills | grep -q "\"$b\"" && { echo "$b recorded as ours"; exit 1; }
+  done
+  assert_no "$HOME/.claude/skills/video-script"
+  assert_file "$KAITO_HOME/store/better/better-ui/SKILL.md"
+  run_setup --upgrade
+  assert_eq "$(cat "$KAITO_HOME/store/studio/notes.txt")" mine upgrade_keeps
+  run_setup --uninstall
+  for b in studio ops motion; do assert_eq "$(cat "$KAITO_HOME/store/$b/notes.txt")" mine "uninstall_keeps_$b"; done
+  assert_no "$KAITO_HOME/store/better"
+  assert_no "$KAITO_HOME/store/helpmekaito"
+  assert_no "$KAITO_HOME/store/LICENSE"
+}
+
+test_upgrade_after_state_was_deleted_replaces_the_old_flat_copy() {
+  mk_home; mk_repo; run_setup
+  S="$KAITO_HOME/store"
+  # the v2.0.0 layout without state.json: a real store/business next to the bundle folders
+  rm "$S/business" "$S/money"; cp -R "$S/ops/business" "$S/business"; cp -R "$S/ops/money" "$S/money"
+  echo stale > "$S/business/stale-marker"
+  rm "$KAITO_HOME/state.json"
+  # and a stale flat copy where the bundle folder already exists
+  run_setup --upgrade
+  assert_eq "$(readlink "$S/business")" ops/business flat_replaced
+  assert_eq "$(readlink "$S/money")" ops/money second
+  assert_no "$S/ops/business/stale-marker"
+  assert_eq "$(sh "$S/helpmekaito/scripts/kaito-path.sh" business)" "$S/ops/business/SKILL.md" path
+  cat_js=$(cd "$S/helpmekaito/scripts" && pwd -P)/kaito-catalog.mjs
+  node "$cat_js" "$S" > "$HOME/catalog" || { echo "catalog aborts"; exit 1; }
+  assert_eq "$(sed 's|.*/||' "$HOME/catalog" | sort | uniq -d)" "" duplicates
+  grep -qi '^skip' "$HOME/out" && { cat "$HOME/out"; exit 1; }
+  run_setup --uninstall
+  assert_no "$S"
+}
+
+test_kaito_path_prefers_the_bundle_over_a_stale_flat_folder() {
+  mk_home; mk_repo; run_setup
+  S="$KAITO_HOME/store"
+  rm "$S/business"; mkdir "$S/business"; printf -- '---\nname: business\n---\nstale\n' > "$S/business/SKILL.md"
+  assert_eq "$(sh "$S/helpmekaito/scripts/kaito-path.sh" business)" "$S/ops/business/SKILL.md" prefers_bundle
+  assert_eq "$(sh "$S/helpmekaito/scripts/kaito-path.sh" helpmekaito)" "$S/helpmekaito/SKILL.md" standalone
 }
 
 # The learning-loop hooks: on by default, beside the user's own hooks, idempotent, and removed exactly on uninstall.

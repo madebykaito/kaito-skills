@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-SJ="$REPO/shot-judge/scripts/shot_judge.py"
+SJ="$REPO/studio/shot-judge/scripts/shot_judge.py"
 
 # Fakes: ffmpeg and ffprobe print canned filter output set by FAKE_* env vars; fakepy stands in for the
 # judge python (mlx_vlm) and the identity python (insightface); ocr prints $FAKE_OCR.
@@ -755,7 +755,7 @@ test_doctor() {
 
 test_rubric_valid() {
   mk_home; command -v python3 >/dev/null 2>&1 || return 0
-  python3 - "$REPO/shot-judge/references/rubric.json" <<'PY' || exit 1
+  python3 - "$REPO/studio/shot-judge/references/rubric.json" <<'PY' || exit 1
 import json, re, sys
 r = json.load(open(sys.argv[1]))
 ids = [x["id"] for x in r["rules"]]

@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-AD="$REPO/art-direction/scripts/art_direction.py"
+AD="$REPO/studio/art-direction/scripts/art_direction.py"
 FIX="$REPO/tests/fixtures/reel"
 
 need_py() { command -v python3 >/dev/null 2>&1 || { echo "skip: python3 missing"; return 1; }; }

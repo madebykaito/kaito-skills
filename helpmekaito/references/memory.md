@@ -65,7 +65,7 @@ Run `sh "$M" curate` when `where` prints `curate_due:` or the user asks what you
 
 ## Backup and restore
 
-`sh "$M" backup [--label <text>]` copies the whole memory folder to a sibling `memory-backup-<date>[-<label>][-<n>]` with `kaito-backup.json` (file count, bytes, sha256 per file), reads every copy back against it, and prints the path and the exact restore command. Files iCloud has not downloaded stop the backup; download them and run it again. `sh "$M" restore <date|path>` checks the backup and says what it would do; add `--yes` to move the memory folder to `memory-pre-restore-<timestamp>` and put a checked copy of the backup in its place. A backup that does not match its manifest is refused.
+`sh "$M" backup [--label <text>]` copies the whole memory folder, and the promoted skills in `~/.kaito/local-skills`, to a sibling `memory-backup-<date>[-<label>][-<n>]` with `kaito-backup.json` (file count, bytes, sha256 per file), reads every copy back against it, and prints the path and the exact restore command. Files iCloud has not downloaded stop the backup; download them and run it again. `sh "$M" restore <date|path>` checks the backup and says what it would do; add `--yes` to move the memory folder to `memory-pre-restore-<timestamp>` and put a checked copy of the backup in its place (the same for `local-skills`, when the backup holds it). A backup that does not match its manifest is refused.
 
 ## Project file
 

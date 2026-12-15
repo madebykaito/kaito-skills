@@ -156,20 +156,27 @@ EOF
 
 # Each catalog path is either a standalone skill or bundle/skill.
 install_store() {
-  SKILLS="" BUNDLED="" STORE_FOLDERS=""
+  SKILLS="" BUNDLED="" STORE_FOLDERS="" SKIPPED_FOLDERS=""
   catalog=$(node "$REPO/helpmekaito/scripts/kaito-catalog.mjs" "$REPO") || die "could not read skill catalog"
+  previous=$(node "$J" get "$STATE" store_skills | json_list)
   set --
   for rel in $catalog; do
     n=${rel##*/} folder=${rel%%/*}
+    if has "$folder" "$SKIPPED_FOLDERS"; then continue; fi
+    if ! has "$folder" "$STORE_FOLDERS"; then
+      if store_folder_is_ours "$folder" "$rel"; then
+        STORE_FOLDERS="$STORE_FOLDERS $folder"
+        set -- "$@" "$REPO/$folder"
+      else
+        SKIPPED_FOLDERS="$SKIPPED_FOLDERS $folder"
+        skip "$STORE/$folder"
+        continue
+      fi
+    fi
     SKILLS="$SKILLS $n"; N_SKILLS=$((N_SKILLS + 1))
     [ "$rel" = "$n" ] || BUNDLED="$BUNDLED $rel"
-    if ! has "$folder" "$STORE_FOLDERS"; then
-      STORE_FOLDERS="$STORE_FOLDERS $folder"
-      set -- "$@" "$REPO/$folder"
-    fi
   done
   # Record both layouts before copying so an interrupted install is recoverable.
-  previous=$(node "$J" get "$STATE" store_skills | json_list)
   pending=$previous
   for folder in $STORE_FOLDERS; do has "$folder" "$pending" || pending="$pending $folder"; done
   node "$J" set "$STATE" store_skills "$(to_json "$pending")"
@@ -179,6 +186,17 @@ install_store() {
   cp "$REPO/setup" "$REPO/VERSION" "$REPO/CHANGELOG.md" "$STORE/" 2>/dev/null || :  # uninstall without the clone
 }
 
+# store_folder_is_ours <folder> <catalog path of its first skill>: may setup mirror into $STORE/<folder>? Yes when it is
+# absent, was recorded in state.json, or is a folder of the old layout: a bundle with a bundle.json of ours, or a flat
+# skill with a SKILL.md. A real folder that is none of these (the user's own `studio`, say) is never mirrored over.
+store_folder_is_ours() {
+  p="$STORE/$1"
+  { [ -e "$p" ] || [ -L "$p" ]; } || return 0
+  has "$1" "$previous" && return 0
+  [ -d "$p" ] && [ ! -L "$p" ] || return 1
+  if [ "$2" = "$1" ]; then [ -f "$p/SKILL.md" ]; else [ -f "$p/bundle.json" ]; fi
+}
+
 # Retire old store folders after links are replaced, while old junctions still resolve.
 prune_store() {
   for n in $previous; do
@@ -186,6 +204,38 @@ prune_store() {
     has "$n" "$STORE_FOLDERS" || rm -rf "${STORE:?}/${n:?}"
   done
   node "$J" set "$STATE" store_skills "$(to_json "$STORE_FOLDERS")"
+}
+
+# Keep the store paths that hooks, scheduled jobs and the user's own configs use: store/<skill> is a relative link to
+# store/<bundle>/<skill>. state.json store_links lists the ones we made, so one is removed when its skill leaves. A
+# real folder or a foreign link at that name is never replaced. Uninstall removes the links with the store.
+mk_store_link() { if [ "$IS_WIN" = 1 ]; then mk_link "$STORE/$1" "$2"; else ln -s "$1" "$2"; fi; }
+store_links() {
+  prevl=$(node "$J" get "$STATE" store_links | json_list)
+  made=""
+  for rel in $BUNDLED; do
+    n=${rel##*/}
+    p="$STORE/$n"
+    has "$n" "$STORE_FOLDERS" && continue  # a bundle folder named like its skill (ponytail/ponytail)
+    if [ -L "$p" ]; then
+      if [ "$IS_WIN" = 1 ]; then cur=$(rl "$p") want="$STORE/$rel"; else cur=$(readlink "$p") want=$rel; fi
+      if [ "$cur" != "$want" ]; then
+        has "$n" "$prevl" || { skip "$p"; continue; }
+        re_link "$want" "$p"
+      fi
+    elif [ -d "$p" ] && [ -f "$p/SKILL.md" ] && grep -qx "name: *[\"']\{0,1\}$n[\"']\{0,1\}" "$p/SKILL.md"; then
+      rm -rf "$p"; mk_store_link "$rel" "$p"  # the flat copy of the old layout, left behind (state.json lost)
+    elif [ -e "$p" ]; then skip "$p"; continue
+    else mk_store_link "$rel" "$p"
+    fi
+    made="$made $n"
+  done
+  for n in $prevl; do
+    has "$n" "$made" && continue
+    case "$n" in .*|*/*) continue ;; esac
+    if [ -L "$STORE/$n" ]; then rm "$STORE/$n"; fi
+  done
+  node "$J" set "$STATE" store_links "$(to_json "$made")"
 }
 
 skill_target() {
@@ -471,36 +521,64 @@ restore_taken() {
   if [ -d "$KAITO_HOME/backup" ]; then find "$KAITO_HOME/backup" -depth -type d -exec rmdir {} \; 2>/dev/null || :; fi
 }
 
-# Claude lists every linked skill name-only, except the router and the hot list.
-# Any other value is the user's own and is left alone, on re-run and uninstall.
+# Claude's skill list. Config "listing": "hidden" (default) sets every linked skill to user-invocable-only, so the model
+# does not carry its name and the router loads it by path; "names" sets name-only, the old behaviour. The router and the
+# hot list are fully listed, a skill with hooks stays name-only (its hooks register only through the Skill tool), and any
+# value that is not one we wrote is the user's and is left alone, on re-run and uninstall. A name-only entry from an
+# older setup is ours and moves to the new value.
+hooks_skill() {
+  for g in "$(skill_file "$1")" "$STORE/gstack/$1/SKILL.md"; do
+    [ -f "$g" ] || continue
+    awk 'NR==1 && /^---/ {f=1; next} f && /^---/ {exit} f && /^hooks:/ {found=1} END {exit !found}' "$g" && return 0
+  done
+  return 1
+}
+# skill_file <name>: the store copy of a linked skill's SKILL.md, as link_dir links it.
+skill_file() {
+  if has "$1" "$GS"; then
+    sf="$STORE/_gstack-claude/$(gs_dir "$1")"
+    [ "$sf" = "$STORE/_gstack-claude/gstack" ] && sf="$STORE/_gstack-claude"
+  else skill_target "$1"; sf=$target
+  fi
+  echo "$sf/SKILL.md"
+}
+
 write_overrides() {
   prev=$(node "$J" get "$STATE" managed_overrides | json_list)
   cur=$(node "$J" get "$SETTINGS" skillOverrides)
-  MANAGED="" new=""
+  MANAGED="" new="" N_CLAUDE=0 N_HIDDEN=0
   uo=$(node "$J" get "$STATE" user_overrides | json_list)
+  LISTING=$(node "$J" get "$CONFIG" listing | tr -d '"')
+  [ "$LISTING" = names ] || LISTING=hidden
   for n in $CLAUDE_LINKED; do
+    N_CLAUDE=$((N_CLAUDE + 1))
     [ "$n" = helpmekaito ] || has "$n" "$HOT" || has "$n" "$uo" && continue
+    want=name-only
+    if [ "$LISTING" = hidden ] && ! hooks_skill "$n"; then want=user-invocable-only; fi
     case "$cur" in
-      *"\"$n\":\"name-only\""*) ;;  # already there: ours to manage even if state.json was lost
+      *"\"$n\":\"user-invocable-only\""*) has "$n" "$prev" && have=user-invocable-only || continue ;;  # not recorded: the user's
+      *"\"$n\":\"name-only\""*) have=name-only ;;  # ours, even from an older setup or with state.json lost
       *"\"$n\":"*) continue ;;
-      *) new="$new $n" ;;
+      *) have="" ;;
     esac
     MANAGED="$MANAGED $n"
+    [ "$have" = "$want" ] || new="$new $n=$want"
+    if [ "$want" = user-invocable-only ]; then N_HIDDEN=$((N_HIDDEN + 1)); fi
   done
   # State first, so an interrupted run still knows what it wrote.
   node "$J" set "$STATE" managed_overrides "$(to_json "$prev $MANAGED")"
-  for n in $new; do
-    node "$J" set "$SETTINGS" "skillOverrides.$n" '"name-only"'; N_OVERRIDES=$((N_OVERRIDES + 1))
+  for e in $new; do
+    node "$J" set "$SETTINGS" "skillOverrides.${e%%=*}" "\"${e#*=}\""; N_OVERRIDES=$((N_OVERRIDES + 1))
   done
   drop_overrides "$prev" "$MANAGED"
 }
 
-# drop_overrides <names> <keep>
+# drop_overrides <names> <keep>: remove the entries we wrote (either value) for names not kept.
 drop_overrides() {
   c=$(node "$J" get "$SETTINGS" skillOverrides)
   for n in $1; do
     has "$n" "$2" && continue
-    case "$c" in *"\"$n\":\"name-only\""*) node "$J" del "$SETTINGS" "skillOverrides.$n" ;; esac
+    case "$c" in *"\"$n\":\"name-only\""*|*"\"$n\":\"user-invocable-only\""*) node "$J" del "$SETTINGS" "skillOverrides.$n" ;; esac
   done
 }
 
@@ -732,17 +810,45 @@ consent_uninstall() {
   fi
 }
 
+# Remove what is ours from the store: the folders state.json recorded, the skills and bundles the store's own catalog
+# lists, gstack's folders, our links and the top-level files setup copies. Any other real folder stays, with a notice.
+remove_store() {
+  [ -d "$STORE" ] || return 0
+  ours=$(node "$J" get "$STATE" store_skills | json_list)
+  for rel in $(node "$REPO/helpmekaito/scripts/kaito-catalog.mjs" "$STORE" 2>/dev/null || :); do
+    has "${rel%%/*}" "$ours" || ours="$ours ${rel%%/*}"
+  done
+  linked=$(node "$J" get "$STATE" store_links | json_list)
+  for p in "$STORE"/* "$STORE"/.[!.]*; do
+    { [ -e "$p" ] || [ -L "$p" ]; } || continue
+    n=${p##*/}
+    if [ -L "$p" ]; then
+      t=$(rl "$p")
+      if has "$n" "$linked" || has "${t%%/*}" "$ours"; then rm -f "$p"; else echo "kaito: kept $p, it is not ours"; fi
+    elif [ -d "$p" ]; then
+      case "$n" in gstack|_gstack-claude|_gstack-codex) rm -rf "$p"; continue ;; esac
+      if has "$n" "$ours"; then rm -rf "$p"; else echo "kaito: kept $p, it is not ours"; fi
+    else
+      case "$n" in LICENSE|THIRD_PARTY_LICENSES.md|setup|VERSION|CHANGELOG.md) rm -f "$p" ;; *) echo "kaito: kept $p, it is not ours" ;; esac
+    fi
+  done
+  rmdir "$STORE" 2>/dev/null || :
+}
+
 uninstall() {
   consent_uninstall
   names=$(node "$J" get "$STATE" managed_overrides | json_list)
-  for p in "$CLAUDE_SKILLS"/*; do  # also covers a lost state.json
-    if [ -L "$p" ] && ours "$(rl "$p")"; then names="$names ${p##*/}"; fi
-  done
+  if [ -z "$names" ]; then  # state.json lost: our links say which skills we listed. With state, a value we did not record is the user's.
+    for p in "$CLAUDE_SKILLS"/*; do
+      if [ -L "$p" ] && ours "$(rl "$p")"; then names="$names ${p##*/}"; fi
+    done
+  fi
   for d in $LINK_DIRS; do unlink_dir "$d" ""; done
   drop_overrides "$names" "$(node "$J" get "$STATE" user_overrides | json_list)"
   restore_taken
   clone=$(node "$J" get "$STATE" repo | tr -d '"')
-  rm -rf "$STORE" "$STATE"
+  remove_store
+  rm -f "$STATE"
   rm -f "$KAITO_HOME/closeout"/*; rmdir "$KAITO_HOME/closeout" 2>/dev/null || :  # state files only, never a folder inside
   # gstack registers its own hooks at run time. With the store gone they are dead: let gstack prune them.
   h="$REPO/gstack/bin/gstack-settings-hook"
@@ -884,6 +990,7 @@ setup_tasks() {
 summary() {
   echo "kaito: $N_SKILLS skills installed, $N_LINKED links created, $N_UNLINKED removed, $N_OVERRIDES overrides written, $N_SKIPPED skipped."
   um=$(node "$J" get "$CONFIG" update.mode | tr -d '"')
+  echo "listing: $LISTING. $N_HIDDEN of $N_CLAUDE skills hidden from Claude's list, $((N_CLAUDE - N_HIDDEN)) listed. Change: \"listing\": \"hidden\" or \"names\" in $CONFIG, then ./setup --upgrade"
   KAITO_HOME="$KAITO_HOME" node "$REPO/helpmekaito/scripts/kaito-models.mjs" detect || :  # "agents: ..." for model routing
   echo "updates: ${um:-auto} (auto upgrades to each release, ask asks first, off never checks). Change: sh $STORE/helpmekaito/scripts/kaito-self.sh mode auto|ask|off"
 }
@@ -900,6 +1007,7 @@ install_store
 [ "$GSTACK" = 1 ] && gstack_stage
 link_all
 prune_store
+store_links
 takeover_stage
 gstack_pin
 for p in $DUPS; do skip "$p"; done

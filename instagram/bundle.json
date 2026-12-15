@@ -1,9 +1,9 @@
 {
   "name": "instagram",
-  "source": "https://github.com/madebykaito/kaito-skills",
+  "source": "Kaito Junior",
   "license": "MIT",
   "skills": [
-    "instagram-insights",
-    "instagram-publish"
+    {"name": "instagram-insights", "domain": "business", "use": "pull or review an owner's Instagram account, Reel, post and Story insights"},
+    {"name": "instagram-publish", "domain": "business", "use": "publish or schedule an approved Instagram image, Reel, Story or carousel"}
   ]
 }

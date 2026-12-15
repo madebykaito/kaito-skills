@@ -1,0 +1,13 @@
+{
+  "name": "taste",
+  "source": "[leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill), Leonxlnx. `design-taste-frontend` is v2.5.1 (`skills/taste-skill`). `stitch-design-taste`, `image-to-code`, `imagegen-frontend-web`, `imagegen-frontend-mobile` and `brandkit` are the last versions before upstream moved them to [Leonxlnx/taste-skill-classics](https://github.com/Leonxlnx/taste-skill-classics) and [Leonxlnx/imagegen-skills](https://github.com/Leonxlnx/imagegen-skills) on 2026-10-19",
+  "license": "MIT",
+  "skills": [
+    {"name": "image-to-code", "domain": "frontend", "use": "turn design images into web code, starting from the images as the design reference"},
+    {"name": "imagegen-frontend-web", "domain": "media", "use": "generate one reference image per website section, for conversion-aware layouts"},
+    {"name": "imagegen-frontend-mobile", "domain": "media", "use": "generate app screen concepts and flows as reference images for iOS, Android or cross-platform apps"},
+    {"name": "brandkit", "domain": "media", "use": "make a brand board, logo system or identity deck as images to look at"},
+    {"name": "design-taste-frontend", "domain": "frontend", "use": "build a company website with the anti-slop taste skill, when asked for taste or the skill by name"},
+    {"name": "stitch-design-taste", "domain": "frontend", "use": "write a DESIGN.md for Google Stitch with a semantic design system"}
+  ]
+}

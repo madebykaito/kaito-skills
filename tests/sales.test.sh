@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-B="$REPO/business/scripts"
+B="$REPO/ops/business/scripts"
 leads() { node "$B/kaito-leads.mjs" "$@"; }
 test_sales_flow() {
   mk_home

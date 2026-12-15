@@ -1,11 +1,11 @@
 {
   "name": "ponytail",
-  "source": "https://github.com/DietrichGebert/ponytail",
+  "source": "[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) v5.4.0 commit `4b36f09c2754e7663f93afe1ee8b79b684e59356`, DietrichGebert",
   "license": "MIT",
   "skills": [
-    "ponytail",
-    "ponytail-audit",
-    "ponytail-debt",
-    "ponytail-review"
+    {"name": "ponytail", "domain": "engineering", "use": "write the smallest working change for a task and keep replies short for the whole session"},
+    {"name": "ponytail-audit", "domain": "engineering", "use": "audit a whole repo for bugs, security holes, slow paths and risky untested code"},
+    {"name": "ponytail-debt", "domain": "engineering", "use": "list every shortcut comment in a repo as a debt ledger, without changing anything"},
+    {"name": "ponytail-review", "domain": "engineering", "use": "review a change for correctness, safety and load before it ships"}
   ]
 }

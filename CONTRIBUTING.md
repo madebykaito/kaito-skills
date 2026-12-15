@@ -39,11 +39,13 @@ Scripts must run in plain `sh` on all three platforms. Do not use `rsync`, `ln -
 
 ## Adding a skill
 
-Put a standalone skill in `<skill>/SKILL.md`. Put related skills from the same family in `<bundle>/<skill>/SKILL.md`. A bundle has one `bundle.json` with its `name`, `source`, `license` and array of skill folder names in `skills`. If a skill shares its bundle's name, use `<bundle>/<bundle>/SKILL.md`. Setup links each member by its own name. The layout check reads [the allowlist](tools/layout-allowlist.json) for exact groups of unrelated names and their reasons.
+Add the folder, add its entry to `bundle.json`, run `node tools/build-catalog.mjs`.
+
+Put a skill in `<bundle>/<skill>/SKILL.md`. The bundle's `bundle.json` has its `name`, `source`, `license` and a `skills` array. Each entry is `{"name": "<skill>", "domain": "<domain>", "use": "<one line>"}`. `domain` is one of the twelve routing domains (`writing`, `frontend`, `motion`, `interface-rules`, `visual-styles`, `pages`, `seo-marketing`, `video`, `media`, `engineering`, `research`, `business`). `use` finishes "Use when the user wants to ..." in 110 characters or fewer, and no two skills share one. A skill that has no family stays at the top level and goes in `tools/standalone.json` with the same three fields. If a skill shares its bundle's name, use `<bundle>/<bundle>/SKILL.md`. Setup links each member by its own name, and keeps a link `store/<skill>` to `store/<bundle>/<skill>` so older paths still work.
 
 1. Vendor runtime files only, including `SKILL.md`, references, scripts and assets. Keep upstream `LICENSE` and `NOTICE` files. Leave out upstream tests, CI config, changelogs and TODOs.
 2. Keep build output and dependencies out of Git. Use regular folders and files.
-3. Add a skill row to `README.md` and `THIRD_PARTY_LICENSES.md`. Give the source, author and license. Include the upstream license text if needed and name the vendored upstream commit in the PR. Add prerequisites under “Known limits” in the README.
+3. Put the source, author, license and vendored upstream commit in the bundle's `source` and `license`. `node tools/build-catalog.mjs` writes the skill tables in `README.md`, the rows in `THIRD_PARTY_LICENSES.md` and the bundle index under `helpmekaito/references/bundles/`; `--check` fails when they are stale. Add prerequisites under “Known limits” in the README.
 4. Add a row to the matching file under `helpmekaito/references/domains/`. Run `check-routes.sh` until it prints `routes ok`.
 
 ## Editing a skill

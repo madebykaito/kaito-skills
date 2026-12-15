@@ -76,7 +76,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const env = { ...process.env, TWENTY_URL: `http://127.0.0.1:${server.address().port}` };
 const cli = async (script, ...args) => (await run(process.execPath,
-  [path.join(repo, 'business/scripts', `kaito-${script}.mjs`), ...args, '--owner', owner], { env })).stdout;
+  [path.join(repo, 'ops/business/scripts', `kaito-${script}.mjs`), ...args, '--owner', owner], { env })).stdout;
 const sync = (...args) => cli('twenty', 'sync', ...args);
 const list = async () => JSON.parse(await cli('leads', 'list', '--json'));
 try {

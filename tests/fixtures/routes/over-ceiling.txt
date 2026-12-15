@@ -1,0 +1,20 @@
+# Fixture routes that were already over the 5000 token overhead ceiling before the bundle routing (skill@domain).
+# They are over because the domain table is large and the skill keys the entities and voice pillars, whose
+# ceilings add up to 1600 tokens. tests/routes.test.sh lets exactly these routes pass the ceiling check and
+# fails any other route that goes over. Remove a line when its domain table is trimmed.
+brandkit@media
+business@business
+email-send@business
+higgsfield-product-photoshoot@media
+instagram-publish@business
+keyframes@media
+marketing-brief@business
+money@business
+music@media
+office-hours@engineering
+reel-assemble@media
+sales-outreach@business
+shot-judge@media
+social-publish@business
+support-inbox@business
+video-script@media

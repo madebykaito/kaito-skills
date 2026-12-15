@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-VS="$REPO/video-script/scripts/video_script.py"
+VS="$REPO/studio/video-script/scripts/video_script.py"
 FIX="$REPO/tests/fixtures/reel"
 
 need_py() { command -v python3 >/dev/null 2>&1 || { echo "skip: python3 missing"; return 1; }; }
