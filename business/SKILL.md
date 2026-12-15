@@ -39,6 +39,15 @@ One person runs several brands from one Mac. This skill is the foundation the bu
 
 At closeout, a lesson about the owner (their voice, a correction, what worked) goes to that owner: `kaito-mem.sh capture <kind> --owner <id>`, with the lesson on standard input. A lesson about the code or the repo stays in the repo memory, without `--owner`. Facts go in with `kaito-mem.sh note owner "<text>" --owner <id>`.
 
+## Owners and the memory pillars
+
+An owner here is a brand, not the user. The owner folder (`~/.kaito/owners/<id>/`) is the only home of that brand's voice, ICP and offers (`voice.md`, `icp.md`, `offers.json`). The user's memory pillars point to it and never copy it:
+
+- `entities.md` holds one short block per business: what it is, its status and a pointer to its owner folder. Brand voice, ICP and offers stay in the owner folder.
+- `voice.md` in the pillars is the user's own voice: how they write as themselves. A brand's voice is never written there, and the user's voice never goes into an owner's `voice.md`.
+
+`python3 ~/.kaito/store/business/scripts/kaito-voice.py <sent-mail export>` with no `--owner` reads the user's own sent mail and adds one inferred **Email.** line to the voice pillar through `kaito-mem.sh pillars set`. With `--owner <id>` it writes that owner's `voice.md` and refuses to overwrite one. Neither keeps a message.
+
 ## Owners
 
 Each owner is a folder `~/.kaito/owners/<id>/` with an `owner.json`:
