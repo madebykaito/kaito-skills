@@ -266,3 +266,13 @@ test_session_start_kills_a_child_that_ignores_term() {
   [ "$t" -le 13 ] || { echo "took ${t}s"; exit 1; }
   assert_eq "$out" '' no_output
 }
+
+# The SessionStart prefix stays small: the router needs only the session id and that where task already ran.
+test_session_start_prefix_is_short() {
+  mk_home; proj app
+  mem learn convention 'use pnpm for every install here, never npm' || exit 1
+  head=$(ev SessionStart "$(inp s-1)" | sed -n 1p)
+  assert_eq "$head" 'kaito memory (helpmekaito hook; where task is done; add --session s-1 to kaito-mem.sh calls):' prefix
+  [ "${#head}" -le 100 ] || { echo "prefix is ${#head} bytes"; exit 1; }
+  assert_eq "$(ev SessionStart '{}' | sed -n 1p)" 'kaito memory (helpmekaito hook; where task is done):' no_session
+}
