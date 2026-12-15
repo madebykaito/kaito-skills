@@ -521,36 +521,64 @@ restore_taken() {
   if [ -d "$KAITO_HOME/backup" ]; then find "$KAITO_HOME/backup" -depth -type d -exec rmdir {} \; 2>/dev/null || :; fi
 }
 
-# Claude lists every linked skill name-only, except the router and the hot list.
-# Any other value is the user's own and is left alone, on re-run and uninstall.
+# Claude's skill list. Config "listing": "hidden" (default) sets every linked skill to user-invocable-only, so the model
+# does not carry its name and the router loads it by path; "names" sets name-only, the old behaviour. The router and the
+# hot list are fully listed, a skill with hooks stays name-only (its hooks register only through the Skill tool), and any
+# value that is not one we wrote is the user's and is left alone, on re-run and uninstall. A name-only entry from an
+# older setup is ours and moves to the new value.
+hooks_skill() {
+  for g in "$(skill_file "$1")" "$STORE/gstack/$1/SKILL.md"; do
+    [ -f "$g" ] || continue
+    awk 'NR==1 && /^---/ {f=1; next} f && /^---/ {exit} f && /^hooks:/ {found=1} END {exit !found}' "$g" && return 0
+  done
+  return 1
+}
+# skill_file <name>: the store copy of a linked skill's SKILL.md, as link_dir links it.
+skill_file() {
+  if has "$1" "$GS"; then
+    sf="$STORE/_gstack-claude/$(gs_dir "$1")"
+    [ "$sf" = "$STORE/_gstack-claude/gstack" ] && sf="$STORE/_gstack-claude"
+  else skill_target "$1"; sf=$target
+  fi
+  echo "$sf/SKILL.md"
+}
+
 write_overrides() {
   prev=$(node "$J" get "$STATE" managed_overrides | json_list)
   cur=$(node "$J" get "$SETTINGS" skillOverrides)
-  MANAGED="" new=""
+  MANAGED="" new="" N_CLAUDE=0 N_HIDDEN=0
   uo=$(node "$J" get "$STATE" user_overrides | json_list)
+  LISTING=$(node "$J" get "$CONFIG" listing | tr -d '"')
+  [ "$LISTING" = names ] || LISTING=hidden
   for n in $CLAUDE_LINKED; do
+    N_CLAUDE=$((N_CLAUDE + 1))
     [ "$n" = helpmekaito ] || has "$n" "$HOT" || has "$n" "$uo" && continue
+    want=name-only
+    if [ "$LISTING" = hidden ] && ! hooks_skill "$n"; then want=user-invocable-only; fi
     case "$cur" in
-      *"\"$n\":\"name-only\""*) ;;  # already there: ours to manage even if state.json was lost
+      *"\"$n\":\"user-invocable-only\""*) has "$n" "$prev" && have=user-invocable-only || continue ;;  # not recorded: the user's
+      *"\"$n\":\"name-only\""*) have=name-only ;;  # ours, even from an older setup or with state.json lost
       *"\"$n\":"*) continue ;;
-      *) new="$new $n" ;;
+      *) have="" ;;
     esac
     MANAGED="$MANAGED $n"
+    [ "$have" = "$want" ] || new="$new $n=$want"
+    if [ "$want" = user-invocable-only ]; then N_HIDDEN=$((N_HIDDEN + 1)); fi
   done
   # State first, so an interrupted run still knows what it wrote.
   node "$J" set "$STATE" managed_overrides "$(to_json "$prev $MANAGED")"
-  for n in $new; do
-    node "$J" set "$SETTINGS" "skillOverrides.$n" '"name-only"'; N_OVERRIDES=$((N_OVERRIDES + 1))
+  for e in $new; do
+    node "$J" set "$SETTINGS" "skillOverrides.${e%%=*}" "\"${e#*=}\""; N_OVERRIDES=$((N_OVERRIDES + 1))
   done
   drop_overrides "$prev" "$MANAGED"
 }
 
-# drop_overrides <names> <keep>
+# drop_overrides <names> <keep>: remove the entries we wrote (either value) for names not kept.
 drop_overrides() {
   c=$(node "$J" get "$SETTINGS" skillOverrides)
   for n in $1; do
     has "$n" "$2" && continue
-    case "$c" in *"\"$n\":\"name-only\""*) node "$J" del "$SETTINGS" "skillOverrides.$n" ;; esac
+    case "$c" in *"\"$n\":\"name-only\""*|*"\"$n\":\"user-invocable-only\""*) node "$J" del "$SETTINGS" "skillOverrides.$n" ;; esac
   done
 }
 
@@ -810,9 +838,11 @@ remove_store() {
 uninstall() {
   consent_uninstall
   names=$(node "$J" get "$STATE" managed_overrides | json_list)
-  for p in "$CLAUDE_SKILLS"/*; do  # also covers a lost state.json
-    if [ -L "$p" ] && ours "$(rl "$p")"; then names="$names ${p##*/}"; fi
-  done
+  if [ -z "$names" ]; then  # state.json lost: our links say which skills we listed. With state, a value we did not record is the user's.
+    for p in "$CLAUDE_SKILLS"/*; do
+      if [ -L "$p" ] && ours "$(rl "$p")"; then names="$names ${p##*/}"; fi
+    done
+  fi
   for d in $LINK_DIRS; do unlink_dir "$d" ""; done
   drop_overrides "$names" "$(node "$J" get "$STATE" user_overrides | json_list)"
   restore_taken
@@ -960,6 +990,7 @@ setup_tasks() {
 summary() {
   echo "kaito: $N_SKILLS skills installed, $N_LINKED links created, $N_UNLINKED removed, $N_OVERRIDES overrides written, $N_SKIPPED skipped."
   um=$(node "$J" get "$CONFIG" update.mode | tr -d '"')
+  echo "listing: $LISTING. $N_HIDDEN of $N_CLAUDE skills hidden from Claude's list, $((N_CLAUDE - N_HIDDEN)) listed. Change: \"listing\": \"hidden\" or \"names\" in $CONFIG, then ./setup --upgrade"
   KAITO_HOME="$KAITO_HOME" node "$REPO/helpmekaito/scripts/kaito-models.mjs" detect || :  # "agents: ..." for model routing
   echo "updates: ${um:-auto} (auto upgrades to each release, ask asks first, off never checks). Change: sh $STORE/helpmekaito/scripts/kaito-self.sh mode auto|ask|off"
 }

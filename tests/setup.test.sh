@@ -12,6 +12,11 @@ run_setup() {
 }
 links() { for l in "$HOME/.claude/skills"/* "$HOME/.agents/skills"/*; do echo "$l -> $(readlink "$l")"; done; }
 ov() { node "$J" get "$HOME/.claude/settings.json" "skillOverrides.$1"; }
+# Claude's skill list: hidden by default (user-invocable-only), name-only with listing "names".
+ovfile() { node "$J" get "$HOME/.claude/settings.json" skillOverrides; }
+# hooks_repo: give the repo copy one skill with a hooks: line in its frontmatter
+hooks_repo() { printf -- '---\nname: ponytail-audit\ndescription: x\nhooks:\n  Stop: []\n---\nbody\n' > "$R/ponytail/ponytail-audit/SKILL.md"; }
+
 # drop_skill <bundle> <skill>: take a skill out of the repo copy's bundle.json (entries are {name, domain, use}).
 drop_skill() {
   node -e 'const fs = require("fs"), [f, n] = process.argv.slice(1), b = JSON.parse(fs.readFileSync(f, "utf8"));
@@ -24,7 +29,7 @@ test_setup_fresh_home() {
   assert_no "$KAITO_HOME/store/gstack"
   assert_link "$HOME/.claude/skills/better-ui" "$KAITO_HOME/store/"
   assert_link "$HOME/.claude/skills/helpmekaito" "$KAITO_HOME/store/"
-  assert_eq "$(ov better-ui)" '"name-only"' override
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' override
   assert_eq "$(ov helpmekaito)" "" router_visible
   assert_eq "$(ls "$HOME/.agents/skills")" helpmekaito codex
   assert_eq "$(node "$J" get "$KAITO_HOME/config.json" codegraph.auto_index)" '"ask"' config
@@ -74,7 +79,95 @@ test_overrides_preserve_user_entries() {
   run_setup
   assert_eq "$(node "$J" get "$HOME/.claude/settings.json" model)" '"m"' model
   assert_eq "$(ov mything)" '"off"' user_entry
-  assert_eq "$(ov better-ui)" '"name-only"' ours
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' ours
+}
+
+test_listing_hides_skills_by_default() {
+  mk_home; mk_repo; hooks_repo
+  mkdir -p "$KAITO_HOME"; echo '{"hot":["impeccable"]}' > "$KAITO_HOME/config.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' hidden
+  assert_eq "$(ov business)" '"user-invocable-only"' hidden_bundled
+  assert_eq "$(ov helpmekaito)" "" router_listed
+  assert_eq "$(ov impeccable)" "" hot_listed
+  assert_eq "$(ov ponytail-audit)" '"name-only"' hooks_skill_stays_name_only
+  assert_eq "$(ov design-taste-frontend)" '"name-only"' shipped_hooks_skill
+  assert_eq "$(ovfile | grep -o '"name-only"' | wc -l | tr -d ' ')" 2 only_the_hooks_skills
+  grep -q '^listing: hidden\. [0-9]* of [0-9]* skills hidden from Claude' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  n=$(sed -n 's/^listing: hidden\. \([0-9]*\) of .*/\1/p' "$HOME/out")
+  assert_eq "$n" "$(ovfile | grep -o '"user-invocable-only"' | wc -l | tr -d ' ')" summary_count
+}
+
+test_listing_names_gives_the_old_result() {
+  mk_home; mk_repo; hooks_repo
+  mkdir -p "$KAITO_HOME"; echo '{"listing":"names"}' > "$KAITO_HOME/config.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"name-only"' names
+  assert_eq "$(ov ponytail-audit)" '"name-only"' hooks
+  assert_eq "$(ov helpmekaito)" "" router_listed
+  assert_eq "$(ovfile | grep -c 'user-invocable-only')" 0 none_hidden
+  grep -q '^listing: names\. 0 of ' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+}
+
+test_listing_keeps_a_users_own_value() {
+  mk_home; mk_repo
+  mkdir -p "$HOME/.claude"
+  echo '{"skillOverrides":{"better-ui":"off","better-colors":"user-invocable-only","better-layout":"name-only"}}' > "$HOME/.claude/settings.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"off"' off_kept
+  assert_eq "$(ov better-colors)" '"user-invocable-only"' own_hidden_kept
+  assert_eq "$(ov better-layout)" '"user-invocable-only"' name_only_is_ours_so_it_moves
+  assert_eq "$(ov better-motion)" '"user-invocable-only"' others
+  node "$J" set "$HOME/.claude/settings.json" skillOverrides.better-motion '"off"'
+  run_setup --upgrade
+  assert_eq "$(ov better-motion)" '"off"' hand_edit_kept
+  run_setup --uninstall
+  assert_eq "$(ov better-ui)" '"off"' off_after_uninstall
+  assert_eq "$(ov better-motion)" '"off"' hand_edit_after_uninstall
+  assert_eq "$(ov better-colors)" '"user-invocable-only"' own_after_uninstall
+  assert_eq "$(ov better-layout)" "" ours_removed
+  assert_eq "$(ov business)" "" ours_removed_too
+}
+
+test_upgrade_moves_old_name_only_entries_to_hidden() {
+  mk_home; mk_repo; hooks_repo
+  mkdir -p "$KAITO_HOME"; echo '{"listing":"names"}' > "$KAITO_HOME/config.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"name-only"' before
+  rm "$KAITO_HOME/config.json"   # an old install had no listing key
+  run_setup --upgrade
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' converted
+  assert_eq "$(ov ponytail-audit)" '"name-only"' hooks_unchanged
+  # state.json lost: an exact name-only value on a skill we link is still ours
+  node "$J" set "$HOME/.claude/settings.json" skillOverrides.better-colors '"name-only"'
+  rm "$KAITO_HOME/state.json"
+  run_setup --upgrade
+  assert_eq "$(ov better-colors)" '"user-invocable-only"' lost_state
+}
+
+test_switching_listing_back_to_names_converts_ours() {
+  mk_home; mk_repo
+  run_setup
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' hidden
+  node "$J" set "$HOME/.claude/settings.json" skillOverrides.better-colors '"off"'
+  node "$J" set "$KAITO_HOME/config.json" listing '"names"'
+  run_setup --upgrade
+  assert_eq "$(ov better-ui)" '"name-only"' names
+  assert_eq "$(ov better-colors)" '"off"' user_value_kept
+  node "$J" set "$KAITO_HOME/config.json" listing '"hidden"'
+  run_setup --upgrade
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' hidden_again
+}
+
+test_uninstall_removes_both_listing_values() {
+  mk_home; mk_repo; hooks_repo; run_setup
+  [ -n "$(ov better-ui)" ] && [ -n "$(ov ponytail-audit)" ] || exit 1
+  run_setup --uninstall
+  assert_eq "$(ovfile)" "{}" cleaned
+  mk_home; mk_repo; mkdir -p "$KAITO_HOME"; echo '{"listing":"names"}' > "$KAITO_HOME/config.json"; run_setup
+  [ -n "$(ov better-ui)" ] || exit 1
+  run_setup --uninstall
+  assert_eq "$(ovfile)" "{}" cleaned_names
 }
 
 test_user_changed_override_survives() {
@@ -145,13 +238,22 @@ test_purge_refuses_dangerous_home() {
 }
 
 test_lost_state_still_uninstalls_overrides() {
-  mk_home; mk_repo; run_setup
+  mk_home; mk_repo; mkdir -p "$KAITO_HOME"; echo '{"listing":"names"}' > "$KAITO_HOME/config.json"; run_setup
   rm "$KAITO_HOME/state.json"
   run_setup
   assert_eq "$(node "$J" get "$KAITO_HOME/state.json" managed_overrides | grep -c better-ui)" 1 reclaimed
   rm "$KAITO_HOME/state.json"
   run_setup --uninstall
   assert_eq "$(ov better-ui)" "" removed
+  # hidden: with state.json lost the entries are not recognised on re-run (a user-invocable-only value could be the
+  # user's), but uninstall still removes the ones on skills we link
+  mk_home; mk_repo; run_setup
+  rm "$KAITO_HOME/state.json"
+  run_setup
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' kept
+  rm "$KAITO_HOME/state.json"
+  run_setup --uninstall
+  assert_eq "$(ov better-ui)" "" removed_hidden
 }
 
 test_corrupt_files_stop_setup_early() {
@@ -159,7 +261,7 @@ test_corrupt_files_stop_setup_early() {
   echo '{"oops"' > "$KAITO_HOME/state.json"
   "$R/setup" --yes --no-gstack --no-codegraph > "$HOME/out" 2>&1 && exit 1
   "$R/setup" --uninstall > "$HOME/out" 2>&1 && exit 1
-  assert_eq "$(ov better-ui)" '"name-only"' untouched
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' untouched
   assert_no "$KAITO_HOME/.setup.lock"
 }
 
@@ -399,7 +501,7 @@ test_takeover_yes_moves_links_and_uninstall_restores() {
   ! grep -q '^skip' "$HOME/out" || exit 1
   assert_eq "$(cat "$KAITO_HOME/backup/.claude/skills/better-ui/SKILL.md")" mine backup
   assert_link "$HOME/.claude/skills/better-ui" "$KAITO_HOME/store/"
-  assert_eq "$(ov better-ui)" '"name-only"' override
+  assert_eq "$(ov better-ui)" '"user-invocable-only"' override
   st taken_over | grep -qF "$HOME/.claude/skills/better-ui" || exit 1
   st links | grep -qF "$HOME/.claude/skills/better-ui" || exit 1
   run_setup  # a re-run keeps the record and asks nothing
