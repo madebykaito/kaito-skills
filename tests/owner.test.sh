@@ -229,3 +229,56 @@ test_owner_forget_does_not_change_shared_memory() {
   (cd "$d" && sh "$MEM" where) | grep -q '^learn: shared lesson \[L' || exit 1
   (cd "$d" && sh "$MEM" note owner 'sk-''abcdefghijklmnopqrstuv' --owner lumen-tea > /dev/null 2>&1); assert_eq "$?" 2 key-note
 }
+
+# A fictional sent-mail export with two plain-text messages.
+sent_mbox() {
+  cat > "$1" <<'MAIL'
+From fixture@example.com Mon Jan  1 00:00:00 2026
+From: Fixture <fixture@example.com>
+To: buyer@example.com
+Subject: Tea samples
+Content-Type: text/plain; charset=utf-8
+
+Hi there. The samples ship on Friday. Tell me which blend you liked.
+
+From fixture@example.com Tue Jan  2 00:00:00 2026
+From: Fixture <fixture@example.com>
+To: buyer@example.com
+Subject: Invoice
+Content-Type: text/plain; charset=utf-8
+
+Thanks. The invoice is attached. A private detail stays out.
+
+MAIL
+}
+
+test_voice_for_owner_writes_owner_file() {
+  mk_home; sent_mbox "$HOME/sent.mbox"
+  lumen
+  python3 "$REPO/business/scripts/kaito-voice.py" "$HOME/sent.mbox" --owner lumen-tea > "$HOME/o" || exit 1
+  grep -q '^voice=.*/owners/lumen-tea/voice.md$' "$HOME/o" || { cat "$HOME/o"; exit 1; }
+  grep -q '2 sent messages' "$KAITO_HOME/owners/lumen-tea/voice.md" || exit 1
+  grep -rq 'private detail' "$KAITO_HOME" && exit 1
+  # the user's voice pillar is not touched by an owner run
+  assert_no "$KAITO_HOME/memory/handoff/voice.md"
+}
+
+test_voice_without_owner_goes_to_the_pillar() {
+  mk_home; sent_mbox "$HOME/sent.mbox"
+  ph=$(mktemp -d)
+  if (cd "$ph" && HOME="$ph" KAITO_HOME="$ph/k" sh "$REPO/helpmekaito/scripts/kaito-mem.sh" pillars status) > /dev/null 2>&1; then
+    python3 "$REPO/business/scripts/kaito-voice.py" "$HOME/sent.mbox" > "$HOME/o" 2>&1 || { cat "$HOME/o"; exit 1; }
+    v="$KAITO_HOME/memory/handoff/voice.md"
+    grep -q "^voice=$v$" "$HOME/o" || { cat "$HOME/o"; exit 1; }
+    grep -q '^\*\*Email\.\*\* From 2 sent messages: .*(inferred)$' "$v" || { cat "$v"; exit 1; }
+    # a second run replaces the line, never adds a second one
+    python3 "$REPO/business/scripts/kaito-voice.py" "$HOME/sent.mbox" > /dev/null 2>&1 || exit 1
+    assert_eq "$(grep -c '^\*\*Email\.\*\*' "$v")" 1 one_line
+  else
+    rc=0; python3 "$REPO/business/scripts/kaito-voice.py" "$HOME/sent.mbox" > "$HOME/o" 2>&1 || rc=$?
+    assert_eq "$rc" 1 refused_without_pillars
+    grep -q '^kaito-voice: could not write the voice pillar' "$HOME/o" || { cat "$HOME/o"; exit 1; }
+  fi
+  grep -rq 'private detail' "$KAITO_HOME" && exit 1
+  assert_no "$KAITO_HOME/owners"
+}

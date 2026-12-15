@@ -17,6 +17,17 @@ helpmekaito keeps kaito-skills current and can remove it. `K=~/.kaito/store/help
 
   Name the route for the task in the same reply, and continue it whatever the answer is. Never say it was upgraded before `upgrade` printed `upgraded:`.
 
+## Memory pillars after an upgrade
+
+Every upgrade, and `sh $K upgrade` even when it prints `up to date`, ends with the pillar steps (`sh $K pillars` runs them alone). They print nothing when the seven pillars are in place. Otherwise each line starts with `pillars:`; relay it in one line:
+
+- `pillars: made 7 memory pillars ...`: a fresh set from templates. Run the one-batch interview from `pillars gaps` this session.
+- `pillars: added <names> ...`: only those files were missing and are now blank. Fill them the same way.
+- `pillars: backed up memory first: <path>`, then `pillars: moved <names> to the new layout`: older pillars gained the new sections and kept every line. Give the backup path.
+- `pillars: moved global memory into preferences.md and founder.md`: this happens once per machine. Nothing was dropped; `global.md` is in `.archive/`.
+
+Never re-run init or migrate by hand to "fix" a pillar: they never overwrite, and a restore is `kaito-mem.sh restore <date>`.
+
 ## When the user asks
 
 These skip routing.

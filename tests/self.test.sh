@@ -286,3 +286,37 @@ test_uninstall_uses_the_installed_setup() {
   self uninstall --yes > "$HOME/o" 2>&1 || { cat "$HOME/o"; exit 1; }
   assert_no "$KAITO_HOME/store"
 }
+
+# has_pillars: module A's pillars command is in this tree (probed in a scratch home).
+has_pillars() {
+  ph=$(mktemp -d)
+  (cd "$ph" && HOME="$ph" KAITO_HOME="$ph/k" sh "$REPO/helpmekaito/scripts/kaito-mem.sh" pillars status) > /dev/null 2>&1
+}
+
+test_upgrade_runs_pillar_steps() {
+  mk_install
+  hd="$KAITO_HOME/memory/handoff"
+  rm -rf "$hd"
+  release 1.5.0
+  self upgrade > "$HOME/o" 2>&1 || { cat "$HOME/o"; exit 1; }
+  grep -q '^upgraded: 1.4.0 -> 1.5.0$' "$HOME/o" || { cat "$HOME/o"; exit 1; }
+  if has_pillars; then
+    grep -q '^pillars: made 7 memory pillars' "$HOME/o" || { cat "$HOME/o"; exit 1; }
+    assert_file "$hd/founder.md"
+    # Up to date: upgrade still puts back a missing pillar and leaves the others as they are.
+    # a line of the user's, above the layout marker that stays last
+    { sed '$d' "$hd/state.md"; echo "- kept line"; tail -n 1 "$hd/state.md"; } > "$HOME/state.new" && mv "$HOME/state.new" "$hd/state.md"
+    cp "$hd/state.md" "$HOME/state.before"
+    rm "$hd/voice.md"
+    self upgrade > "$HOME/o" 2>&1 || { cat "$HOME/o"; exit 1; }
+    grep -q '^up to date: 1.5.0$' "$HOME/o" && grep -q '^pillars: added voice from blank templates' "$HOME/o" || { cat "$HOME/o"; exit 1; }
+    assert_file "$hd/voice.md"
+    cmp -s "$hd/state.md" "$HOME/state.before" || { echo "  state.md changed"; exit 1; }
+  else
+    grep -q '^pillars:' "$HOME/o" && { cat "$HOME/o"; exit 1; }
+    assert_no "$hd"
+    self pillars > "$HOME/o" 2>&1 || exit 1
+    assert_eq "$(cat "$HOME/o")" "" quiet_without_pillars
+  fi
+  return 0
+}

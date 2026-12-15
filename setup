@@ -1,6 +1,7 @@
 #!/bin/sh
 # Install kaito-skills into $KAITO_HOME/store and link them per agent.
-# Usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--no-hooks] [--uninstall] [--purge]
+# Usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--no-hooks] [--capture on|off]
+#                [--uninstall] [--purge]
 set -eu
 
 # Windows runs this under Git Bash (MSYS2). Paths stay in /c/Users form here; cygpath converts.
@@ -16,7 +17,10 @@ fi
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 CODEX_SKILL_DIRS="$HOME/.agents/skills"
 CLAUDE_SKILLS="$HOME/.claude/skills"
-LINK_DIRS="$CLAUDE_SKILLS $HOME/.agents/skills $CODEX_DIR/skills"
+# Cursor loads skills and hooks from ~/.cursor. It gets the same links as Codex, only when Cursor is installed.
+CURSOR_DIR="$HOME/.cursor"
+CURSOR_SKILLS="$CURSOR_DIR/skills"
+LINK_DIRS="$CLAUDE_SKILLS $HOME/.agents/skills $CODEX_DIR/skills $CURSOR_SKILLS"
 
 # KAITO_SETUP_REPO: kaito-self.sh runs a copy of this file against the store when the clone is gone (uninstall only).
 REPO_L="${KAITO_SETUP_REPO:-$(cd "$(dirname "$0")" && pwd)}"
@@ -30,8 +34,13 @@ NUDGE_LINE='For design, motion, copy, SEO, video, media, research or code-qualit
 J="$REPO/helpmekaito/scripts/kaito-json.mjs"
 SYNC="$REPO/helpmekaito/scripts/kaito-sync.mjs"
 
-GSTACK=1 CODEGRAPH=1 HOOKS=1 UNINSTALL=0 PURGE=0 YES=0 UPGRADE=0 REASK=0
-for a in "$@"; do
+USAGE="usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--no-hooks] [--capture on|off] [--uninstall] [--purge]"
+GSTACK=1 CODEGRAPH=1 HOOKS=1 UNINSTALL=0 PURGE=0 YES=0 UPGRADE=0 REASK=0 CAPTURE=""
+while [ $# -gt 0 ]; do
+  a=$1; shift
+  case "$a" in
+    --capture=*) a=${a#--capture=}; set -- "$a" "$@"; a=--capture ;;
+  esac
   case "$a" in
     --yes) YES=1 ;;
     --duplicates) REASK=1 ;;  # ask again about duplicates an earlier run said no to
@@ -41,7 +50,9 @@ for a in "$@"; do
     --no-hooks) HOOKS=0 ;;  # kept as "hooks": false in config.json, so later upgrades leave them off
     --uninstall) UNINSTALL=1 ;;
     --purge) UNINSTALL=1 PURGE=1 ;;
-    *) echo "usage: ./setup [--yes] [--upgrade] [--duplicates] [--no-gstack] [--no-codegraph] [--no-hooks] [--uninstall] [--purge]" >&2; exit 2 ;;
+    --capture)  # prompt capture for the weekly review: the answer for runs with no terminal
+      case "${1:-}" in on|off) CAPTURE=$1; shift ;; *) echo "$USAGE" >&2; exit 2 ;; esac ;;
+    *) echo "$USAGE" >&2; exit 2 ;;
   esac
 done
 
@@ -321,8 +332,11 @@ link_all() {
   for n in $HOT; do has "$n" "$SKILLS" && codex="$codex $n"; done
   link_dir "$CLAUDE_SKILLS" "$SKILLS $GS"
   for d in $CODEX_SKILL_DIRS; do link_dir "$d" "$codex"; done
+  cursor=0
+  if [ -d "$CURSOR_DIR" ]; then cursor=1; link_dir "$CURSOR_SKILLS" "$codex"; fi
   for d in $LINK_DIRS; do
-    [ "$d" = "$CLAUDE_SKILLS" ] || has "$d" "$CODEX_SKILL_DIRS" || unlink_dir "$d" ""
+    [ "$d" = "$CLAUDE_SKILLS" ] || has "$d" "$CODEX_SKILL_DIRS" || { [ "$d" = "$CURSOR_SKILLS" ] && [ "$cursor" = 1 ]; } ||
+      unlink_dir "$d" ""
   done
 }
 
@@ -637,7 +651,13 @@ learn_hooks_stage() {
     if rc=$(node "$hk" install "$CODEX_DIR/hooks.json" codex "$hk" 2>&1); then where="Claude Code and Codex (trust them once with /hooks in Codex)"
     else echo "warning: could not add the kaito hooks to Codex: $rc"; rc=""; fi
   fi
-  if [ "$r" = installed ] || [ "$rc" = installed ]; then echo "hooks: learning-loop hooks added for $where. Turn off: ./setup --no-hooks"; fi
+  # Cursor: only when this kaito-hook.mjs knows the cursor host. An older one refuses it, and that is not an error.
+  ru=""
+  if [ -d "$CURSOR_DIR" ]; then
+    ru=$(node "$hk" install "$CURSOR_DIR/hooks.json" cursor "$hk" 2>/dev/null) || ru=""
+    [ "$ru" != installed ] || where="$where and Cursor"
+  fi
+  if [ "$r" = installed ] || [ "$rc" = installed ] || [ "$ru" = installed ]; then echo "hooks: learning-loop hooks added for $where. Turn off: ./setup --no-hooks"; fi
 }
 remove_learn_hooks() {
   hk="$REPO/helpmekaito/scripts/kaito-hook.mjs"
@@ -646,6 +666,10 @@ remove_learn_hooks() {
   node "$hk" uninstall "$SETTINGS" claude >/dev/null || echo "warning: could not remove the kaito hooks from $SETTINGS"
   if [ -f "$CODEX_DIR/hooks.json" ]; then
     node "$hk" uninstall "$CODEX_DIR/hooks.json" codex >/dev/null || echo "warning: could not remove the kaito hooks from $CODEX_DIR/hooks.json"
+  fi
+  # An older kaito-hook.mjs has no cursor host and so never installed there: its refusal is not an error.
+  if [ -f "$CURSOR_DIR/hooks.json" ] && grep -q 'kaito-hook\.mjs' "$CURSOR_DIR/hooks.json"; then
+    node "$hk" uninstall "$CURSOR_DIR/hooks.json" cursor >/dev/null 2>&1 || echo "warning: could not remove the kaito hooks from $CURSOR_DIR/hooks.json"
   fi
 }
 
@@ -661,6 +685,32 @@ codexwrite_stage() {
   case "$(mem_path)/" in "$KAITO_HOME"/*) ;; *) wr="$wr, \"$(mem_path)\"" ;; esac
   add_block "$c" "# kaito:begin" "# kaito:end" "[sandbox_workspace_write]
 writable_roots = [$wr]"
+}
+
+# Prompt capture (config telemetry.prompts) feeds the weekly review. Off unless the user says yes. --capture sets it;
+# otherwise a person is asked once (a terminal, or KAITO_ANSWERS capture=y|n). No one to ask: it stays off, unasked.
+capture_stage() {
+  case "$CAPTURE" in on|off) ;; *)
+    [ -z "$(node "$J" get "$CONFIG" telemetry.prompts)" ] || return 0
+    answered capture || return 0
+    echo "Prompt capture: the text of each prompt you type is kept on this machine, with secrets removed, in $KAITO_HOME/telemetry/prompts.jsonl for 90 days. The weekly review reads it to learn your shorthand and corrections. Nothing is sent anywhere. Turn it off any time: kaito-mem.sh capture off"
+    if ask capture "Turn on prompt capture?" n; then CAPTURE=on; else CAPTURE=off; fi ;;
+  esac
+  if [ "$CAPTURE" = on ]; then
+    node "$J" set "$CONFIG" telemetry.prompts true
+    echo "capture: on. Prompts are kept in $KAITO_HOME/telemetry/prompts.jsonl, secrets removed, for 90 days. Turn off: kaito-mem.sh capture off"
+  else
+    node "$J" set "$CONFIG" telemetry.prompts false
+    echo "capture: off. Turn on: kaito-mem.sh capture on"
+  fi
+}
+
+# The memory pillars (handoff/ in the memory folder): made from templates on a fresh install, moved to the current
+# layout on an upgrade, never overwritten. kaito-self.sh holds the steps, so its upgrade runs the same ones.
+pillars_stage() {
+  ks="$STORE/helpmekaito/scripts/kaito-self.sh"
+  [ -f "$ks" ] || return 0
+  KAITO_HOME="$KAITO_HOME" sh "$ks" pillars || :
 }
 
 consent_uninstall() {
@@ -862,4 +912,6 @@ nudge_stage
 hook_stage
 learn_hooks_stage
 codexwrite_stage
+capture_stage
+pillars_stage
 summary

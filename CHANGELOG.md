@@ -4,6 +4,18 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- Setup makes the seven memory pillars from templates on a fresh install and ends with one line: the first session fills them with one short interview. On an upgrade it adds missing pillars, backs up memory and moves older ones to the current layout, and once per machine moves `global.md` into the pillars. It never overwrites a pillar. `kaito-self.sh upgrade` runs the same steps and relays what they did.
+- Cursor: setup links `helpmekaito` and the hot list into `~/.cursor/skills` and adds the kaito hooks to `~/.cursor/hooks.json` when `~/.cursor` exists. Uninstall removes both and keeps your own entries.
+- Prompt capture consent: setup asks once in a terminal, `--capture on|off` answers for scripted runs, and the default is off.
+- `kaito-voice.py` with no `--owner` writes your own email habits into the voice pillar as an inferred line. With an owner it works as before.
+
+### Changed
+
+- `business` says where each fact lives: one short block per business in `entities.md`, brand voice, ICP and offers only in the owner folder, and your own voice in the voice pillar.
+- README: sections on the memory pillars, prompt capture, telemetry and the weekly review, and two known limits.
+
 ## [1.8.1] - 2026-12-13
 
 A local Reel pipeline. One project folder, shared by every Reel skill, follows `video-script/references/contract.md`.
