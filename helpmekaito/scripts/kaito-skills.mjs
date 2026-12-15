@@ -182,11 +182,22 @@ function undomained() {
   for (const s of need) say(`needs_domain: ${s.name}${s.desc ? `: ${s.desc}` : ''}`);
   if (need.length) say(`set each from its description: kaito-mem.sh skills domain <name> ${DOMAINS.join('|')}`);
 }
-// kinds: what a route to these names loads, local before user before store, as list orders them
-function kinds(csv) {
-  const own = new Set(locals().map((s) => s.name)), x = index(), disk = onDisk();
-  say(String(csv || '').split(',').map((n) => n.trim()).filter(Boolean)
-    .map((n) => (own.has(n) ? `${n}=local` : isUser(x, n, disk) ? `${n}=user` : '')).filter(Boolean).join(','));
+// kinds <names> [<chosen>]: the copy each routed skill ran. chosen ("local|user|store" for the first name, or
+// "<name>=<kind>,...") is what the router picked; else local before user before store, as list orders them, and a weak
+// copy counts as store, since the router passes over it.
+function kinds(csv, chosen = '') {
+  const names = String(csv || '').split(',').map((n) => n.trim()).filter(Boolean), want = {};
+  for (const kv of String(chosen).split(',').filter((v) => v.trim())) {
+    const m = /^\s*(?:([^=]+?)\s*=\s*)?(local|user|store)\s*$/.exec(kv);
+    if (!m) die(2, 'kaito-mem: --kind takes local|user|store, or <name>=<kind>,...');
+    want[m[1] || names[0]] = m[2];
+  }
+  const own = new Set(locals().map((s) => s.name)), x = index(), disk = onDisk(), rs = runs();
+  say(names.map((n) => {
+    if (Object.hasOwn(want, n)) return want[n] === 'store' ? '' : `${n}=${want[n]}`;
+    const k = own.has(n) ? 'local' : isUser(x, n, disk) ? 'user' : '';
+    return k && !mark(tally(rs, n, k)).startsWith('weak') ? `${n}=${k}` : '';
+  }).filter(Boolean).join(','));
 }
 function target(name, domain) {
   needDomain(domain);
@@ -230,7 +241,7 @@ function text(f) {
 }
 const binary = (f) => text(f) === null;
 // QUOTED: a quoted credential key with a quoted value ("password": "x", 'client_secret': 'y'), on top of redact
-const QUOTED = /(["'])[A-Za-z0-9_.-]*(?:api[_-]?key|token|secret|passw(?:or)?d|pwd|private[_-]?key|credentials?|auth)\1\s*[:=]\s*(["'])[^"'\n]+\2/i;
+const QUOTED = /(["'])[A-Za-z0-9_.-]*(?:api[_-]?key|token|secret|passw(?:or)?d|pwd|private[_-]?key|credentials?|auth)\1\s*[:=]\s*(?:"(?:[^"\\\n]|\\.)+"|'(?:[^'\\\n]|\\.)+')/i;
 const total = (files) => files.reduce((a, f) => a + f.buf.length, 0);
 const count = (files) => `${files.length} file${files.length === 1 ? '' : 's'}, ${total(files)} bytes`;
 function noSecrets(files) {
@@ -277,7 +288,12 @@ function promote(name, apply, want) {
     say(`from: ${p.from}`); say(`to: ${p.to}`);
     for (const f of p.files) say(`  ${f.path} ${f.buf.length} bytes${binary(f) ? ' (binary, not checked for secrets)' : ''}`);
     if (p.old) say(`replaces: the copy already there (${count(p.old)})`);
-    const m = mark(tally(runs(), name, (slug) => SLUGS.includes(slug)));
+    const m = mark(tally(runs(), name, 'local'));
+    const cur = getProposal(K, p.id);
+    if (cur?.status === 'applying') {
+      if (nowMs() - new Date(cur.applying_since).getTime() < STALE) die(1, `kaito-mem: proposal ${p.id} is being applied now; nothing was changed`);
+      recover(name);  // a stale applying: the apply stopped part way, so its partial copy goes and the old copy comes back
+    }
     say(`record in this repo: ${m || 'none'}`);
     for (const q of proposals(K)) if (q.kind === 'promote' && q.target === name && q.status === 'open' && q.id !== p.id) saveProposal(K, { ...q, status: 'superseded', decided: now });
     saveProposal(K, { id: p.id, kind: 'promote', target: name, section: '', old: '', new: p.to, evidence: m, root: ROOT, created: now, status: 'open' });
@@ -285,18 +301,32 @@ function promote(name, apply, want) {
     return;
   }
   if (want && want !== p.id) die(1, `kaito-mem: proposal ${want} is not ${name} as it is now (that would be ${p.id}); propose again. Nothing was copied`);
-  // the proposal lock: a reject waits for this copy, or this copy sees the reject and stops
-  let q;
-  try { proposalLock(K, p.id, () => {
-    q = getProposal(K, p.id);
+  // The proposal lock is held only to change the status, never for the copy: open -> applying (a reject now refuses),
+  // copy, then applying -> applied, or back to open when the copy fails.
+  const busy = (err, what) => (err instanceof Exit ? err : new Exit(1, err.message === 'closeout state is busy' ? `kaito-mem: ${what} is busy; nothing was copied` : `kaito-mem: ${err.message}; nothing was copied`));
+  const step = (fn) => { try { return proposalLock(K, p.id, fn); } catch (err) { throw busy(err, `proposal ${p.id}`); } };
+  step(() => {
+    const q = getProposal(K, p.id);
     if (q?.kind !== 'promote' || q.target !== name || q.status !== 'open') die(1, `kaito-mem: no open proposal for ${name} as it is now; run kaito-mem.sh skills promote ${name}, show it to the user, then --apply. Nothing was copied`);
-    copy(p, name, now);
-    saveProposal(K, { ...q, status: 'applied', decided: now });
-  }); } catch (err) {
-    if (err instanceof Exit) throw err;
-    die(1, err.message === 'closeout state is busy' ? `kaito-mem: proposal ${p.id} is busy (a review apply or reject is running); nothing was copied` : `kaito-mem: ${err.message}; nothing was copied`);
+    saveProposal(K, { ...q, status: 'applying', applying_since: now });
+  });
+  try { copy(p, name, now); } catch (err) {
+    step(() => { const q = getProposal(K, p.id); if (q?.status === 'applying') saveProposal(K, { ...q, status: 'open', applying_since: undefined }); });
+    throw busy(err, 'the promoted skills folder');
   }
+  step(() => saveProposal(K, { ...getProposal(K, p.id), status: 'applied', applying_since: undefined, decided: now }));
   say(`promoted ${name}: ${count(p.files)} in ${p.to}`);
+}
+const STALE = 10 * 60e3;  // an applying older than this is a crash, not a copy still running
+// recover <name>: after a crash in copy, drop its temp folders and put an old copy that was moved aside back
+function recover(name) {
+  userHome();
+  userLock(() => {
+    const left = [...onDisk()].filter((n) => n.startsWith(`.${name}.`) && n.endsWith('.tmp'));
+    const old = left.find((n) => n.startsWith(`.${name}.old.`));
+    if (old && !onDisk().has(name)) fs.renameSync(path.join(USER, old), path.join(USER, name));
+    for (const n of left) if (onDisk().has(n)) fs.rmSync(path.join(USER, n), { recursive: true, force: true });
+  });
 }
 function copy(p, name, now) {
   userLock(() => {
@@ -342,7 +372,7 @@ function demote(name, apply) {
 function main([cmd, ...a]) {
   switch (cmd) {
     case 'list': return list(a[0] || '');
-    case 'kinds': return kinds(a[0]);
+    case 'kinds': return kinds(a[0], a[1] || '');
     case 'merge': return merge();
     case 'undomained': return undomained();
     case 'target': return target(a[0], a[1]);

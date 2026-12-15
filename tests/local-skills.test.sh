@@ -383,3 +383,61 @@ test_backup_keeps_every_promoted_file() {
   b=$(mem backup | sed -n 's/^backup: //p'); [ -n "$b" ] || exit 1
   for f in notes/sample.42.tmp notes/.lock/x notes/.a.icloud; do assert_file "$b/.local-skills/$f"; done
 }
+
+# A: the copy runs outside the proposal lock, with the proposal marked applying; a failed copy puts it back
+test_apply_marks_the_proposal_applying() {
+  setup; skill notes "Notes"; record > /dev/null
+  id=$(mem skills promote notes | sed -n 's/^proposal \(P[0-9a-f]*\): .*/\1/p')
+  mkdir "$KAITO_HOME/.local-skills.lock"  # the copy waits on the promoted skills lock, then gives up
+  (mem skills promote notes --apply > "$HOME/out" 2>&1; echo $? > "$HOME/rc") &
+  sleep 1
+  mem review show "$id" | grep -q '"status": "applying"' || { mem review show "$id"; wait; exit 1; }
+  mem review reject "$id" > /dev/null 2>&1; [ "$?" != 0 ] || { echo 'rejected while applying'; wait; exit 1; }
+  wait
+  assert_eq "$(cat "$HOME/rc")" 1 copy_failed
+  mem review show "$id" | grep -q '"status": "open"' || { mem review show "$id"; exit 1; }
+  assert_no "$L/notes"; rmdir "$KAITO_HOME/.local-skills.lock"
+  # a stale applying (a crash) is set back to open by proposing again
+  f="$T/proposals/$id.json"
+  node -e 'const fs = require("fs"), f = process.argv[1], p = JSON.parse(fs.readFileSync(f, "utf8"));
+    fs.writeFileSync(f, JSON.stringify({ ...p, status: "applying", applying_since: "2020-01-01T00:00:00Z" }))' "$f" || exit 1
+  mem skills promote notes --apply 2>/dev/null; assert_eq "$?" 1 applying_refused
+  mem skills promote notes > /dev/null || exit 1
+  mem skills promote notes --apply > /dev/null || exit 1
+  mem review show "$id" | grep -q '"status": "applied"' || exit 1
+}
+
+# B: a quoted value ends at its real closing quote, escapes included
+test_quoted_values_end_at_their_closing_quote() {
+  setup; skill notes "Notes"; record > /dev/null; d="$P/.claude/skills/notes"
+  for j in '{"password":"a'"'"'b"}' '{"password":"a\"b"}' "{'token': 'x\\'y'}"; do
+    printf '%s\n' "$j" > "$d/c.json"
+    mem skills promote notes > /dev/null 2>&1; assert_eq "$?" 1 "json: $j"
+  done
+  out=$(node -e 'import(process.argv[1]).then((m) => console.log(m.redact(process.argv[2])))' "$REPO/helpmekaito/scripts/kaito-ledger.mjs" '{"password": "ab\"cd efgh", "n": 1}')
+  case "$out" in *efgh*|*cd*) echo "left behind: $out"; exit 1 ;; esac
+  case "$out" in *'"n": 1'*) ;; *) echo "cut too much: $out"; exit 1 ;; esac
+}
+
+# C: the route records the kind chosen; a weak local copy the router passed over counts as store
+test_route_records_the_chosen_kind() {
+  setup; skill notes "Notes"; record > /dev/null
+  for o in failed failed failed; do ran notes "$o"; done
+  last() { grep '"t":"route"' "$T/routes.jsonl" | tail -n 1; }
+  mem pillars load --skill notes --task 'notes' --session s-1 --tier haiku > /dev/null 2>&1
+  last | grep -q '"kinds"' && { echo 'weak local recorded as local'; last; exit 1; }
+  mem pillars load --skill notes --kind local --task 'notes' --session s-2 --tier haiku > /dev/null 2>&1
+  last | grep -q '"kinds":{"notes":"local"}' || { last; exit 1; }
+  skill plans "Plans"; record > /dev/null
+  mem pillars load --skill plans --kind store --task 'plans' --session s-3 --tier haiku > /dev/null 2>&1
+  last | grep -q '"kinds"' && { echo 'store chosen, local recorded'; last; exit 1; }
+  mem pillars load --skill plans --chain notes --kind 'notes=local' --task 'x' --session s-4 --tier haiku > /dev/null 2>&1
+  last | grep -q '"kinds":{"plans":"local","notes":"local"}' || { last; exit 1; }
+}
+
+# D: the promotion shows the same record as where --skills
+test_promote_preview_shows_the_record() {
+  setup; skill notes "Notes"; record > /dev/null
+  for o in done done done; do ran notes "$o"; done
+  mem skills promote notes | grep -qx 'record in this repo: ok 3/3' || { mem skills promote notes; exit 1; }
+}

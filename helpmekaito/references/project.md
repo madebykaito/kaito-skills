@@ -51,7 +51,7 @@ The domain is one of the twelve in `SKILL.md` step 2. `record` takes it from `do
 - `ok`: at least 3 finished and done is half or more.
 - `new`: 1 or 2 finished. No tag: none finished.
 
-Order: `ok`, then `new` and untagged, then `weak`; inside a group the higher share of done first (untagged counts as half), then more finished tasks. A record counts only the tasks that ran that copy: `pillars load` records in the route whether each skill came from this repo (`local`), the user store (`user`) or the store, and a route without that counts as store. A local skill is judged on this repo's tasks, a user skill on its tasks in every repo. An end closes one route only.
+Order: `ok`, then `new` and untagged, then `weak`; inside a group the higher share of done first (untagged counts as half), then more finished tasks. A record counts only the tasks that ran that copy: `pillars load` records in the route whether each skill came from this repo (`local`), the user store (`user`) or the store, and a route without that counts as store. Pass the copy you chose with `pillars load ... --kind local|user|store` (or `<name>=<kind>,...` for a chain); without it a `weak` copy is recorded as store. A local skill is judged on this repo's tasks, a user skill on its tasks in every repo. An end closes one route only.
 
 ### Promote and demote
 
@@ -64,4 +64,4 @@ A local skill that has proved itself can work in every repo, on this machine onl
 
 `sh $M skills demote <name>` lists what it would delete; after the user says yes, `--apply` deletes that copy. It takes only the exact name of a promoted skill. The repo's own skill stays.
 
-Promote, demote, `skills domain` and `restore` refuse when `~/.kaito/local-skills` is a link or a file. `review apply <id>` applies that proposal only if the files still match it; a reject and an apply never both win.
+Promote, demote, `skills domain` and `restore` refuse when `~/.kaito/local-skills` is a link or a file. `review apply <id>` applies that proposal only if the files still match it; a reject and an apply never both win. A crash during the copy leaves the proposal `applying`: after ten minutes, run `skills promote <name>` again, which removes the partial copy and reopens it.

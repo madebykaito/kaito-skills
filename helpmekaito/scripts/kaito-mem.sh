@@ -31,22 +31,23 @@ here=$(dirname "$0")
 if [ "${1:-}" = pillars ]; then
   shift
   [ "${1:-}" = load ] || exec node "$here/kaito-pillars.mjs" "$@"
-  # load also takes the route's --tier, --plan, --chain and --parallel, so one command records the route too.
-  n=$#; i=0; sk=""; sid=""; tier=""; plan=""; chain=""; par=""; prev=""
+  # load also takes the route's --tier, --plan, --chain, --parallel and --kind, so one command records the route too.
+  n=$#; i=0; sk=""; sid=""; tier=""; plan=""; chain=""; par=""; kind=""; prev=""
   while [ "$i" -lt "$n" ]; do
     a=$1; shift; i=$((i + 1))
     case "$prev" in
       --tier) tier=$a; prev=""; continue ;; --plan) plan=$a; prev=""; continue ;;
-      --chain) chain=$a; prev=""; continue ;; --parallel) par=$a; prev=""; continue ;;
+      --chain) chain=$a; prev=""; continue ;; --parallel) par=$a; prev=""; continue ;; --kind) kind=$a; prev=""; continue ;;
       --skill) sk=$a ;; --session) sid=$a ;;
     esac
-    case "$a" in --tier|--plan|--chain|--parallel) prev=$a; continue ;; esac
+    case "$a" in --tier|--plan|--chain|--parallel|--kind) prev=$a; continue ;; esac
     case "$prev" in --skill|--session|--pillars|--task|--budget|--core) prev="" ;; *) prev=$a ;; esac
     set -- "$@" "$a"
   done
   [ -n "$sk" ] || exec node "$here/kaito-pillars.mjs" "$@"
-  # kinds: which of the skills run from this repo (local) or the user store (user); the record counts each copy apart
-  kinds=$(sh "$0" skills kinds "$sk${chain:+,$chain}" < /dev/null 2>/dev/null) || kinds=""
+  # kinds: the copy each skill ran, from this repo (local) or the user store (user); --kind is the router's choice, else
+  # it is found, and a weak local or user copy counts as store. The record counts each copy apart.
+  kinds=$(sh "$0" skills kinds "$sk${chain:+,$chain}" "$kind" < /dev/null 2>/dev/null) || kinds=""
   KAITO_HOME="${KAITO_HOME:-$HOME/.kaito}" node "$here/kaito-telemetry.mjs" telemetry route --skill "$sk" --tier "${tier:-session}" ${kinds:+--kinds "$kinds"} \
     ${sid:+--session "$sid"} ${plan:+--plan "$plan"} ${chain:+--chain "$chain"} ${par:+--parallel "$par"} > /dev/null 2>&1 || :
   prc=0; node "$here/kaito-pillars.mjs" "$@" || prc=$?
@@ -476,7 +477,7 @@ case "${1:-}" in
     put local_skill "" sklmerge
     ;;
   skills)
-    [ "${2:-}:$#" != kinds:3 ] || { skl kinds "$3"; exit; }
+    case "${2:-}:$#" in kinds:3|kinds:4) skl kinds "$3" "${4:-}"; exit ;; esac
     su="usage: kaito-mem.sh skills domain <name> <domain> | skills stats [--repo|--all] [--skill <name>] [--json] | skills promote|demote <name> [--apply]"
     case "${2:-}:$#" in
       domain:4)
