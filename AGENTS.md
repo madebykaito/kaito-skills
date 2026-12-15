@@ -9,3 +9,11 @@
 - Tests use local fixtures and never reach real services. Build agents run only their own test files. The lead runs the full `tests/run.sh` suite once on the combined branch. CI runs it in every test job.
 - Ship working behavior with no runtime stubs.
 - Write short, plain docs. Use direct sentences and skip em dashes and marketing filler.
+
+## Routing
+
+- The router reads at most three files for a task part: `helpmekaito/SKILL.md`, one domain table, and one bundle index when a domain row links it (`../bundles/<bundle>.md`). It never reads a second index.
+- A domain table has at most 15 skill rows. Over the cap, or when one bundle's family fills most of a table, keep the common first pick and any skill an overlap rule needs as rows, and collapse the long tail into one row that links the bundle index and says what the family covers.
+- A skill is routed when a row names it or it is a member of a bundle that a row links. `check-routes.sh` also fails on a table over the cap, a link to a missing bundle, and a skill named in rows of two tables with no overlap rule.
+- Keep each bundle `use` line near 50 characters. A skill that keys the entities and voice pillars sits within a few hundred bytes of the 5000 token ceiling on a three-read route. Check with `node tools/measure-route.mjs <skill>@<domain>`.
+- Before a release, run `node tools/route-eval.mjs --cmd "<command that reads a prompt on stdin and prints the answer>"` to see how well a model picks. It is manual and not part of CI.
