@@ -93,7 +93,7 @@ Setup adds a few hooks so `helpmekaito` does not depend on the model remembering
 
 | Event | What it does |
 |---|---|
-| SessionStart | Loads the memory for the folder into the session. |
+| SessionStart | Loads the memory for the folder and your core rules from `preferences.md` into the session. |
 | UserPromptSubmit | Keeps a short, secret-free excerpt of a correction ("no, use pnpm") in a local inbox. |
 | Stop | Once per session, asks for the closeout when a routed task has none. |
 | PreCompact | Keeps the open task and the user's corrections in the summary. |

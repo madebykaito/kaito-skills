@@ -302,6 +302,70 @@ test_loaded_line_and_telemetry() {
   home; assert_eq "$(pl load)" 'loaded: none bytes=0' empty
 }
 
+test_load_core_prints_only_the_core_sections() {
+  filled
+  out=$(pl load --core preferences); assert_eq "$?" 0 rc
+  assert_eq "$(printf '%s\n' "$out" | grep '^#')" '# Preferences
+## Before acting
+## While working
+## Approval and safety' headings
+  has "$out" 'Show every client email before sending.'; hasnt "$out" 'loaded:'
+  assert_no "$KAITO_HOME/telemetry"; mkdir -p "$KAITO_HOME/telemetry"
+  pl load --core preferences > /dev/null; assert_no "$KAITO_HOME/telemetry/routes.jsonl"
+  pl load --core nonsense > /dev/null 2>&1; assert_eq "$?" 2 'bad pillar'
+  pl load --core 2> /dev/null; assert_eq "$?" 2 'no value'
+}
+
+# long_core: a preferences file whose core sections are far over the hook ceiling
+long_core() {
+  home; mkdir -p "$H"
+  { printf '# Preferences\n\n## Before acting\n- A guess about reading (inferred)\n'
+    i=0; while [ $i -lt 60 ]; do echo "- Rule $i about reading the repo before acting"; i=$((i + 1)); done
+    printf '\n## Writing\n- Short sentences.\n\n## Approval and safety\n- Ask before sending.\n\n<!-- kaito-pillar: preferences v1 -->\n'; } > "$H/preferences.md"
+}
+
+test_load_core_ceiling() {
+  long_core
+  out=$(pl load --core preferences); n=$(printf %s "$out" | wc -c)
+  [ "$n" -le 1600 ] && [ "$n" -gt 1400 ] || { echo "  core: $n"; exit 1; }
+  hasnt "$out" '(inferred)'; has "$out" '- Rule 0 about'
+  n=$(pl load --core preferences --budget 300 | wc -c); [ "$n" -le 301 ] && [ "$n" -gt 200 ] || { echo "  --budget: $n"; exit 1; }
+  budget '{"hook":500}'; n=$(pl load --core preferences | wc -c); [ "$n" -le 501 ] && [ "$n" -gt 400 ] || { echo "  config: $n"; exit 1; }
+}
+
+test_load_core_silent_without_content() {
+  home
+  assert_eq "$(pl load --core preferences 2>&1; echo $?)" 0 missing
+  assert_no "$KAITO_HOME"
+  pl init > /dev/null
+  assert_eq "$(pl load --core preferences 2>&1; echo $?)" 0 template
+  assert_no "$KAITO_HOME/telemetry"
+}
+
+test_load_after_hook_omits_what_the_hook_printed() {
+  filled; mkdir -p "$KAITO_HOME/telemetry"
+  before=$(pl load --task 'write an email')
+  has "$before" 'preferences#Before acting'; has "$before" 'preferences#Approval and safety'
+  out=$(pl load --skill demo --session s-1 --after-hook --task 'write an email')
+  for s in 'Before acting' 'While working' 'Approval and safety' 'Read the pillars and the repo'; do hasnt "$out" "$s"; done
+  has "$out" '## Writing'; has "$out" 'preferences#Writing'; has "$out" 'founder#Who'; has "$out" 'state#Priorities'
+  body=$(printf '%s\n' "$out" | sed '/^loaded: /,$d'); b=$(printf '%s\n' "$out" | sed -n 's/^loaded: .* bytes=//p')
+  assert_eq "$b" "$(printf %s "$body" | wc -c | tr -d ' ')" bytes
+  line=$(grep '"t":"pillars"' "$KAITO_HOME/telemetry/routes.jsonl" | tail -n 1)
+  has "$line" 'preferences#Writing'; has "$line" "\"bytes\":$b"; hasnt "$line" 'Before acting'; hasnt "$line" 'While working'; hasnt "$line" 'Approval and safety'
+  # tight ceilings: the sections the task names still load
+  budget '{"preferences":420}'; out=$(pl load --after-hook --task 'write an email')
+  has "$out" '## Writing'; hasnt "$out" '## Tickets'; hasnt "$out" '## Before acting'
+}
+
+test_after_hook_keeps_the_task_ceiling() {
+  long_core
+  { printf '# State\n\n## Priorities\n'; i=0; while [ $i -lt 120 ]; do echo "- Priority $i for the label set"; i=$((i + 1)); done; } > "$H/state.md"
+  budget '{"total":3000}'
+  h=$(pl load --core preferences | wc -c); b=$(pl load --after-hook --task 'write an email' | sed -n 's/^loaded: .* bytes=//p')
+  [ "$b" -gt 1000 ] && [ $((h + b)) -le 3001 ] || { echo "  hook $h + load $b"; exit 1; }
+}
+
 test_export_matches_load() {
   filled; budget '{"entities":600,"voice":300}'
   for task in 'send Lumen Tea the proofs by email' 'instagram caption'; do
@@ -312,6 +376,7 @@ test_export_matches_load() {
   done
   out=$(cat "$HOME/export.md"); has "$out" 'How to use this:'; has "$out" '# Where a new fact goes'; has "$out" 'exact line'
   hasnt "$out" 'loaded:'; hasnt "$out" 'kaito-pillar'
+  has "$out" '## Before acting'; has "$out" '## While working'; has "$out" '## Approval and safety'  # a web chat has no hook
   mkdir -p "$KAITO_HOME/telemetry"
   out=$(pl export --task 'instagram caption' --out "$HOME/out/bundle.md"); has "$out" "exported: $HOME/out/bundle.md"
   grep -q '^# My working context' "$HOME/out/bundle.md" || exit 1

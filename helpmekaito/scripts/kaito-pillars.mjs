@@ -4,8 +4,11 @@
 //   status [--hook] | init | migrate | gaps
 //   | set <pillar> "<section>" "<line>" [--inferred] [--replace "<match>"] | rm <pillar> "<match>"
 //   | confirm <pillar> ["<match>"|--all] | state --file <path>
-//   | load [--skill <name>] [--pillars <csv>] [--task "<text>"] [--session <id>] [--budget <bytes>]
+//   | load [--skill <name>] [--pillars <csv>] [--task "<text>"] [--session <id>] [--budget <bytes>] [--after-hook]
+//   | load --core <pillar> [--budget <bytes>]
 //   | export [--task "<text>"] [--pillars <csv>] [--out <file>]
+// load --core prints one pillar's core sections and nothing else; the session hook runs it for preferences. load
+// --after-hook leaves those preferences sections out and takes their bytes off the ceilings.
 // Writes take the memory lock (<memory root>/.lock, the format of kaito-memory-lock.sh), write a temp file beside the
 // target and rename it. Exit codes: 0 ok, 1 failed, 2 usage or refused, 4 no such line, 73 read-only, 74 busy.
 import fs from 'node:fs';
@@ -24,7 +27,7 @@ const NAMES = ['00-start-here', 'founder', 'preferences', 'state', 'entities', '
 const BASE = ['founder', 'preferences', 'state'];
 const OPTIONAL = ['entities', 'voice', 'prompt-log'];
 const STATE_MAX = 4096;
-const CEIL = { total: 8000, founder: 1600, preferences: 2400, state: 2000, entities: 2400, voice: 2400, 'prompt-log': 2400 };
+const CEIL = { total: 8000, hook: 1600, founder: 1600, preferences: 2400, state: 2000, entities: 2400, voice: 2400, 'prompt-log': 2400 };
 const SECTIONS = {
   '00-start-here': ['What to load', 'Which source wins', 'Where a new fact goes', 'Boundaries'],
   founder: ['Who', 'Accounts', 'People', 'Machine and tools', 'Where credentials live', 'Working hours', 'How the user works with agents', 'Not yet recorded'],
@@ -513,17 +516,19 @@ function block(title, parts) {  // parts: [{ heading, its }]
   return out.join('\n');
 }
 const bytes = (s) => Buffer.byteLength(s);
-// select: the text one pillar contributes, within its ceiling, and the sections it used.
-function select(name, task, ceil) {
+// select: the text one pillar contributes, within its ceiling, and the sections it used. only: 'core' takes the core
+// sections alone, 'rest' takes every other section.
+function select(name, task, ceil, only) {
   const t = read(fileOf(name)); if (t == null) return null;
   const doc = parse(t);
   const title = doc.pre.find((l) => /^#\s/.test(l)) || `# ${name}`;
-  const all = doc.sections.map((s) => ({ heading: s.heading, its: items(s.body) })).filter((p) => p.its.length);
+  const core = new Set((CORE[name] || []).map(keyOf));
+  const all = doc.sections.map((s) => ({ heading: s.heading, its: items(s.body) }))
+    .filter((p) => p.its.length && (!only || core.has(keyOf(p.heading)) === (only === 'core')));
   if (!all.length) return null;
   const done = (parts) => { const text = block(title, parts); return { text, sections: parts.filter((p) => p.its.length).map((p) => `${name}#${p.heading}`) }; };
   const whole = done(all);
   if (bytes(whole.text) <= ceil) return whole;
-  const core = new Set((CORE[name] || []).map(keyOf));
   const ents = name === 'entities' ? all.filter((p) => !ENTITY_FIXED.has(p.heading) && entityHit(task, p.heading)) : [];
   const entNames = ents.flatMap((p) => entityNames(p.heading));
   const parts = [];
@@ -577,11 +582,21 @@ function wanted(a) {
   const set = new Set([...BASE, ...skillPillars(a.skill), ...extra]);
   return [...BASE, ...OPTIONAL].filter((n) => set.has(n));
 }
-function gather(a) {
+// coreOf: the core sections of one pillar, within the session hook's ceiling. null when they hold only hint lines.
+function coreOf(name, override) {
+  const c = budget();
+  return select(name, taskOf(''), override == null ? Math.min(c.hook, c.total) : budget(override).total, 'core');
+}
+function gather(a, afterHook) {
   const c = budget(a.budget), task = taskOf(a.task);
+  if (afterHook) {  // the hook already printed these bytes, so the task's ceilings shrink by them
+    const used = bytes(coreOf('preferences')?.text || '');
+    c.preferences -= used;
+    if (a.budget == null) c.total -= used;  // an explicit --budget is for this output alone
+  }
   let left = c.total; const blocks = [], sections = [];
   for (const n of wanted(a)) {
-    const r = select(n, task, Math.min(c[n], left));
+    const r = select(n, task, Math.min(c[n], left), afterHook && n === 'preferences' ? 'rest' : '');
     if (!r) continue;
     blocks.push(r.text); sections.push(...r.sections);
     left -= bytes(r.text) + (blocks.length > 1 ? 2 : 0);
@@ -590,14 +605,20 @@ function gather(a) {
   return { text, sections, bytes: bytes(text) };
 }
 function load(a) {
-  const g = gather(a);
+  if (a.core != null) {
+    if (!CORE[a.core]) die(2, `kaito-mem: --core takes one of ${Object.keys(CORE).join(', ')}; not ${a.core}`);
+    const r = coreOf(a.core, a.budget);
+    if (r) say(r.text);
+    return;
+  }
+  const g = gather(a, a.afterHook);
   if (g.text) say(g.text);
   say(`loaded: ${g.sections.length ? g.sections.join(',') : 'none'} bytes=${g.bytes}`);
   const td = path.join(K, 'telemetry');
   try {
     if (fs.statSync(td).isDirectory()) {
       const sid = /^[A-Za-z0-9._-]+$/.test(a.session || '') ? a.session : '';
-      fs.appendFileSync(path.join(td, 'routes.jsonl'), JSON.stringify({ t: 'pillars', ts: new Date().toISOString(), sid, skill: a.skill || '', sections: g.sections, bytes: g.bytes }) + '\n');
+      fs.appendFileSync(path.join(td, 'routes.jsonl'), JSON.stringify({ t: 'pillars', ts: new Date().toISOString(), sid, skill: a.skill || '', sections: g.sections, bytes: g.bytes, ...(a.afterHook ? { after_hook: true } : {}) }) + '\n');
     }
   } catch {}
 }
@@ -629,19 +650,20 @@ function exportCmd(a) {
 // ---- arguments ---------------------------------------------------------------------------------------------------
 function args(argv) {
   const a = { pos: [] };
-  const val = { '--skill': 'skill', '--pillars': 'pillars', '--task': 'task', '--session': 'session', '--budget': 'budget', '--out': 'out', '--file': 'file', '--replace': 'replace' };
+  const val = { '--skill': 'skill', '--pillars': 'pillars', '--task': 'task', '--session': 'session', '--budget': 'budget', '--core': 'core', '--out': 'out', '--file': 'file', '--replace': 'replace' };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (val[x]) { if (i + 1 >= argv.length) die(2, `kaito-mem: ${x} needs a value`); a[val[x]] = argv[++i]; }
     else if (x === '--inferred') a.inferred = true;
     else if (x === '--all') a.all = true;
     else if (x === '--hook') a.hook = true;
+    else if (x === '--after-hook') a.afterHook = true;
     else if (x.startsWith('--')) die(2, `kaito-mem: unknown option ${x}`);
     else a.pos.push(x);
   }
   return a;
 }
-const USAGE = 'usage: kaito-mem.sh pillars status [--hook] | init | migrate | gaps | set <pillar> "<section>" "<line>" [--inferred] [--replace "<match>"] | rm <pillar> "<match>" | confirm <pillar> ["<match>"|--all] | state --file <path> | load [--skill <name>] [--pillars <csv>] [--task "<text>"] [--session <id>] [--budget <bytes>] | export [--task "<text>"] [--pillars <csv>] [--out <file>]';
+const USAGE = 'usage: kaito-mem.sh pillars status [--hook] | init | migrate | gaps | set <pillar> "<section>" "<line>" [--inferred] [--replace "<match>"] | rm <pillar> "<match>" | confirm <pillar> ["<match>"|--all] | state --file <path> | load [--skill <name>] [--pillars <csv>] [--task "<text>"] [--session <id>] [--budget <bytes>] [--after-hook] | load --core <pillar> [--budget <bytes>] | export [--task "<text>"] [--pillars <csv>] [--out <file>]';
 
 try {
   const [cmd, ...rest] = process.argv.slice(2);

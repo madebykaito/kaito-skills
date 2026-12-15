@@ -88,6 +88,42 @@ session=s-1' status
   grep -q '"s-1"' "$KAITO_HOME/closeout/sessions.json" || exit 1
 }
 
+# rules: fill the core of the preferences pillar
+rules() {
+  mem pillars init > /dev/null && mem pillars set preferences 'Before acting' 'State the plan first.' > /dev/null \
+    && mem pillars set preferences Writing 'Short sentences.' > /dev/null || exit 1
+}
+
+test_session_start_prints_the_user_rules_after_the_where_block() {
+  mk_home; proj app
+  mem pillars init > /dev/null || exit 1
+  out=$(ev SessionStart "$(inp s-0)") || exit 1  # blank templates: nothing extra
+  printf '%s\n' "$out" | grep -q '^user rules\|^# Preferences\|^## ' && { echo "$out"; exit 1; }
+  rules
+  for src in startup resume clear compact; do
+    out=$(ev SessionStart "$(inp s-1 ",\"source\":\"$src\"")") || exit 1
+    w=$(printf '%s\n' "$out" | grep -n '^slug=' | cut -d: -f1); r=$(printf '%s\n' "$out" | grep -n '^user rules (' | cut -d: -f1)
+    [ -n "$w" ] && [ -n "$r" ] && [ "$w" -lt "$r" ] || { echo "$src"; echo "$out"; exit 1; }
+    assert_eq "$(printf '%s\n' "$out" | sed "1,${r}d")" '# Preferences
+
+## Before acting
+- State the plan first.' "$src block"
+  done
+  assert_no "$KAITO_HOME/telemetry"
+  ev sessionStart '{"conversation_id":"cu-1","workspace_roots":["'"$P"'"]}' | grep -q 'user rules (.*State the plan first' || { echo 'cursor'; exit 1; }
+  ev PreCompact "$(inp s-1)" | grep -q 'user rules' && { echo 'PreCompact changed'; exit 1; }
+  assert_eq "$(ev SessionStart "$(inp s-1 ',"agent_id":"a-1"')")" '' subagent
+  printf '%s\n' '{"hooks":false}' > "$KAITO_HOME/config.json"
+  assert_eq "$(ev SessionStart "$(inp s-1)")" '' off
+}
+
+# measure-route models the rules block: its label constant must match what the hook prints.
+test_measure_route_label_matches_the_hook() {
+  want=$(sed -n 's/.*HOOK_RULES_LABEL = \([0-9]*\);.*/\1/p' "$REPO/tools/measure-route.mjs")
+  got=$(node -e 'const l = /RULES_LABEL = "(.*)";/.exec(require("fs").readFileSync(process.argv[1], "utf8"))[1]; console.log(Buffer.byteLength(l) + 2)' "$HOOK")
+  assert_eq "$want" "$got" label
+}
+
 test_stop_blocks_once_per_session_for_a_routed_task() {
   mk_home; proj app
   ev SessionStart "$(inp s-1)" >/dev/null || exit 1

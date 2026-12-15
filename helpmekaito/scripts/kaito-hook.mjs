@@ -95,6 +95,7 @@ const stopReason = (sid) => `helpmekaito: this routed task has no closeout yet. 
   + `--session ${sid} when there is none (closeout skipped when the user said not to keep it). Vote on the lessons it lists `
   + `(kaito-mem.sh vote <id> +|-|0 --session ${sid}), record the outcome with sh ${MEM} telemetry end --session ${sid} `
   + `--outcome done|partial|failed|abandoned, then finish.`;
+const RULES_LABEL = "user rules (the user's standing rules from preferences.md; follow them in every task, routed or not):";
 let OUT = '';
 const print = (s) => { OUT += s; };
 
@@ -124,12 +125,14 @@ async function hook(name) {
   const L = () => new Ledger(co, { config: path.join(K, 'config.json'), khome: K });
   switch (ev) {
     case 'SessionStart': {
-      // In order: the pillars status line (only when a pillar is missing or outdated), the where block, the review line.
+      // In order: the pillars status line (only when a pillar is missing or outdated), the where block,
+      // the core sections of the preferences pillar (the user's rules, for sessions that never route), the review line.
       const args = ['where', 'task', '--hook'];
       if (sid) args.push('--session', sid);
-      const [st, where, T] = await Promise.all([
+      const [st, where, rules, T] = await Promise.all([
         mem(['pillars', 'status', '--hook'], { cwd, K, timeout: 3000 }),
         mem(args, { cwd, K, timeout: 10000 }),
+        mem(['pillars', 'load', '--core', 'preferences'], { cwd, K, timeout: 3000 }),
         logged() ? telemetry() : null,
       ]);
       const out = [];
@@ -138,6 +141,7 @@ async function hook(name) {
         const ss = sid ? ` --session ${sid}` : '';
         out.push(`kaito memory (helpmekaito hook; where task is done${ss ? `; add${ss} to kaito-mem.sh calls` : ''}):\n${where.trim()}`);
       }
+      if (rules.trim()) out.push(`${RULES_LABEL}\n${rules.trim()}`);
       const due = T ? quiet(() => T.reviewDue(K)) : '';
       if (due) out.push(due);
       if (!out.length) return;

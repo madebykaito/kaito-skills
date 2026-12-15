@@ -198,6 +198,13 @@ test_review_run_findings() {
   printf '%s\n' "$out" | grep -q 'better-ui (sonnet): done, 1 retry' || { echo "$out"; exit 1; }
   printf '%s\n' "$out" | grep -q '^- "make the landing hero" in 2 prompts' || { echo "$out"; exit 1; }
   printf '%s\n' "$out" | grep -q '^- "ship it" 2 times' || { echo "$out"; exit 1; }
+  # sections the session hook prints do not count as never loaded once a load ran --after-hook
+  printf '# Preferences\n\n## Before acting\n\n## Tickets\n' > "$h/preferences.md"
+  at 2026-12-08T10:00:00Z review run | grep -qx -- '- preferences#Before acting' || { echo 'not listed before'; exit 1; }
+  printf '{"t":"pillars","ts":"2026-12-02T10:00:01Z","sid":"s-2","skill":"better-ui","sections":[],"bytes":0,"after_hook":true}\n' >> "$T/routes.jsonl"
+  out=$(at 2026-12-08T10:00:00Z review run) || exit 1
+  printf '%s\n' "$out" | grep -qx -- '- preferences#Before acting' && { echo "$out"; exit 1; }
+  printf '%s\n' "$out" | grep -qx -- '- preferences#Tickets' || { echo "$out"; exit 1; }
   # deterministic: the same inputs give the same brief
   rm -f "$T/review.json"
   assert_eq "$(at 2026-12-08T10:00:00Z review run)" "$out" deterministic

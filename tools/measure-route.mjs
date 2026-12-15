@@ -23,6 +23,9 @@ const PILLAR = { total: 8000, founder: 1600, preferences: 2400, state: 2000, opt
 // layout the `pillars:` status line and the `review: due` line at their longest.
 const HOOK_PREAMBLE = 372, HOOK_PILLAR_LINES = 80;
 const HOOK_WHERE_PILLARS = 2400;  // where --hook budget in the pillar layout
+// The session hook also prints the core sections of preferences (ceiling, then the label line and the two newlines). A
+// router that passes --after-hook gets them left out of the load, which takes the same bytes off its ceilings.
+const HOOK_RULES = 1600, HOOK_RULES_LABEL = 103;
 
 function usage(msg) {
   if (msg) console.error(msg);
@@ -91,11 +94,14 @@ function measure(src, name) {
   const router = src.read('helpmekaito/SKILL.md');
   if (router == null) usage(`${src.label}: no helpmekaito/SKILL.md`);
   const pillarLayout = router.includes('pillars load');
+  const rules = pillarLayout && (src.read('helpmekaito/scripts/kaito-hook.mjs') ?? '').includes("'--core', 'preferences'") ? HOOK_RULES : 0;
+  const saved = router.includes('--after-hook') ? rules : 0;
   const parts = [];
   const add = (part, b, detail) => parts.push({ part, bytes: b, tokens: tokens(b), detail });
 
   if (pillarLayout) {
-    add('hook', HOOK_PREAMBLE + HOOK_WHERE_PILLARS + HOOK_PILLAR_LINES, `where --hook budget ${HOOK_WHERE_PILLARS} + preamble + status lines`);
+    add('hook', HOOK_PREAMBLE + HOOK_WHERE_PILLARS + HOOK_PILLAR_LINES + (rules && rules + HOOK_RULES_LABEL),
+      `where --hook budget ${HOOK_WHERE_PILLARS} + preamble + status lines${rules ? ` + user rules ${rules} and label` : ''}`);
   } else {
     const mem = src.read('helpmekaito/scripts/kaito-memory.mjs') ?? '';
     const where = Number(/b >= 1000 \? b : (\d+)/.exec(mem)?.[1]) || 6000;
@@ -118,8 +124,8 @@ function measure(src, name) {
   if (pillarLayout) {
     const key = frontmatter(skillText).find((l) => /^pillars:/.test(l));
     const opt = key ? key.replace(/^pillars:\s*\[|\]\s*$/g, '').split(',').map((s) => s.trim()).filter(Boolean) : [];
-    const b = Math.min(PILLAR.total, PILLAR.founder + PILLAR.preferences + PILLAR.state + opt.length * PILLAR.optional);
-    add('pillars', b, ['founder', 'preferences', 'state', ...opt].join(', ') + ` (ceiling, total cap ${PILLAR.total})`);
+    const b = Math.min(PILLAR.total - saved, PILLAR.founder + PILLAR.preferences + PILLAR.state + opt.length * PILLAR.optional - saved);
+    add('pillars', b, ['founder', 'preferences', 'state', ...opt].join(', ') + ` (ceiling, total cap ${PILLAR.total - saved}${saved ? ', less what the hook printed' : ''})`);
   } else {
     add('pillars', 0, 'none loaded by the router (hand-read handoff files are not in the repo)');
   }

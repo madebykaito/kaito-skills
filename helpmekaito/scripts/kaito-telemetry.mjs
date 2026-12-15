@@ -382,6 +382,8 @@ function memoryRoot(K) {
   if (m === '~') m = home; else if (m.startsWith('~/')) m = path.join(home, m.slice(2));
   return m;
 }
+// HOOK_SECTIONS: what the session hook prints, so a load --after-hook (after_hook in its event) does not list them
+const HOOK_SECTIONS = ['preferences#Before acting', 'preferences#While working', 'preferences#Approval and safety'];
 // sections: "<pillar>#<H2>" for every pillar file in the memory's handoff folder, else the shipped templates
 function pillarSections(K) {
   const dirs = [path.join(memoryRoot(K), 'handoff'), path.join(HERE, '..', 'references', 'pillars')];
@@ -446,7 +448,8 @@ function reviewRun(argv, K) {
   out.push(never.length ? `- ${never.slice(0, 80).join(', ')}${never.length > 80 ? `, and ${never.length - 80} more` : ''}` : '- none');
 
   // pillar sections never loaded
-  const loaded = new Set(events.filter((e) => e.t === 'pillars').flatMap((e) => (Array.isArray(e.sections) ? e.sections : [])).map((s) => norm(s)));
+  const pev = events.filter((e) => e.t === 'pillars');
+  const loaded = new Set(pev.flatMap((e) => [...(Array.isArray(e.sections) ? e.sections : []), ...(e.after_hook ? HOOK_SECTIONS : [])]).map((s) => norm(s)));
   const { dir, sections } = pillarSections(K);
   out.push('', '## Pillar sections never loaded');
   if (!sections.length) out.push('- no pillar files found');

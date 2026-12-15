@@ -132,6 +132,8 @@ An upgrade, automatic or by hand, runs the same steps.
 
 helpmekaito loads `founder`, `preferences` and `state` for every routed task, plus `entities`, `voice` or `prompt-log` when the skill or task needs them. It loads matching sections, not whole files, inside a byte budget. A line ending in `(inferred)` is a guess until you confirm it.
 
+At session start the hook prints the "Before acting", "While working" and "Approval and safety" sections of `preferences.md` (up to 1600 bytes), so your rules also reach sessions that never route a task. The routed load then leaves those sections out.
+
 For a web chat app that cannot read files, `kaito-mem.sh pillars export --task "<what you are doing>"` prints one Markdown bundle to paste in. It ends with a note asking the chat to hand back any new fact as exact lines for you to add.
 
 `python3 ~/.kaito/store/business/scripts/kaito-voice.py <sent-mail export>` adds a line about your own email habits to `voice.md`. With `--owner <id>` it writes that brand's voice into the owner folder instead.

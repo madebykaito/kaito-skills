@@ -13,6 +13,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- The SessionStart hook prints the core sections of `preferences.md`, so your rules reach every session, routed or not. New `kaito-mem.sh pillars load --core preferences` prints them, and `pillars load --after-hook` leaves them out of the routed load.
 - `business` says where each fact lives: one short block per business in `entities.md`, brand voice, ICP and offers only in the owner folder, and your own voice in the voice pillar.
 - README: sections on the memory pillars, prompt capture, telemetry and the weekly review, and two known limits.
 

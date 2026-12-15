@@ -50,7 +50,7 @@ The UserPromptSubmit hook looks for correction phrasing in the user's prompt: a 
 
 Setup adds one hook script, `helpmekaito/scripts/kaito-hook.mjs`, to Claude Code (`~/.claude/settings.json`) and, when `~/.codex` exists, Codex (`~/.codex/hooks.json`; trust it once in `/hooks`), and when `~/.cursor` exists, Cursor (`~/.cursor/hooks.json`, every event below but PreCompact):
 
-- SessionStart (startup, resume, clear, compact) prints the `pillars:` line when a pillar is missing or older, the `where` output for the folder, and `review: due` when the weekly review is due. It opens the session.
+- SessionStart (startup, resume, clear, compact) prints the `pillars:` line when a pillar is missing or older, the `where` output for the folder, the user's core rules from `preferences.md`, and `review: due` when the weekly review is due. It opens the session.
 - UserPromptSubmit runs the correction check above.
 - Stop: when a routed task of this session is open with no closeout, it asks for the closeout once per session. It does nothing when the host says a stop hook already continued the turn.
 - PreCompact asks the summary to keep the open task, its lesson ids and the user's corrections.
@@ -68,7 +68,7 @@ Text that looks like a secret is refused: `token: x`, `password is x`, bearer to
 
 ## Apply
 
-`helpmekaito` runs `kaito-mem.sh where task` at the start of a routed task. With the hooks on, the SessionStart hook runs it once for the session and the router reuses that output for the first task. The router then runs `kaito-mem.sh pillars load --skill <name>`, which prints the user's own rules from the pillars. `where` prints the project only. Its output fits one byte budget (6000 by default, `memory.where_bytes`; 2400 from the hook, `memory.hook_bytes`), the header and the `more:` line included; header lines are cut to 300 characters. After the header and tracker lines it prints:
+`helpmekaito` runs `kaito-mem.sh where task` at the start of a routed task. With the hooks on, the SessionStart hook runs it once for the session and the router reuses that output for the first task. The router then runs `kaito-mem.sh pillars load --skill <name> --after-hook`, which prints the pillars the task needs, less the rules the hook already printed. `where` prints the project only. Its output fits one byte budget (6000 by default, `memory.where_bytes`; 2400 from the hook, `memory.hook_bytes`), the header and the `more:` line included; header lines are cut to 300 characters. After the header and tracker lines it prints:
 
 1. `rule:` lines of the project and the owner (twelve, then `rules_more:`). Rules use at most half of the budget, and rules with learnings at most 80%, so facts always get room.
 2. Up to ten learnings from the project or owner, ranked by votes, times seen and the last confirmation.

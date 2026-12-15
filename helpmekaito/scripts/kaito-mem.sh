@@ -39,7 +39,7 @@ if [ "${1:-}" = pillars ]; then
       --skill) sk=$a ;; --session) sid=$a ;;
     esac
     case "$a" in --tier|--plan|--chain|--parallel) prev=$a; continue ;; esac
-    case "$prev" in --skill|--session|--pillars|--task|--budget) prev="" ;; *) prev=$a ;; esac
+    case "$prev" in --skill|--session|--pillars|--task|--budget|--core) prev="" ;; *) prev=$a ;; esac
     set -- "$@" "$a"
   done
   [ -n "$sk" ] || exec node "$here/kaito-pillars.mjs" "$@"
