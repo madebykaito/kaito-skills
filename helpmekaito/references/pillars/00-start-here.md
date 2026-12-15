@@ -1,6 +1,6 @@
 # Start here
 
-How the memory pillars in this folder work. Read this file first; it says which of the other files to load.
+How the memory pillars in this folder work. With kaito-skills and a shell, do not read these files one by one: run `kaito-mem.sh pillars load --skill <skill> --task "<prompt>"`, which prints only the sections the task needs. Without a shell, read this file first; it says which of the other files to load.
 
 ## What to load
 _Which pillar to read for which kind of task._

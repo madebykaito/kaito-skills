@@ -326,3 +326,24 @@ test_cursor_events_use_cursor_shapes() {
   printf '%s' "$out" | node -e 'const o = JSON.parse(require("fs").readFileSync(0, "utf8")); process.exit(/closeout saved/.test(o.followup_message) && /telemetry end/.test(o.followup_message) ? 0 : 1)' || { echo "$out"; exit 1; }
   assert_eq "$(ev stop '{"conversation_id":"cu-1","workspace_roots":["'"$P"'"],"status":"completed","loop_count":1}')" '' loop
 }
+
+# pillars load --skill records the route too, and strips the route options before the pillar engine sees them.
+test_pillars_load_records_the_route() {
+  setup
+  mem pillars init > /dev/null || exit 1
+  out=$(mem pillars load --skill cold-email --task "cold email" --session s-9 --tier sonnet --plan "one part") || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^loaded:' || { echo "$out"; exit 1; }
+  assert_eq "$(js 'r.filter((e) => e.t === "route").map((e) => e.skill + " " + e.tier + " " + e.plan).join()')" 'cold-email sonnet one part' route
+  assert_eq "$(js 'r.filter((e) => e.t === "pillars").length')" 1 pillars
+}
+
+# Harness notices are not prompts the user typed and are never captured.
+test_capture_skips_harness_notices() {
+  setup
+  mem capture on > /dev/null || exit 1
+  ev UserPromptSubmit "$(inp s-1 ',"prompt":"<task-notification> <task-id>x</task-id>"')" || exit 1
+  ev UserPromptSubmit "$(inp s-1 ',"prompt":"[SYSTEM NOTIFICATION - NOT USER INPUT] done"')" || exit 1
+  assert_no "$T/prompts.jsonl"
+  ev UserPromptSubmit "$(inp s-1 ',"prompt":"make the hero premium"')" || exit 1
+  assert_eq "$(wc -l < "$T/prompts.jsonl" | tr -d ' ')" 1 typed
+}

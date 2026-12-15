@@ -113,7 +113,7 @@ test_router_size_cap() {
   n=$(wc -c < "$REPO/helpmekaito/SKILL.md" | tr -d ' ')
   [ "$n" -le 6500 ] || { echo "  helpmekaito/SKILL.md is $n bytes, cap 6500"; exit 1; }
   f="$REPO/helpmekaito/SKILL.md"
-  for s in 'pillars load --skill' 'telemetry route --session' 'telemetry end --session' 'pillars-setup.md' 'stop after two failed attempts'; do
+  for s in 'pillars load --skill' 'It records the route' 'telemetry end --session' 'pillars-setup.md' 'stop after two failed attempts'; do
     grep -qF -- "$s" "$f" || { echo "  router lacks: $s"; exit 1; }
   done
   # every reference the router links exists

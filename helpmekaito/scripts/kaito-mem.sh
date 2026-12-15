@@ -24,15 +24,27 @@
 set -eu
 here=$(dirname "$0")
 # pillars: its own options and no project lookup, so the session hook's status check stays cheap. pillars load --skill
-# also runs where --skill: it marks the task as routed and prints the lessons scoped to that skill after the pillars.
+# also records the route (telemetry route) and runs where --skill, which marks the task as routed and prints the
+# lessons scoped to that skill after the pillars.
 if [ "${1:-}" = pillars ]; then
   shift
   [ "${1:-}" = load ] || exec node "$here/kaito-pillars.mjs" "$@"
-  sk=""; sid=""; prev=""
-  for a in "$@"; do
-    case "$prev" in --skill) sk=$a; prev="" ;; --session) sid=$a; prev="" ;; --pillars|--task|--budget|--out|--file|--replace) prev="" ;; *) prev=$a ;; esac
+  # load also takes the route's --tier, --plan, --chain and --parallel, so one command records the route too.
+  n=$#; i=0; sk=""; sid=""; tier=""; plan=""; chain=""; par=""; prev=""
+  while [ "$i" -lt "$n" ]; do
+    a=$1; shift; i=$((i + 1))
+    case "$prev" in
+      --tier) tier=$a; prev=""; continue ;; --plan) plan=$a; prev=""; continue ;;
+      --chain) chain=$a; prev=""; continue ;; --parallel) par=$a; prev=""; continue ;;
+      --skill) sk=$a ;; --session) sid=$a ;;
+    esac
+    case "$a" in --tier|--plan|--chain|--parallel) prev=$a; continue ;; esac
+    case "$prev" in --skill|--session|--pillars|--task|--budget) prev="" ;; *) prev=$a ;; esac
+    set -- "$@" "$a"
   done
   [ -n "$sk" ] || exec node "$here/kaito-pillars.mjs" "$@"
+  KAITO_HOME="${KAITO_HOME:-$HOME/.kaito}" node "$here/kaito-telemetry.mjs" telemetry route --skill "$sk" --tier "${tier:-session}" \
+    ${sid:+--session "$sid"} ${plan:+--plan "$plan"} ${chain:+--chain "$chain"} ${par:+--parallel "$par"} > /dev/null 2>&1 || :
   prc=0; node "$here/kaito-pillars.mjs" "$@" || prc=$?
   sh "$0" where --skill "$sk" ${sid:+--session "$sid"} < /dev/null || :
   exit "$prc"

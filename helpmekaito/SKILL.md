@@ -50,9 +50,9 @@ Three skills or one recipe at most, six per task. Use the domain's overlap rules
 
 ## 4. Pillars and plan
 
-`sh $M pillars load --skill <skill> --task "<prompt>" --session <sid>`; add `--pillars entities` when a business or product is named, `voice` when drafting in the user's name, `prompt-log` when the prompt is terse. Never ask what these answer.
+Before step 5; never read the handoff files by hand: `sh $M pillars load --skill <skill> --task "<prompt>" --session <sid> --tier <model> [--plan "<line>"] [--chain <a,b>] [--parallel <n>]`. Add `--pillars entities` when a business or product is named, `voice` when drafting in the user's name, `prompt-log` when the prompt is terse. It records the route. Never ask what it answers.
 
-Multi-part task: state the plan in one or two lines (skill, model per part, what runs in parallel); none for small tasks. Use the cheapest tier in `preferences` "Delegating to other agents" that does each part well, and split only independent work ([models.md](references/models.md) to hand off). Read pillars, repo and memory first. Ask only what is not on record and costly to guess, in one batch up front; else pick a default and name it. Retry only once the cause is found; stop after two failed attempts and report. Record: `sh $M telemetry route --session <sid> --skill <skill> [--chain <a,b>] --tier <model> [--plan "<line>"] [--parallel <n>]`.
+Multi-part task: state the plan in one or two lines (skill, model per part, what runs in parallel); none for small tasks. Use the cheapest tier in `preferences` "Delegating to other agents" that does each part well, and split only independent work ([models.md](references/models.md) to hand off). Read pillars, repo and memory first. Ask only what is not on record and costly to guess, in one batch up front; else pick a default and name it. Retry only once the cause is found; stop after two failed attempts and report.
 
 ## 5. Run
 

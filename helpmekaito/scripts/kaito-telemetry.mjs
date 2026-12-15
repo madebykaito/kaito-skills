@@ -304,6 +304,8 @@ export function prune(K, force = false, env = process.env) {
 // capturePrompt: the UserPromptSubmit hook. Off unless telemetry.prompts is true; secrets become [redacted].
 export function capturePrompt(K, { sid = '', host = '', text = '' }, env = process.env) {
   if (!captureOn(K) || typeof text !== 'string' || !text.trim()) return false;
+  // Only what the user typed: harness notices and injected reminders are not prompts.
+  if (/^\s*(<(task-notification|system-reminder|local-command-stdout|command-message)\b|\[SYSTEM NOTIFICATION)/.test(text)) return false;
   const co = sessionCo(K, sid);
   append(promptsFile(K), { ts: iso(nowMs(env)), sid, host, slug: co ? path.basename(co) : '', text: redact(text.slice(0, 8000), '[redacted]') });
   prune(K, false, env);

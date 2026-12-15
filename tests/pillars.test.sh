@@ -281,13 +281,17 @@ test_loaded_line_and_telemetry() {
   filled
   out=$(pl load --skill demo --session s-1 --task 'x'); last=$(printf '%s\n' "$out" | tail -n 1)
   case "$last" in "loaded: founder#Who,"*" bytes="*) ;; *) echo "  $last"; exit 1 ;; esac
-  assert_no "$KAITO_HOME/telemetry"
   body=$(printf '%s\n' "$out" | sed '$d'); assert_eq "${last##*bytes=}" "$(printf %s "$body" | wc -c | tr -d ' ')" bytes
+  # A load with a skill records the route, which starts the log. A load with no skill never creates it.
+  rm -rf "$KAITO_HOME/telemetry"
+  pl load --session s-0 --task 'x' > /dev/null
+  assert_no "$KAITO_HOME/telemetry"
   mkdir -p "$KAITO_HOME/telemetry"
   last=$(pl load --skill demo --session s-1 --task 'x' | tail -n 1)
-  assert_eq "$(wc -l < "$KAITO_HOME/telemetry/routes.jsonl" | tr -d ' ')" 1 'one line'
+  assert_eq "$(grep -c '"t":"pillars"' "$KAITO_HOME/telemetry/routes.jsonl")" 1 'one pillars line'
+  assert_eq "$(grep -c '"t":"route"' "$KAITO_HOME/telemetry/routes.jsonl")" 1 'one route line'
   node -e '
-    const [line, last] = [require("fs").readFileSync(process.argv[1], "utf8").trim(), process.argv[2]];
+    const [line, last] = [require("fs").readFileSync(process.argv[1], "utf8").trim().split("\n").find((l) => l.includes("\"t\":\"pillars\"")), process.argv[2]];
     const j = JSON.parse(line);
     const want = last.replace(/^loaded: /, "").replace(/ bytes=\d+$/, "").split(",");
     if (j.t !== "pillars" || j.sid !== "s-1" || j.skill !== "demo" || !/^\d{4}-\d\d-\d\dT/.test(j.ts)) process.exit(1);
