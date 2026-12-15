@@ -1,22 +1,23 @@
 #!/usr/bin/env node
 // measure-route: bytes and tokens (bytes/4) that a routed task loads before and with the target skill.
-//   node tools/measure-route.mjs [--baseline[=<ref>]] [--json] <skill>...
+//   node tools/measure-route.mjs [--baseline[=<ref>]] [--json] <skill>[@<domain>]...
 // Without --baseline it measures the working tree. With --baseline it also measures a git ref (default v1.8.1)
 // through `git show`, so the old and the current numbers come from one tool.
 // Parts per route: hook (session hook output budget), router (files the router reads on every routed task),
-// domain (the one domain file holding the skill), pillars (pillar ceilings for the skill), overhead (the sum,
-// the ceiling is 5000 tokens), skill (the target SKILL.md) and total. Exits 1 when a current route's overhead
-// is over the ceiling.
+// domain (the one domain file that names the skill or links its bundle), bundle (the bundle index, when a domain
+// row links one: the generated file if it exists, else built from the members' use lines), pillars (pillar
+// ceilings for the skill), overhead (the sum, the ceiling is 5000 tokens), skill (the target SKILL.md) and total.
+// reads counts the files the router opens: router, domain table, and the bundle index when there is one.
+// `skill@domain` starts from that domain instead of the first one that reaches the skill. Exits 1 when a current
+// route's overhead is over the ceiling.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DOMAINS, bundleIndex, parseDomain, routeOf } from '../helpmekaito/scripts/kaito-routes.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CEILING_TOKENS = 5000;
-// Order of the router's domain list: a skill in several domain files is measured in the first.
-const DOMAINS = ['writing', 'frontend', 'motion', 'interface-rules', 'visual-styles', 'pages', 'seo-marketing',
-  'video', 'media', 'engineering', 'research', 'business'];
 // Pillar ceilings in bytes (contract defaults; config pillars.budget overrides them per machine).
 const PILLAR = { total: 8000, founder: 1600, preferences: 2400, state: 2000, optional: 2400 };
 // Fixed text the SessionStart hook prints around the memory block (the preamble line), and in the pillar
@@ -29,16 +30,17 @@ const HOOK_RULES = 1600, HOOK_RULES_LABEL = 103;
 
 function usage(msg) {
   if (msg) console.error(msg);
-  console.error('usage: measure-route.mjs [--baseline[=<ref>]] [--json] <skill>...');
+  console.error('usage: measure-route.mjs [--baseline[=<ref>]] [--json] <skill>[@<domain>]...');
   process.exit(2);
 }
 
 // A source of files: the working tree, or a git ref read through git show.
 function tree() {
+  let files;
   return {
     label: 'current (working tree)',
     read: (p) => (existsSync(path.join(ROOT, p)) && statSync(path.join(ROOT, p)).isFile() ? readFileSync(path.join(ROOT, p), 'utf8') : null),
-    list: () => {
+    list: () => files ??= (() => {
       const out = [];
       const walk = (rel) => {
         for (const e of readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
@@ -49,7 +51,7 @@ function tree() {
       };
       walk('');
       return out;
-    },
+    })(),
   };
 }
 
@@ -81,16 +83,21 @@ function skillFile(src, name) {
     (name === 'gstack-ship' ? files.find((f) => f === 'gstack/ship/SKILL.md') : undefined);
 }
 
-function domainFile(src, name) {
-  for (const d of DOMAINS) {
-    const p = `helpmekaito/references/domains/${d}.md`;
-    const text = src.read(p);
-    if (text && text.split('\n').some((l) => l.startsWith('|') && l.includes(`\`${name}\``))) return p;
+// Where the router finds the skill: the first domain (or the forced one) whose table names it in a row, or links a
+// bundle that has it as a member. Null when no domain reaches it.
+function routeFor(src, name, forced) {
+  for (const d of forced ? [forced] : DOMAINS) {
+    const file = `helpmekaito/references/domains/${d}.md`;
+    const text = src.read(file);
+    if (text == null) { if (forced) usage(`${src.label}: no domain ${d}`); continue; }
+    const hit = routeOf(parseDomain(text), (p) => src.read(p), name);
+    if (hit) return { domain: d, file, ...hit };
   }
+  if (forced) usage(`${src.label}: ${name} is not reachable from domain ${forced}`);
   return null;
 }
 
-function measure(src, name) {
+function measure(src, name, forced) {
   const router = src.read('helpmekaito/SKILL.md');
   if (router == null) usage(`${src.label}: no helpmekaito/SKILL.md`);
   const pillarLayout = router.includes('pillars load');
@@ -115,8 +122,11 @@ function measure(src, name) {
   const routerBytes = always.reduce((n, p) => n + bytes(src.read(p)), 0);
   add('router', routerBytes, always.map((p) => p.replace('helpmekaito/', '')).join(' + '));
 
-  const dom = domainFile(src, name);
-  add('domain', bytes(dom && src.read(dom)), dom ? path.basename(dom) : 'none');
+  const route = routeFor(src, name, forced);
+  add('domain', bytes(route && src.read(route.file)), route ? path.basename(route.file) : 'none');
+  const index = route?.via === 'bundle' ? bundleIndex((p) => src.read(p), route.bundle) : null;
+  const indexRows = index ? index.text.split('\n').filter((l) => l.startsWith('|')).length - 2 : 0;
+  add('bundle', bytes(index?.text), index ? `${route.bundle} index (${index.generated ? 'generated file' : `estimated from ${indexRows} use lines`})` : 'none');
 
   const sf = skillFile(src, name);
   if (!sf) usage(`${src.label}: no skill ${name}`);
@@ -135,7 +145,9 @@ function measure(src, name) {
   const skill = bytes(skillText);
   add('skill', skill, sf);
   add('total', overhead + skill, 'overhead + skill');
-  return { skill: name, layout: pillarLayout ? 'pillars' : 'old', overhead_ok: tokens(overhead) <= CEILING_TOKENS, parts };
+  const reads = 1 + (route ? 1 : 0) + (index ? 1 : 0);
+  return { skill: name, layout: pillarLayout ? 'pillars' : 'old', domain: route?.domain ?? null, via: route?.via ?? null, reads,
+    overhead_ok: tokens(overhead) <= CEILING_TOKENS, parts };
 }
 
 const args = process.argv.slice(2);
@@ -147,12 +159,12 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--baseline') baseline = 'v1.8.1';
   else if (a.startsWith('--baseline=')) baseline = a.slice(11);
   else if (a.startsWith('-')) usage(`unknown option ${a}`);
-  else skills.push(a);
+  else skills.push(a.split('@'));
 }
 if (!skills.length) usage();
 
 const sources = baseline ? [gitRef(baseline), tree()] : [tree()];
-const report = sources.map((src) => ({ source: src.label, routes: skills.map((s) => measure(src, s)) }));
+const report = sources.map((src) => ({ source: src.label, routes: skills.map(([s, d]) => measure(src, s, d)) }));
 
 if (json) {
   console.log(JSON.stringify(report, null, 2));
@@ -161,6 +173,7 @@ if (json) {
     console.log(`== ${r.source}`);
     for (const route of r.routes) {
       console.log(`route ${route.skill} (${route.layout} layout)`);
+      console.log(`  reads: ${route.reads} (router${route.domain ? `, ${route.domain} table` : ''}${route.via === 'bundle' ? ', bundle index' : ''})`);
       for (const p of route.parts) {
         console.log(`  ${p.part.padEnd(9)}${String(p.bytes).padStart(7)} bytes${String(p.tokens).padStart(6)} tokens  ${p.detail}`);
       }
