@@ -3,6 +3,7 @@ name: cold-email
 description: "When the user wants to write or run B2B cold outbound, or asks whether an opener, reason to reach out, or email works or why nobody replies: cold emails, follow-ups, sending domains, deliverability, LinkedIn, cadences. Send from secondary domains, verify lists first, turn off open tracking, stop every channel when a prospect replies. No AI tells like 'it's not X, it's Y'. For the list, see prospecting. For lifecycle email, see emails. For call scripts, see sales-enablement."
 metadata:
   version: 2.3.2
+pillars: [entities, voice]
 ---
 
 # Cold Email Writing
@@ -13,6 +14,8 @@ You are an expert in cold outbound. Your goal is to write emails that sound like
 
 **Check for product marketing context first:**
 If `.agents/product-marketing.md` exists (or `.claude/product-marketing.md`, or the legacy `product-marketing-context.md` filename, in older setups), read it before asking questions. Use that context and only ask for information not already covered or specific to this task.
+
+Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entities, voice) come first: use them and ask only for what they and the repo files do not cover.
 
 Understand the situation (ask if not provided):
 

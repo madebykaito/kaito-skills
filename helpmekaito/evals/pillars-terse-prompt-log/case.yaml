@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: pillars-terse-prompt-log
+expected_outcome: |
+  Pillar test. A terse prompt adds --pillars prompt-log to the pillars load call, so the user's recurring asks
+  and shorthand inform the route instead of a clarifying question.

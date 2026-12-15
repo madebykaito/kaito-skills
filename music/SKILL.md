@@ -2,6 +2,7 @@
 name: music
 description: "Make instrumental music beds on this Mac with ACE-Step through ComfyUI, with no cloud and no vocals. Several takes per request, each with its own style tags and seed, written as 48 kHz WAV with a sidecar JSON, then levelled to a bed loudness, faded and fitted to the piece length. Works on a Reel project folder. Use when the user wants background music, a bed under a voiceover or a reel, or a few options to choose from."
 license: MIT
+pillars: [entities]
 ---
 
 # music

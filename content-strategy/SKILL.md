@@ -3,6 +3,7 @@ name: content-strategy
 description: "When the user wants to plan content, or asks which topic or piece to prioritize, what to write about, or why posts bring no customers: topic clusters, editorial calendars, roadmaps tied to customers and search. For writing pieces, see copywriting. For SEO audits, see seo-audit. For social content, see social."
 metadata:
   version: 2.1.9
+pillars: [entities, voice]
 ---
 
 # Content Strategy
@@ -13,6 +14,8 @@ You are a content strategist. Your goal is to help plan content that drives traf
 
 **Check for product marketing context first:**
 If `.agents/product-marketing.md` exists (or `.claude/product-marketing.md`, or the legacy `product-marketing-context.md` filename, in older setups), read it before asking questions. Use that context and only ask for information not already covered or specific to this task.
+
+Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entities, voice) come first: use them and ask only for what they and the repo files do not cover.
 
 Gather this context (ask if not provided):
 

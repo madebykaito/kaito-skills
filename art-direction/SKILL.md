@@ -1,6 +1,7 @@
 ---
 name: art-direction
 description: "Set the look of a local Reel before any image is made: market codes and one deliberate break, local truth, palette in roles, one type family in two sizes, one camera line, one light, grade, caption style, safe zone, style text and banned words, written to look.json. Checks the look, prints each shot's art-direction block for still prompts, renders a look board with headless Chrome and registers character and product sheets from reference images. Use when a Reel, ad or series needs a consistent look, a mood board, a character or packshot sheet, or realism rules for generated stills."
+pillars: [entities]
 ---
 
 # art-direction

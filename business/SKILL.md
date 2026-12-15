@@ -1,6 +1,7 @@
 ---
 name: business
 description: Runs business work for one owner at a time (a company or a person the user runs a brand for). Resolves whose brand a job is for before anything is read, loads that owner's memory and only that owner's, and keeps every outbound action (a post, an email, an invoice, a payment chase) behind the founder's approval of the exact payload. Use for sales, marketing, promotions, content, publishing, money or support work for a named or bound owner ("write a cold email for Lumen Tea", "post this reel", "draft an invoice", "what needs me today"), to schedule approved actions, and to add, list, show or bind owners ("add an owner", "bind this folder to ira-das", "which owner is this").
+pillars: [entities, voice, prompt-log]
 ---
 
 # business

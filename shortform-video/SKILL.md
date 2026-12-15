@@ -1,6 +1,7 @@
 ---
 name: shortform-video
 description: Generate a short video from a topic with local MoneyPrinterTurbo and preflight the resulting file.
+pillars: [entities, voice]
 ---
 
 # Shortform video

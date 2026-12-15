@@ -1,6 +1,7 @@
 ---
 name: shot-judge
 description: "Judge what the local Reel chain generated before anyone posts it: mechanical checks with ffmpeg and OCR, a local vision model (mlx-vlm with a Qwen3-VL build) asking a fixed rubric, a face check against the character sheet, then a person decides. Judges still takes, clip takes and the final cut, picks the best take, writes judge files, the contact sheet and receipt.json, plans retries and records the human verdict. Use after keyframes, after local-video and after reel-assemble in a Reel project, or when asked whether a generated image or video looks like AI slop. Not for prose (stop-slop) or script lint (video-script)."
+pillars: [entities]
 ---
 
 # shot-judge

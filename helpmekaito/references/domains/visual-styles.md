@@ -48,11 +48,9 @@ Overlap rules:
 - A poster from one sentence as a generated image is `minimal-zine-poster`. A poster drawn in code with full control is `canvas-design`. A banner with set sizes for ads or social is `banner-design`.
 - `algorithmic-art` is art made in a browser sketch. A shader or 3D scene for a product page is `three`, `typegpu` or `webgl-laser`.
 - `theme-factory` gives a palette and font pair to an existing artifact. A whole UI style direction for a site or app is `visual-style-presets`.
-
-For product shots, thumbnails and other generated media see [media.md](media.md).
-
-Overlap rules:
 - `container-lines` adds guides to an existing layout. `framed-grid-layout` is the whole layout.
 - `css-border-gradient` is static and quiet. `liquid-metal-border` and `beam-glow-states` move.
 - A banner laid out with type and art direction is `banner-design`. A product photo used as a banner is `higgsfield-product-photoshoot`. A YouTube thumbnail is `higgsfield-youtube-thumbnail`.
 - A spotlight that reveals an image is `reveal-hover-effect`. A water-like distortion is `shaders-cursor-ripples`.
+
+For product shots, thumbnails and other generated media see [media.md](media.md).

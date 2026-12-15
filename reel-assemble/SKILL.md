@@ -1,6 +1,7 @@
 ---
 name: reel-assemble
 description: Assemble vertical short videos from a Reel project (approved shots cut to their planned times on one frame rate, brand on-screen text, one grade, voice, ducked music, clip sound and effects, a -14 LUFS finish, captions burned last) or from a bare list of shots, voiceover parts, timed caption PNGs and music, and check delivery media specs.
+pillars: [entities]
 ---
 
 # Reel assemble
