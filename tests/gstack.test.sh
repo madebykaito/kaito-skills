@@ -120,7 +120,7 @@ test_no_gstack_flag() {
     const [config, ...manifests] = process.argv.slice(1);
     const paths = manifests.flatMap(path => {
       const bundle = JSON.parse(fs.readFileSync(path, "utf8"));
-      return bundle.skills.map(name => bundle.name + "/" + name);
+      return bundle.skills.map(skill => bundle.name + "/" + (skill.name || skill));
     });
     fs.writeFileSync(config, JSON.stringify({ hot: paths.map(path => path.split("/")[1]) }));
     console.log(paths.join("\n"));

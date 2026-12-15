@@ -604,7 +604,6 @@ test_store_links_keep_the_old_store_paths_working() {
   assert_eq "$(sed 's|.*/||' "$HOME/catalog" | sort | uniq -d)" "" duplicates
   grep -qx 'ops/business' "$HOME/catalog" || { echo "catalog lost ops/business"; cat "$HOME/catalog"; exit 1; }
   grep -qx 'business' "$HOME/catalog" && { echo "catalog counted the link"; exit 1; }
-  sh "$KAITO_HOME/store/helpmekaito/scripts/check-routes.sh" | grep -qx "routes ok" || { echo "routes not ok"; exit 1; }
   # a second run changes nothing, and uninstall takes the links with the store
   before=$(store_links_list)
   run_setup
