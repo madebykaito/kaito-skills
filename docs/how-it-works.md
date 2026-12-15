@@ -4,7 +4,7 @@
 
 | Path | What |
 |---|---|
-| `~/.kaito/store/<skill>` | A standalone skill. |
+| `~/.kaito/store/<skill>` | A standalone skill, or a link to `store/<bundle>/<skill>` for a skill in a family, so paths such as `~/.kaito/store/business/scripts/kaito-owner.mjs` keep working. |
 | `~/.kaito/store/<bundle>/<skill>` | A skill in a family. Setup keeps the whole family together and links each member by name. |
 | `~/.kaito/config.json` | Your settings: hot list, gstack on or off, task manager, memory path. |
 | `~/.kaito/state.json` | What setup added, so re-runs and `--uninstall` touch only that. Also the installed `version` and the `repo` it came from, which upgrades use. |
