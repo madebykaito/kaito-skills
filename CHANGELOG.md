@@ -4,12 +4,35 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-15
+
+Skills are grouped into bundles, routing reads one more small index for the large families, Claude Code no longer lists every skill, and local skills are ranked by how they perform. Skill names and `/name` commands do not change. Run `./setup` again after upgrading.
+
 ### Changed
 
-- About 130 single-skill folders moved into bundles (`motion`, `effects`, `hyperframes`, `research`, `growth`, `anthropic`, `taste`, `bora`, `superpowers`, `vercel`, `performance`, `studio`, `ops`). Eight skills stay at the top level and are listed in `tools/standalone.json`. Skill names do not change. The `animate`, `wiki` and `imagegen` bundles are folded into `motion`, `research` and `taste`.
-- Each skill has a `domain` and a one-line `use` in its `bundle.json`. `node tools/build-catalog.mjs` writes the bundle indexes in `helpmekaito/references/bundles/`, the skill tables in `README.md` and the bundle rows in `THIRD_PARTY_LICENSES.md`; CI runs it with `--check`.
-- `./setup` keeps a link `~/.kaito/store/<skill>` to `~/.kaito/store/<bundle>/<skill>`, so existing hook, scheduler and config paths such as `~/.kaito/store/business/scripts/kaito-owner.mjs` keep working. Uninstall removes the links with the store.
-- `tools/check-layout.mjs` now checks that every top-level skill is a bundle or a standalone entry, and that every skill has a valid domain and a unique use line. The split-family allowlist is gone.
+- About 130 single-skill folders moved into bundles (`motion`, `effects`, `hyperframes`, `research`, `growth`, `anthropic`, `taste`, `bora`, `superpowers`, `vercel`, `performance`, `studio`, `ops`). Eight skills stay at the top level and are listed in `tools/standalone.json`. The `animate`, `wiki` and `imagegen` bundles are folded into `motion`, `research` and `taste`.
+- Each skill has a `domain` and a one-line `use` in its `bundle.json`. `node tools/build-catalog.mjs` writes the bundle indexes in `helpmekaito/references/bundles/`, the skill tables in `README.md` and the bundle rows in `THIRD_PARTY_LICENSES.md`; CI runs it with `--check`. To add a skill: add the folder, add its `bundle.json` entry, run the generator.
+- `./setup` keeps a link `~/.kaito/store/<skill>` to `~/.kaito/store/<bundle>/<skill>`, so existing hook, scheduler and config paths such as `~/.kaito/store/business/scripts/kaito-owner.mjs` keep working. Setup and uninstall never touch a store folder they did not create.
+- Claude Code no longer lists every skill. Setup sets `user-invocable-only` for each skill except `helpmekaito`, the hot list and skills with hooks, which stay listed. `/name` still runs a hidden skill, and the router loads it by path. Set `"listing": "names"` in `~/.kaito/config.json` and run `./setup` to list every skill by name again.
+- The router reads at most three files for a task part: `helpmekaito/SKILL.md`, one domain table and one bundle index. Domain tables are capped at 15 rows; the `effects`, `growth` and `research` families are reached through their bundle index.
+- `check-routes.sh` also fails on a skill with no route in its own domain, a skill routed from two tables with no overlap rule, a table over the cap and a link to a missing bundle.
+- `tools/check-layout.mjs` checks that every top-level skill is a bundle or a standalone entry, and that every skill has a valid domain and a unique use line. The split-family allowlist is gone.
+- Prompt capture also strips a quoted credential key that has a quoted value.
+
+### Added
+
+- Local skills take part in routing by domain. `kaito-project.sh record` reads the domain from a skill's frontmatter, `kaito-mem.sh skills domain <name> <domain>` sets it, and `where --skills --domain <d>` prints only that domain.
+- `kaito-mem.sh skills stats` reports routed, done, partial, failed and abandoned counts per skill from the telemetry log.
+- `where --skills` tags each local skill `ok`, `new` or `weak`. A skill is `weak` after at least 3 finished tasks with fewer than half done, and the router then stops preferring it over a store skill.
+- `kaito-mem.sh skills promote <name>` proposes copying a local skill to `~/.kaito/local-skills` so it works in every repo. It runs a secret scan and copies only after `--apply` or `review apply`. `skills demote` removes one. Backup and restore include promoted skills.
+- `tools/route-eval.mjs` checks how well a model picks a skill for 118 fixture prompts. It is manual and not part of CI.
+- `tools/measure-route.mjs` counts the bundle index and prints the number of reads per route.
+
+### Known limits
+
+- A plugin installed from the old layout needs a reinstall.
+- On Windows the store links are absolute junctions, so a relative link read through one can resolve outside the store.
+- With skills hidden, Claude Code reaches a skill through `/helpmekaito`, a typed `/name` or the hot list.
 
 ## [2.0.0] - 2026-12-15
 
@@ -333,7 +356,8 @@ A local Reel pipeline. One project folder, shared by every Reel skill, follows `
 
 First release.
 
-[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/madebykaito/kaito-skills/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/madebykaito/kaito-skills/compare/v1.8.1...v2.0.0
 [1.8.1]: https://github.com/madebykaito/kaito-skills/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/madebykaito/kaito-skills/compare/v1.7.0...v1.8.0
