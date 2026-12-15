@@ -627,7 +627,10 @@ test_store_links_never_replace_what_is_not_ours() {
   grep -q "^skip (not ours): $KAITO_HOME/store/better-colors" "$HOME/out" || { cat "$HOME/out"; exit 1; }
   assert_eq "$(readlink "$KAITO_HOME/store/business")" ops/business others_still_linked
   run_setup --uninstall
-  assert_no "$KAITO_HOME/store"
+  assert_no "$KAITO_HOME/store/business"; assert_no "$KAITO_HOME/store/ops"
+  assert_eq "$(cat "$KAITO_HOME/store/better-colors/note")" mine real_folder_kept
+  assert_eq "$(readlink "$KAITO_HOME/store/better-ui")" "$HOME" foreign_link_kept
+  [ -d "$KAITO_HOME/store/elsewhere" ] || { echo "user folder removed"; exit 1; }
 }
 
 test_store_links_replace_the_old_flat_folders_on_upgrade() {
@@ -645,6 +648,56 @@ test_store_links_replace_the_old_flat_folders_on_upgrade() {
   grep -qi '^skip' "$HOME/out" && { cat "$HOME/out"; exit 1; }
   run_setup --uninstall
   assert_no "$KAITO_HOME/store"
+}
+
+test_store_never_mirrors_or_removes_a_users_folder_named_like_a_bundle() {
+  mk_home; mk_repo
+  for b in studio ops motion; do mkdir -p "$KAITO_HOME/store/$b"; echo mine > "$KAITO_HOME/store/$b/notes.txt"; done
+  run_setup
+  for b in studio ops motion; do
+    assert_eq "$(cat "$KAITO_HOME/store/$b/notes.txt")" mine "kept_$b"
+    assert_no "$KAITO_HOME/store/$b/bundle.json"
+    grep -q "^skip (not ours): $KAITO_HOME/store/$b\$" "$HOME/out" || { cat "$HOME/out"; exit 1; }
+    node "$J" get "$KAITO_HOME/state.json" store_skills | grep -q "\"$b\"" && { echo "$b recorded as ours"; exit 1; }
+  done
+  assert_no "$HOME/.claude/skills/video-script"
+  assert_file "$KAITO_HOME/store/better/better-ui/SKILL.md"
+  run_setup --upgrade
+  assert_eq "$(cat "$KAITO_HOME/store/studio/notes.txt")" mine upgrade_keeps
+  run_setup --uninstall
+  for b in studio ops motion; do assert_eq "$(cat "$KAITO_HOME/store/$b/notes.txt")" mine "uninstall_keeps_$b"; done
+  assert_no "$KAITO_HOME/store/better"
+  assert_no "$KAITO_HOME/store/helpmekaito"
+  assert_no "$KAITO_HOME/store/LICENSE"
+}
+
+test_upgrade_after_state_was_deleted_replaces_the_old_flat_copy() {
+  mk_home; mk_repo; run_setup
+  S="$KAITO_HOME/store"
+  # the v2.0.0 layout without state.json: a real store/business next to the bundle folders
+  rm "$S/business" "$S/money"; cp -R "$S/ops/business" "$S/business"; cp -R "$S/ops/money" "$S/money"
+  echo stale > "$S/business/stale-marker"
+  rm "$KAITO_HOME/state.json"
+  # and a stale flat copy where the bundle folder already exists
+  run_setup --upgrade
+  assert_eq "$(readlink "$S/business")" ops/business flat_replaced
+  assert_eq "$(readlink "$S/money")" ops/money second
+  assert_no "$S/ops/business/stale-marker"
+  assert_eq "$(sh "$S/helpmekaito/scripts/kaito-path.sh" business)" "$S/ops/business/SKILL.md" path
+  cat_js=$(cd "$S/helpmekaito/scripts" && pwd -P)/kaito-catalog.mjs
+  node "$cat_js" "$S" > "$HOME/catalog" || { echo "catalog aborts"; exit 1; }
+  assert_eq "$(sed 's|.*/||' "$HOME/catalog" | sort | uniq -d)" "" duplicates
+  grep -qi '^skip' "$HOME/out" && { cat "$HOME/out"; exit 1; }
+  run_setup --uninstall
+  assert_no "$S"
+}
+
+test_kaito_path_prefers_the_bundle_over_a_stale_flat_folder() {
+  mk_home; mk_repo; run_setup
+  S="$KAITO_HOME/store"
+  rm "$S/business"; mkdir "$S/business"; printf -- '---\nname: business\n---\nstale\n' > "$S/business/SKILL.md"
+  assert_eq "$(sh "$S/helpmekaito/scripts/kaito-path.sh" business)" "$S/ops/business/SKILL.md" prefers_bundle
+  assert_eq "$(sh "$S/helpmekaito/scripts/kaito-path.sh" helpmekaito)" "$S/helpmekaito/SKILL.md" standalone
 }
 
 # The learning-loop hooks: on by default, beside the user's own hooks, idempotent, and removed exactly on uninstall.
