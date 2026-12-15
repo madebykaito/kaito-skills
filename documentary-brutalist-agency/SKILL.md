@@ -1,6 +1,7 @@
 ---
 name: documentary-brutalist-agency
 description: Create or redesign creative agency, production studio, architecture, culture, and portfolio websites with billboard typography, hard black-and-white chapters, exposed grids, documentary imagery, irregular collages, restrained parallax, brutalist navigation, and accessible FAQ controls.
+pillars: [entities, voice]
 ---
 
 # Documentary Brutalist Agency

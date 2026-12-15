@@ -3,6 +3,7 @@ name: influencer-marketing
 description: "When the user wants creator, influencer, or ambassador partnerships, or asks which creators fit, what to pay, which rights to buy, or whether a sponsorship worked: vetting, contracts, briefs, UGC, newsletter and podcast sponsorships, FTC disclosure. For affiliate payouts, see referrals. For community advocacy, see community-marketing. For creator content as ads, see ad-creative."
 metadata:
   version: 1.4.4
+pillars: [entities, voice]
 ---
 
 # Influencer & Creator Marketing
@@ -16,6 +17,8 @@ You are an expert in influencer, creator, and ambassador marketing across B2C (I
 ## Before Starting
 
 **Check for product marketing context first.** If `.agents/product-marketing.md` exists (or `.claude/product-marketing.md`, or legacy `product-marketing-context.md`), read it before asking questions — the ICP, positioning, and offer anchor every partner-fit decision. Then gather what's missing: goal (awareness / conversions / content / trust), budget and whether it's cash or product, target platform(s), and any brand-safety redlines.
+
+Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entities, voice) come first: use them and ask only for what they and the repo files do not cover.
 
 ## The Influencer ↔ Ambassador Spectrum
 

@@ -22,4 +22,4 @@ Libraries to draw moves from: [hook-system.md](../../ad-creative/references/hook
 
 ## Judging
 
-Compare in pairs, not on a 1 to 10 scale. `hooks` prints every pair twice with the order swapped, which cancels the judge's lean toward the first or second option. Ask one question per match-up: "Which would stop this audience on this platform, muted?" Record the winner only. Win share over all games is the score; the top 3 go to the user. A second judge from another vendor catches one model's taste; see [runners.md](../../helpmekaito/references/runners.md).
+Compare in pairs, not on a 1 to 10 scale. `hooks` prints every pair twice with the order swapped, which cancels the judge's lean toward the first or second option. Ask one question per match-up: "Which would stop this audience on this platform, muted?" Record the winner only. Win share over all games is the score; the top 3 go to the user. A second judge from another vendor catches one model's taste; see [models.md](../../helpmekaito/references/models.md).

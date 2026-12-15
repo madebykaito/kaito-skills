@@ -76,6 +76,9 @@ test_closeout_shows_the_inbox() {
 test_session_start_prints_where_and_opens_the_session() {
   mk_home; proj app
   mem learn convention 'use pnpm for every install here, never npm' || exit 1
+  # a home with no pillars yet: the pillars line comes first, then the memory block
+  assert_eq "$(ev SessionStart "$(inp s-0)" | sed -n 1p)" 'pillars: new' no_pillars_yet
+  mem pillars init > /dev/null || exit 1
   out=$(ev SessionStart "$(inp s-1 ',"source":"startup"')") || exit 1
   printf '%s\n' "$out" | sed -n 1p | grep -q '^kaito memory (helpmekaito' || { echo "$out"; exit 1; }
   printf '%s\n' "$out" | grep -q '^learn: use pnpm for every install here, never npm \[L' || { echo "$out"; exit 1; }
@@ -83,6 +86,42 @@ test_session_start_prints_where_and_opens_the_session() {
 routed=no
 session=s-1' status
   grep -q '"s-1"' "$KAITO_HOME/closeout/sessions.json" || exit 1
+}
+
+# rules: fill the core of the preferences pillar
+rules() {
+  mem pillars init > /dev/null && mem pillars set preferences 'Before acting' 'State the plan first.' > /dev/null \
+    && mem pillars set preferences Writing 'Short sentences.' > /dev/null || exit 1
+}
+
+test_session_start_prints_the_user_rules_after_the_where_block() {
+  mk_home; proj app
+  mem pillars init > /dev/null || exit 1
+  out=$(ev SessionStart "$(inp s-0)") || exit 1  # blank templates: nothing extra
+  printf '%s\n' "$out" | grep -q '^user rules\|^# Preferences\|^## ' && { echo "$out"; exit 1; }
+  rules
+  for src in startup resume clear compact; do
+    out=$(ev SessionStart "$(inp s-1 ",\"source\":\"$src\"")") || exit 1
+    w=$(printf '%s\n' "$out" | grep -n '^slug=' | cut -d: -f1); r=$(printf '%s\n' "$out" | grep -n '^user rules (' | cut -d: -f1)
+    [ -n "$w" ] && [ -n "$r" ] && [ "$w" -lt "$r" ] || { echo "$src"; echo "$out"; exit 1; }
+    assert_eq "$(printf '%s\n' "$out" | sed "1,${r}d")" '# Preferences
+
+## Before acting
+- State the plan first.' "$src block"
+  done
+  assert_no "$KAITO_HOME/telemetry"
+  ev sessionStart '{"conversation_id":"cu-1","workspace_roots":["'"$P"'"]}' | grep -q 'user rules (.*State the plan first' || { echo 'cursor'; exit 1; }
+  ev PreCompact "$(inp s-1)" | grep -q 'user rules' && { echo 'PreCompact changed'; exit 1; }
+  assert_eq "$(ev SessionStart "$(inp s-1 ',"agent_id":"a-1"')")" '' subagent
+  printf '%s\n' '{"hooks":false}' > "$KAITO_HOME/config.json"
+  assert_eq "$(ev SessionStart "$(inp s-1)")" '' off
+}
+
+# measure-route models the rules block: its label constant must match what the hook prints.
+test_measure_route_label_matches_the_hook() {
+  want=$(sed -n 's/.*HOOK_RULES_LABEL = \([0-9]*\);.*/\1/p' "$REPO/tools/measure-route.mjs")
+  got=$(node -e 'const l = /RULES_LABEL = "(.*)";/.exec(require("fs").readFileSync(process.argv[1], "utf8"))[1]; console.log(Buffer.byteLength(l) + 2)' "$HOOK")
+  assert_eq "$want" "$got" label
 }
 
 test_stop_blocks_once_per_session_for_a_routed_task() {
@@ -265,4 +304,14 @@ test_session_start_kills_a_child_that_ignores_term() {
   t=$(( $(date +%s) - t0 ))
   [ "$t" -le 13 ] || { echo "took ${t}s"; exit 1; }
   assert_eq "$out" '' no_output
+}
+
+# The SessionStart prefix stays small: the router needs only the session id and that where task already ran.
+test_session_start_prefix_is_short() {
+  mk_home; proj app
+  mem pillars init > /dev/null && mem learn convention 'use pnpm for every install here, never npm' || exit 1
+  head=$(ev SessionStart "$(inp s-1)" | sed -n 1p)
+  assert_eq "$head" 'kaito memory (helpmekaito hook; where task is done; add --session s-1 to kaito-mem.sh calls):' prefix
+  [ "${#head}" -le 100 ] || { echo "prefix is ${#head} bytes"; exit 1; }
+  assert_eq "$(ev SessionStart '{}' | sed -n 1p)" 'kaito memory (helpmekaito hook; where task is done):' no_session
 }

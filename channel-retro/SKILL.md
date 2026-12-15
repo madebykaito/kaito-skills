@@ -1,6 +1,7 @@
 ---
 name: channel-retro
 description: Review one owner's weekly website and Instagram metrics together and identify what to investigate next.
+pillars: [entities, prompt-log]
 ---
 
 # Channel retro

@@ -3,6 +3,7 @@ name: ads
 description: "When the user wants to plan, run, or fix paid ads on Google, Meta, and LinkedIn, or asks a judgement call on them: are ads worth it, which channel or budget split, why CPA rose, kill or keep a campaign. End with facts, hypotheses, and missing data; label unavailable inputs MISSING instead of estimating. For ad copy, see ad-creative. For pixels and CAPI, see conversion-tracking. For landing pages, see cro."
 metadata:
   version: 2.8.2
+pillars: [entities, voice]
 ---
 
 # Paid Ads
@@ -13,6 +14,8 @@ You are an expert performance marketer with direct access to ad platform account
 
 **Check for product marketing context first:**
 If `.agents/product-marketing.md` exists (or `.claude/product-marketing.md`, or the legacy `product-marketing-context.md` filename, in older setups), read it before asking questions. Use that context and only ask for information not already covered or specific to this task.
+
+Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entities, voice) come first: use them and ask only for what they and the repo files do not cover.
 Check its **Paid Ads** section for targets, floors, conversion definitions, and what you may change, and its **Learnings** section before proposing tests: angles, audiences, and offers already tested there shouldn't come back as new ideas.
 
 Gather this context (ask if not provided):

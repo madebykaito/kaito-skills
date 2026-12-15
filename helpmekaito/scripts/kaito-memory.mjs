@@ -4,7 +4,10 @@
 // Commands: where | skills | scoped skill|path|tool <value> | show | propose | curate | locate <ref> [archive]
 //   | put <fact|kind> <project|global|owner> <auto|learn|add|update|confirm|retire> [<ref>] | forget|promote <ref> [<scope>]
 //   | vote <ref> +|-|0 | guard <ref> <enforced-by> | archive list|restore <id> | compact [apply] [orphans] [<days>]
-//   | ledger close|status|closeout <result>|inbox add|list|drop <n>|clear  (the per-machine closeout state, kaito-ledger.mjs)
+//   | gmigrate plan|apply | ledger close|status|closeout <result>|inbox add|list|drop <n>|clear  (kaito-ledger.mjs)
+// Global memory lives in the pillars (handoff/*.md): plain prose with no ids. A global write is planned as a
+// "pset<TAB>pillar<TAB>section<TAB>line" step (and a forget as "prm<TAB>pillar<TAB>line") that kaito-mem.sh runs through
+// "kaito-mem.sh pillars set|rm" after the lock is released. Counters for pillar lines live in handoff/.meta.json.
 // A write never replaces a file here. Each changed file is written to "<file>.<pid>.tmp" beside it and listed in KM_PLAN
 // as "mv<TAB>tmp<TAB>file" (archives first); kaito-mem.sh renames them under the lock, so a failed rename keeps the old file.
 // Exit codes: 0 ok, 1 failed, 2 usage, 4 no such entry, 3 a memory file could not be read, 65 refused by the write gate.
@@ -19,9 +22,10 @@ const M = E.KM_M || '';
 const TODAY = E.KM_TODAY || '';
 const FILES = { owner: E.KM_OF || '', project: E.KM_PF || '', old: E.KM_PO || '', global: M && path.join(M, 'global.md') };
 const PARCH = FILES.project && path.join(M, 'projects', '.archive', path.basename(FILES.project));
-const ARCH = { owner: FILES.owner && path.join(path.dirname(FILES.owner), '.archive', 'owner.md'), project: PARCH, global: M && path.join(M, '.archive', 'global.md') };
+const ARCH = { owner: FILES.owner && path.join(path.dirname(FILES.owner), '.archive', 'owner.md'), project: PARCH, global: M && path.join(M, '.archive', 'global.md'),
+  pillar: M && path.join(M, '.archive', 'pillars.md') };
 const SHARED = ['project', 'old', 'global'];
-const MAXLINE = 300, RULES = 12, LEARN_P = 7, LEARN_G = 3;
+const MAXLINE = 300, RULES = 12, LEARN_P = 10;
 
 class Exit extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const die = (code, msg) => { throw new Exit(code, msg); };
@@ -46,14 +50,14 @@ const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 // Facts "- <date> <text>", learnings "learn: <kind> <seen> <confirmed> <text>" and rules "rule: <text>" may end in
 // "<!-- id=... topic=... -->". Keyed lines (tracker:, board:, brief_fp:, ...) are kept as they are.
 const KEYED = /^(tracker|tracking|board|brief_fp|local_skill|codegraph):/;
-const ORDER = ['id', 'topic', 'scope', 'seen', 'help', 'harm', 'confirmed', 'src', 'status', 'enforced-by', 'supersedes', 'archived', 'why', 'by'];
+const ORDER = ['id', 'topic', 'scope', 'seen', 'help', 'harm', 'confirmed', 'src', 'status', 'enforced-by', 'supersedes', 'archived', 'why', 'by', 'section', 'inferred'];
 const PFX = { fact: 'F', learn: 'L', rule: 'R' };
 // Metadata is only the last comment, in the shape fmt writes: id= first, known keys, valid values. Anything else,
 // such as a comment the user wrote at the end of a lesson, is text.
 const META = /[ \t]*<!--[ \t]+(id=[^<>]*?)[ \t]+-->[ \t]*$/;
 const IDRE = /^[FLR][0-9a-f]{6,16}$/;
 const NUM = /^\d+$/, DAY = /^\d{4}-\d{2}-\d{2}$/;
-const VALID = { id: IDRE, supersedes: IDRE, by: IDRE, seen: NUM, help: NUM, harm: NUM, confirmed: DAY, archived: DAY, status: /^guarded$/, topic: /^[a-z0-9][a-z0-9-]*$/ };
+const VALID = { id: IDRE, supersedes: IDRE, by: IDRE, seen: NUM, help: NUM, harm: NUM, confirmed: DAY, archived: DAY, status: /^guarded$/, topic: /^[a-z0-9][a-z0-9-]*$/, section: /^[a-z0-9][a-z0-9-]*$/, inferred: /^yes$/ };
 function metaOf(line) {
   const m = line.match(META);
   if (!m) return null;
@@ -89,7 +93,7 @@ const guarded = (e) => e.meta.status === 'guarded';  // a check enforces it now:
 const conf = (e) => (e.type === 'learn' ? e.date : e.meta.confirmed || e.date || '');
 const help = (e) => +e.meta.help || 0;
 const harm = (e) => +e.meta.harm || 0;
-const home = (src) => (src === 'global' ? 'global' : 'project');
+const home = (src) => (src === 'global' || src === 'pillar' ? 'global' : 'project');
 const scopes = (e) => (e.meta.scope ? e.meta.scope.split(',') : [home(e.src)]);
 const scopeKey = (e) => [...scopes(e)].sort().join(',');
 const inDefault = (e) => scopes(e).some((s) => s === 'project' || s === 'global');
@@ -98,8 +102,10 @@ const inDefault = (e) => scopes(e).some((s) => s === 'project' || s === 'global'
 const hash = (s, n) => crypto.createHash('sha1').update(s).digest('hex').slice(0, n);
 const ownId = (e) => PFX[e.type] + hash(norm(e.text), 8);
 const idOf = (e) => e.meta.id || ownId(e);
-const hasId = (e, r) => idOf(e) === r || (!e.meta.id && PFX[e.type] + hash(norm(e.text), 6) === r);
-const fileName = (src) => (src === 'old' ? 'project' : src);
+// a pillar line answers to its hash with any letter: a promote turns L into R
+const hasId = (e, r) => idOf(e) === r || (!e.meta.id && PFX[e.type] + hash(norm(e.text), 6) === r)
+  || (e.src === 'pillar' && r.length === 9 && idOf(e).slice(1) === r.slice(1));
+const fileName = (src, e) => (src === 'old' ? 'project' : src === 'pillar' ? `handoff/${e?.doc?.pillar || 'pillars'}` : src);
 
 function fmt(e) {
   const body = e.type === 'learn' ? `learn: ${e.kind} ${e.seen} ${e.date} ${e.text}` : e.type === 'rule' ? `rule: ${e.text}`
@@ -128,6 +134,7 @@ function readText(f) {
   }
 }
 function load(kind, arch = false) {
+  if (kind === 'pillar' && !arch) return pillarAll();
   const f = arch ? ARCH[kind] : FILES[kind];
   if (!f) return null;
   if (docs.has(f)) return docs.get(f);
@@ -141,7 +148,7 @@ function load(kind, arch = false) {
 }
 const live = (kind) => (load(kind)?.entries || []).filter(isEntry);
 const keyed = (kind) => (load(kind)?.entries || []).filter((e) => e.type === 'key');
-const touch = (e) => { e.mod = true; e.doc.dirty = true; };
+const touch = (e) => { e.mod = true; if (e.src === 'pillar') sideDoc().dirty = true; else e.doc.dirty = true; };
 
 const raws = new Map();  // MEMORY.md and learning.log: plain lines
 function rawDoc(f) {
@@ -153,6 +160,112 @@ function rawDoc(f) {
   return raws.get(f);
 }
 
+// ---- pillars and their sidecar -------------------------------------------------------------------------------------
+// The pillars are plain Markdown in <memory>/handoff/. Each bullet or prose line under an H2 is one entry; headings,
+// italic hint lines, the layout marker and code blocks are not. A line's id is a letter and 8 hex characters of the hash
+// of its text (" (inferred)" left off). handoff/.meta.json maps that id to {seen, help, harm, confirmed, src}; the
+// letter says what it is (L a learning, R a rule, F a fact). Prose is never written here: see the pset and prm steps.
+const PDIR = M && path.join(M, 'handoff');
+const PILLARS = ['founder', 'preferences', 'state', 'entities', 'voice', 'prompt-log'];
+const PREF = ['Before acting', 'While working', 'Delegating to other agents', 'Tickets', 'Writing', 'Design and documents', 'Approval and safety', 'Memory'];
+const SIDEF = PDIR && path.join(PDIR, '.meta.json');
+const INFERRED = / \(inferred\)$/;
+let SIDE = null;
+function sideDoc() {
+  if (SIDE) return SIDE;
+  const t = readText(SIDEF);
+  let data = {};
+  if (t !== null && t.trim()) {
+    try { data = JSON.parse(t); } catch { if (STRICT) die(3, `kaito-mem: could not read ${SIDEF}; it is not valid JSON`); data = {}; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) data = {};
+  }
+  SIDE = { f: SIDEF, existed: t !== null, data, dirty: false, side: true };
+  raws.set(SIDEF, SIDE);
+  return SIDE;
+}
+const rec = (h) => { const d = sideDoc().data; const k = ['R', 'L', 'F'].map((p) => p + h).find((x) => x in d); return k ? [k, d[k]] : [null, null]; };
+function pdoc(name) {
+  const f = path.join(PDIR, `${name}.md`);
+  if (docs.has(f)) return docs.get(f);
+  const text = readText(f);
+  const doc = { f, kind: 'pillar', pillar: name, arch: false, existed: text !== null, dirty: false, entries: [] };
+  docs.set(f, doc);
+  let sec = '', code = false;
+  (text || '').split('\n').forEach((raw, i) => {
+    const l = raw.replace(/\r$/, ''), t = l.trim();
+    if (/^(```|~~~)/.test(t)) { code = !code; return; }
+    let m;
+    if (code || !t || /^#\s/.test(t) || /^<!--.*-->$/.test(t)) return;
+    if ((m = t.match(/^#{2,}\s+(.*)$/))) { sec = m[1].trim(); return; }
+    let body;
+    if ((m = t.match(/^(?:[-*+]|\d+\.)\s+(.*)$/))) body = m[1];
+    else if (/^(_[^_].*_|\*[^*\s].*\*)$/.test(t) && !/^\*\*/.test(t)) return;  // an italic hint line
+    else body = t;
+    body = body.trim();
+    const clean = body.replace(INFERRED, '');
+    if (!clean) return;
+    const h = hash(norm(clean), 8);
+    const [k, r] = rec(h);
+    const type = k ? { R: 'rule', L: 'learn', F: 'fact' }[k[0]] : name === 'preferences' ? 'rule' : 'fact';
+    const e = { raw: l, line: body, doc, src: 'pillar', section: sec, n: i, text: clean, inferred: INFERRED.test(body), type,
+      kind: (r && r.src) || 'pillar', tracked: !!k, meta: { id: k || PFX[type] + h }, seen: (r && +r.seen) || 1, date: '' };
+    if (r) {
+      for (const x of ['help', 'harm']) if (+r[x] > 0) e.meta[x] = String(+r[x]);
+      if (DAY.test(r.confirmed || '')) { e.meta.confirmed = r.confirmed; if (type === 'learn') e.date = r.confirmed; }
+      if (r.src) e.meta.src = r.src;
+    }
+    doc.entries.push(e);
+  });
+  return doc;
+}
+let PALL = null;
+function pillarAll() {
+  if (!M) return { entries: [] };
+  return (PALL ||= { kind: 'pillar', entries: PILLARS.flatMap((n) => pdoc(n).entries) });
+}
+// sync: each changed pillar entry back into the sidecar, under its id; a promote drops the record under the old letter
+function syncSide() {
+  if (!SIDE || !SIDE.dirty) return;
+  const d = SIDE.data;
+  for (const e of pillarAll().entries) {
+    if (!e.mod) continue;
+    const id = idOf(e);
+    for (const p of ['R', 'L', 'F']) if (p + id.slice(1) !== id) delete d[p + id.slice(1)];
+    if (e.gone) { delete d[id]; continue; }
+    d[id] = { seen: e.seen, help: help(e), harm: harm(e), confirmed: conf(e) || '', src: e.meta.src || (e.kind !== 'pillar' ? e.kind : '') };
+  }
+  const keys = Object.keys(d).sort();
+  SIDE.lines = JSON.stringify(Object.fromEntries(keys.map((k) => [k, d[k]])), null, 1).split('\n');
+}
+// section: --section when given (matched to a known heading when it names one), else the heading whose words the text
+// uses most, else "While working"
+const SECWORDS = [
+  ['Delegating to other agents', /\b(delegat\w*|subagents?|agents?|models?|opus|sonnet|haiku|fable|codex|gemini|parallel|tiers?)\b/gi],
+  ['Tickets', /\b(tickets?|trackers?|linear|jira|trello|plane|asana|issues?|due dates?|backlog|sprints?)\b/gi],
+  ['Approval and safety', /\b(approv\w*|permission|destructive|delet\w*|secrets?|credentials?|force[- ]push\w*|safety|risky|irreversible)\b/gi],
+  ['Memory', /\b(memory|remember|kaito-mem|learnings?)\b/gi],
+  ['Writing', /\b(writ\w*|emails?|repl(?:y|ies)|drafts?|tone|wording|spelling|em dash\w*|copy|prose|sentences?|messages?)\b/gi],
+  ['Design and documents', /\b(design\w*|ui|layout|fonts?|colou?rs?|pdfs?|decks?|slides?|documents?|pages?|typography|width)\b/gi],
+  ['Before acting', /\b(before (?:any|each|every|acting|starting|work\w*)|plans?|ask first)\b/gi],
+];
+function section(text) {
+  const want = (E.KM_SECTION || '').replace(/\s+/g, ' ').trim();
+  if (want) {
+    if (want.length > 60 || /[\n#]/.test(want)) die(2, `kaito-mem: --section takes a heading of the pillar: ${want}`);
+    return PREF.find((x) => x.toLowerCase() === want.toLowerCase()) || want;
+  }
+  let best = 'While working', bs = 0;
+  for (const [name, re] of SECWORDS) { const n = (text.match(re) || []).length; if (n > bs) { best = name; bs = n; } }
+  return best;
+}
+// a pillar line is prose: no code
+function codeGate(t) {
+  if (/```|~~~/.test(t)) return 'holds a code block; keep code in the repo';
+  if (/=>|\b(function|def|class|const|let|var|import)\s+[A-Za-z_$][\w$]*\s*[=({:]|[;{}]\s*$/.test(t)) return 'reads like code; say the rule in words';
+  return '';
+}
+const pset = (pillar, sec, line, replace = '') => plan.push(['pset', pillar, sec, line, replace].join('\t').replace(/\t+$/, ''));
+
 const plan = [];
 // A file that gains entries (gain) is renamed before one that loses them (lose): an archive before the file an entry
 // left, the live file before the archive a restore empties. A failed rename then leaves a copy, never a loss.
@@ -161,7 +274,8 @@ function flush() {
   const out = [];
   const tmps = [];
   try {
-    const all = [...docs.values(), ...raws.values()].filter((d) => d.dirty).sort((a, b) => order(a) - order(b));
+    syncSide();
+    const all = [...docs.values(), ...raws.values()].filter((d) => d.dirty && !(d.kind === 'pillar' && !d.arch)).sort((a, b) => order(a) - order(b));
     const seen = new Set();
     for (const d of all) if (seen.has(d.f)) die(1, `kaito-mem: ${d.f} was planned twice; nothing was changed`); else seen.add(d.f);
     const write = (f, lines) => {
@@ -198,10 +312,15 @@ function find(ref, kinds, types, arch = false) {
 const same = (a, b) => a.type === b.type && norm(a.text) === norm(b.text) && scopeKey(a) === scopeKey(b);
 function archive(e, why, by) {
   const a = load(e.src === 'old' ? 'project' : e.src, true);  // the pending path-keyed file archives with the project
-  e.gone = true; e.doc.dirty = true; e.doc.lose = true;
+  e.gone = true;
+  if (e.src === 'pillar') {  // the line leaves its pillar through kaito-mem.sh pillars rm, unless a replace takes its place
+    e.mod = true; sideDoc().dirty = true; sideDoc().lose = true;
+    if (why !== 'superseded') plan.push(`prm\t${e.doc.pillar}\t${e.line}`);
+  } else { e.doc.dirty = true; e.doc.lose = true; }
   // a retried write finds its record already archived: one copy is enough
   if (a.entries.some((x) => isEntry(x) && idOf(x) === idOf(e) && same(x, e))) return;
   const c = { ...e, doc: a, meta: { ...e.meta, id: idOf(e), archived: TODAY, why }, mod: true, gone: false, n: a.entries.length };
+  if (e.src === 'pillar') { c.src = 'global'; c.meta.src = `handoff-${e.doc.pillar}`; c.meta.section = slugOf(e.section); if (e.inferred) c.meta.inferred = 'yes'; if (c.type === 'learn' && !c.date) c.date = CDAY; }
   if (by) c.meta.by = by;
   a.entries.push(c); a.dirty = true; a.gain = true;
 }
@@ -295,12 +414,18 @@ function put(what, target, mode, ref) {
   const kind = type === 'learn' ? what : '';
   const text = (E.KM_TEXT || '').replace(/\s+/g, ' ').trim();
   const o = opts();
-  const domain = target === 'owner' ? ['owner'] : SHARED;
+  if (target === 'global' && mode !== 'confirm' && mode !== 'retire' && mode !== 'update') return pput(type, kind, text, mode, o);
+  const domain = target === 'owner' ? ['owner'] : [...SHARED, 'pillar'];
   if (mode === 'confirm' || mode === 'retire' || mode === 'update') {
     const e = find(ref, domain);
     if (!e) die(4, `kaito-mem: no entry ${ref}; copy its id from kaito-mem.sh where or show`);
     if (mode === 'retire') { archive(e, 'retired'); return done(`retired ${idOf(e)}`); }
     if (mode === 'confirm') { const r = confirm(e, e.kind); return done(r); }
+    if (e.src === 'pillar') {
+      const why = gate(text) || codeGate(text); if (why) { say(`rejected: ${why}`); return 65; }
+      if (norm(e.text) === norm(text)) return done(confirm(e, e.kind));
+      return done(pupdate(e, e.type, e.kind, text), e.kind);
+    }
     if (!E.KM_FORCE) { const why = gate(text); if (why) { say(`rejected: ${why}`); return 65; } }
     const doc = e.doc.kind === 'old' ? load('project') : e.doc;
     if (norm(e.text) === norm(text)) return done(confirm(e, e.kind));  // a retried update: this entry has the text
@@ -352,9 +477,59 @@ function put(what, target, mode, ref) {
   return done(`saved ${idOf(e)}`, kind);
 }
 
+// pput: a global write. It lands in preferences.md as one prose line, after the write gate and the code check (--force
+// skips neither). The same text, or 80% of the same words (auto), confirms the line instead.
+const bump = (e) => { e.seen += 1; if (e.type === 'learn') { if (CDAY > e.date) e.date = CDAY; } else if (CDAY > (e.meta.confirmed || '')) e.meta.confirmed = CDAY; touch(e); };
+function scoped1(text, scope) {
+  const s = (scope || '').split(',').filter((x) => x && x !== 'global' && x !== 'project');
+  if (!s.length) return text;
+  const say1 = (x) => (x.startsWith('skill:') ? `the ${x.slice(6)} skill` : x.startsWith('tool:') ? x.slice(5) : `files matching ${x.slice(5)}`);
+  return `When working with ${s.map(say1).join(' or ')}: ${text}`;
+}
+function padd(pillar, sec, type, text, src, replace = '') {
+  const d = sideDoc();
+  const id = PFX[type] + hash(norm(text), 8);
+  for (const p of ['R', 'L', 'F']) delete d.data[p + id.slice(1)];
+  d.data[id] = { seen: 1, help: 0, harm: 0, confirmed: CDAY, src: src || '' };
+  d.dirty = true; d.gain = true;
+  pset(pillar, sec, text, replace);
+  return `saved ${id}`;
+}
+function pupdate(old, type, kind, text) {
+  const r = padd(old.doc.pillar, old.section || section(text), type, text, E.KM_SRC || (kind !== 'pillar' ? kind : ''), old.line);
+  archive(old, 'superseded', r.slice(6));
+  return `updated ${idOf(old)} -> ${r.slice(6)}`;
+}
+function pput(type, kind, raw, mode, o) {
+  STRICT = true;
+  if (!raw) die(2, 'kaito-mem: nothing to save');
+  const why = gate(raw) || codeGate(raw);
+  if (why) { say(`rejected: ${why}`); return 65; }
+  const text = scoped1(raw, o.scope);
+  const P = pdoc('preferences').entries, n = norm(text);
+  const exact = () => P.find((e) => norm(e.text) === n);
+  if (E.KM_REPLACES) {
+    const old = find(E.KM_REPLACES, ['pillar']);
+    if (old && norm(old.text) === n) return done(confirm(old, kind));
+    if (old) return done(pupdate(old, type, kind, text), kind);
+    const again = exact();
+    if (again) return done(confirm(again, kind));
+    die(4, `kaito-mem: --replaces found no line "${E.KM_REPLACES}"; nothing was saved`);
+  }
+  const hit = exact();
+  if (hit && mode === 'learn') { bump(hit); return done(`confirmed ${idOf(hit)}`, kind); }  // an explicit learn counts every time
+  if (hit) return done(confirm(hit, kind));
+  if (mode === 'auto') {
+    let best = null, bs = 0;
+    for (const e of P) { const s = overlap(text, e.text); if (s > bs) { best = e; bs = s; } }
+    if (best && bs >= 0.8) return done(confirm(best, kind));
+  }
+  return done(padd('preferences', section(text), type, text, o.src || kind), kind);
+}
+
 function scopeKinds(scope, owner) {
   if (owner) return scope === '' || scope === 'owner' ? ['owner'] : null;
-  return { '': SHARED, project: ['project', 'old'], global: ['global'] }[scope] || null;
+  return { '': [...SHARED, 'pillar'], project: ['project', 'old'], global: ['global', 'pillar'] }[scope] || null;
 }
 function forget(ref, scope) {
   STRICT = true;
@@ -380,7 +555,7 @@ function promote(ref, scope) {
 function vote(ref, v) {
   STRICT = true;
   if (!['+', '-', '0'].includes(v)) die(2, 'usage: kaito-mem.sh vote <id> +|-|0');
-  const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : SHARED);
+  const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : [...SHARED, 'pillar']);
   if (!e) die(4, `kaito-mem: no entry ${ref}; copy its id from kaito-mem.sh where or show`);
   // one vote per task and entry: a second vote in the same task replaces the first. kaito-mem.sh records the vote in
   // the ledger after the memory write landed, so a failed write leaves the lesson unvoted.
@@ -408,7 +583,7 @@ function guard(ref, by) {
 }
 function locate(ref, arch) {
   if (FILES.owner && find(ref, ['owner'], null, arch)) { say('owner'); return 0; }
-  if (find(ref, SHARED, null, arch)) { say('shared'); return 0; }
+  if (find(ref, arch ? SHARED : [...SHARED, 'pillar'], null, arch)) { say('shared'); return 0; }
   die(4, `kaito-mem: no entry ${ref}; copy its id from kaito-mem.sh where${arch ? ', show or archive list' : ' or show'}`);
 }
 
@@ -438,22 +613,21 @@ function off(e) {
   return SHADOW.has(e);
 }
 
-// body: rules, then learnings (reserved project and global slots), then facts newest first, one per topic. Each item
-// has a group (g) and a pick order (p): emit chooses by p within the budget, then prints in list order.
+// body: rules, then up to ten learnings, then facts newest first, one per topic. Global rules and learnings are not
+// here: they live in the pillars, which kaito-mem.sh pillars load prints. Each item has a group (g) and a pick order
+// (p): emit chooses by p within the budget, then prints in list order.
 function body(ok) {
-  const P = [...live('project'), ...live('old')], O = live('owner'), G = live('global');
+  const P = [...live('project'), ...live('old')], O = live('owner');
   const pick = (xs, t) => xs.filter((e) => e.type === t && !off(e) && ok(e));
   const items = [];
   let hidden = 0;
-  const rules = [...pick(P, 'rule'), ...pick(O, 'rule'), ...pick(G, 'rule')];
+  const rules = [...pick(P, 'rule'), ...pick(O, 'rule')];
   for (const e of rules.slice(0, RULES)) items.push({ l: line(e), entry: true, id: idOf(e), g: 'rule', p: 0 });
   if (rules.length > RULES) items.push({ l: `rules_more: ${rules.length - RULES}; kaito-mem.sh show --type rule`, g: 'rule', p: 0 });
-  const lp = [...pick(P, 'learn'), ...pick(O, 'learn')].sort(rank), lg = pick(G, 'learn').sort(rank);
-  let np = Math.min(lp.length, LEARN_P), ng = Math.min(lg.length, LEARN_G);
-  np = Math.min(lp.length, LEARN_P + LEARN_G - ng); ng = Math.min(lg.length, LEARN_P + LEARN_G - np);
-  hidden += lp.length - np + lg.length - ng;
-  const gl = new Set(lg.slice(0, LEARN_G));  // the reserved global slots are picked before the project learnings
-  for (const e of [...lp.slice(0, np), ...lg.slice(0, ng)].sort(rank)) items.push({ l: line(e), entry: true, id: idOf(e), g: 'learn', p: gl.has(e) ? 1 : 2 });
+  const lp = [...pick(P, 'learn'), ...pick(O, 'learn')].sort(rank);
+  const np = Math.min(lp.length, LEARN_P);
+  hidden += lp.length - np;
+  for (const e of lp.slice(0, np)) items.push({ l: line(e), entry: true, id: idOf(e), g: 'learn', p: 2 });
   const one = (xs) => {
     const keys = new Set(); const r = [];
     for (const e of xs.sort(newest)) {
@@ -464,25 +638,37 @@ function body(ok) {
     }
     return r;
   };
-  const fo = one(pick(O, 'fact')), fp = one(pick(P, 'fact')), fg = one(pick(G, 'fact'));
-  for (const e of [...fo, ...fp.slice(0, 15), ...fg.slice(0, 5), ...fp.slice(15), ...fg.slice(5)]) items.push({ l: line(e), entry: true, g: 'fact', p: 3 });
+  const fo = one(pick(O, 'fact')), fp = one(pick(P, 'fact'));
+  for (const e of [...fo, ...fp]) items.push({ l: line(e), entry: true, g: 'fact', p: 3 });
   return { items, hidden };
 }
+// budget: memory.where_bytes (default 6000); the session hook's where uses memory.hook_bytes (default 2400)
 function budget() {
   let b = Number(E.KM_BYTES) || 0;
+  const key = E.KM_HOOK ? 'hook_bytes' : 'where_bytes';
   if (!b && E.KM_CONFIG) {
-    try { b = Number(JSON.parse(fs.readFileSync(E.KM_CONFIG, 'utf8'))?.memory?.where_bytes) || 0; } catch { b = 0; }
+    try { b = Number(JSON.parse(fs.readFileSync(E.KM_CONFIG, 'utf8'))?.memory?.[key]) || 0; } catch { b = 0; }
   }
-  return b >= 1000 ? b : 6000;
+  return b >= 1000 ? b : E.KM_HOOK ? 2400 : 6000;
 }
 const cut = (l, n) => { if (Buffer.byteLength(l) <= n) return l; let t = l.slice(0, n - 3); while (Buffer.byteLength(t) > n - 3) t = t.slice(0, -1); return t + '...'; };
-// emit: the header (each field line cut to MAXLINE), then the items that fit in the budget, the more: line included. Rules
-// take at most half of the room and rules with learnings at most 80%, so facts always get some. A line that does not
-// fit is skipped, not the end: a shorter one after it may still fit.
+// emit: the header (each field line cut to MAXLINE), then the items that fit in the budget, the more: line included. The
+// header is held to the budget too: the path lines always print, other header lines while they fit, the rest are
+// counted in the more: line. Rules take at most half of the room and rules with learnings at most 80%, so facts always
+// get some. A line that does not fit is skipped, not the end: a shorter one after it may still fit.
 function emit(head, { items, hidden }) {
   const size = (l) => Buffer.byteLength(l) + 1;
-  const hl = head.map((l) => (/^(slug|project_file|owner_file)=/.test(l) ? l : cut(l, MAXLINE)));  // paths stay whole: scripts read them
-  const room = budget() - 100 - hl.reduce((a, l) => a + size(l), 0);  // 100: the more: line
+  const B = budget() - 100;  // 100: the more: line
+  const KEEP = /^(slug|project_file|indexed|owner|owner_file)=/;
+  let hb = head.filter((l) => KEEP.test(l)).reduce((a, l) => a + size(l), 0), hdrop = 0;
+  const hl = [];
+  for (const l0 of head) {
+    if (KEEP.test(l0)) { hl.push(l0); continue; }  // paths stay whole: scripts read them
+    const l = cut(l0, MAXLINE);
+    if (hb + size(l) > B) { hdrop++; continue; }
+    hb += size(l); hl.push(l);
+  }
+  const room = B - hb;
   const caps = { rule: Math.floor(room * 0.5), learn: Math.floor(room * 0.8) };
   let all = 0, rules = 0, rl = 0;
   const chosen = new Set();
@@ -497,7 +683,8 @@ function emit(head, { items, hidden }) {
   const shown = items.filter((x, i) => chosen.has(i));
   const out = [...hl, ...shown.map((x) => x.l)];
   const more = hidden + items.filter((x, i) => x.entry && !chosen.has(i)).length;
-  if (more) out.push(`more: ${more} entries not shown; kaito-mem.sh show [--topic <t>] lists them`);
+  if (hdrop) out.push(`more: ${hdrop} header lines${more ? ` and ${more} entries` : ''} not shown; kaito-mem.sh where prints them`);
+  else if (more) out.push(`more: ${more} entries not shown; kaito-mem.sh show [--topic <t>] lists them`);
   if (out.length) process.stdout.write(out.join('\n') + '\n');
   return shown.filter((x) => x.id).map((x) => x.id);  // the learnings and rules printed
 }
@@ -521,7 +708,7 @@ const isLink = (p) => { try { return fs.lstatSync(p).isSymbolicLink(); } catch {
 const CONFLICT = /( \d+\.md$| \(\d+\)\.md$|conflicted copy|\.sync-conflict-)/i;
 function conflicts() {
   const hits = [];
-  const dirs = [[M, ''], [M && path.join(M, 'projects'), 'projects/']];
+  const dirs = [[M, ''], [M && path.join(M, 'projects'), 'projects/'], [PDIR, 'handoff/']];
   if (FILES.owner) dirs.push([path.dirname(FILES.owner), 'owner/']);
   for (const [d, pre] of dirs) {
     if (!d) continue;
@@ -532,7 +719,9 @@ function conflicts() {
   return hits;
 }
 
-function learnings() { return ['project', 'old', 'owner', 'global'].flatMap(live).filter((e) => e.type === 'learn' && !off(e)); }
+// tracked: the pillar lines the sidecar counts (the ones saved, migrated, voted or confirmed through kaito-mem.sh)
+const tracked = () => (FILES.owner ? [] : live('pillar').filter((e) => e.tracked || e.mod));
+function learnings() { return [...['project', 'old', 'owner', 'global'].flatMap(live), ...tracked()].filter((e) => e.type === 'learn' && !off(e)); }
 // A rule that reads like a mechanical check (a command, a path glob, always/never, before a commit), or one broken
 // although it was loaded (harm >= 1), is a candidate for the next rung: a skill checklist line, a script or a hook.
 const MECH = /`[^`]+`|\b(npm|pnpm|yarn|bun|npx|node|sh|bash|git|make|cargo|go|python3?|pytest|pip|uv|docker|kubectl)\s+[a-z][a-z-]+|\*\*?\/|\/\*|\balways run\b|\bnever\b|\bbefore (commit|committing|push|pushing|merge|merging|release|releasing|deploy|deploying)\b/i;
@@ -588,6 +777,8 @@ function where() {
   if (cf.length) head.push(`conflicts: ${cf.length} sync conflict copies (${cf.slice(0, 3).join(', ')}${cf.length > 3 ? ', ...' : ''}); merge them by hand, then delete them`);
   const due = curateDue();
   if (due) head.push(due);
+  const gn = live('global').length;
+  if (gn) head.push(`global: ${gn} entries in global.md belong in the pillars; run kaito-mem.sh global migrate`);
   const ids = emit(head, body(inDefault));
   quiet(() => ledger().addIds(ids, SID));
   return 0;
@@ -623,7 +814,7 @@ function skills() {
   return 0;
 }
 function describe(e) {
-  const bits = [`[${idOf(e)}]`, fileName(e.src), e.type === 'learn' ? `learn ${e.kind}` : e.type, `seen=${e.seen}`, `help=${help(e)}`, `harm=${harm(e)}`];
+  const bits = [`[${idOf(e)}]`, fileName(e.src, e), e.type === 'learn' ? `learn ${e.kind}` : e.type, `seen=${e.seen}`, `help=${help(e)}`, `harm=${harm(e)}`];
   if (conf(e)) bits.push(`confirmed=${conf(e)}`);
   if (e.meta.topic) bits.push(`topic=${e.meta.topic}`);
   if (e.meta.scope) bits.push(`scope=${e.meta.scope}`);
@@ -634,18 +825,45 @@ function show(topic, type) {
   for (const k of ['owner', 'project', 'old', 'global']) {
     for (const e of live(k)) if ((!topic || e.meta.topic === topic) && (!type || e.type === type)) say(describe(e));
   }
+  if (!topic) for (const e of tracked()) if (!type || e.type === type) say(describe(e));
   return 0;
 }
+const slugOf = (h) => (h || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// restorePillar: a forgotten pillar line goes back to its pillar and section through a pset step. The archive keeps its
+// copy until the line is in the pillar: kaito-mem.sh runs the restore a second time, which finds the line and drops it.
+function restorePillar(e) {
+  const id = idOf(e), pillar = PILLARS.find((p) => e.meta.src === `handoff-${p}`) || 'preferences';
+  const twin = pdoc(pillar).entries.find((x) => norm(x.text) === norm(e.text));
+  if (twin) {
+    e.gone = true; e.doc.dirty = true; e.doc.lose = true;
+    if (twin.seen === e.seen && help(twin) === help(e) && harm(twin) === harm(e) && conf(twin) === conf(e)) return done(`restored ${id}`);
+    twin.seen += e.seen;
+    if (help(e)) twin.meta.help = String(help(twin) + help(e));
+    if (harm(e)) twin.meta.harm = String(harm(twin) + harm(e));
+    touch(twin);
+    return done(`restored ${id} into ${idOf(twin)}`);
+  }
+  const heads = [...(readText(path.join(PDIR, `${pillar}.md`)) || '').matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]);
+  const sec = heads.find((h) => slugOf(h) === e.meta.section) || (pillar === 'preferences' ? section(e.text) : heads[0]);
+  if (!sec) die(1, `kaito-mem: ${pillar}.md has no section to restore ${id} to`);
+  const d = sideDoc();
+  for (const p of ['R', 'L', 'F']) delete d.data[p + id.slice(1)];
+  d.data[id] = { seen: e.seen, help: help(e), harm: harm(e), confirmed: conf(e) || '', src: e.type === 'learn' ? e.kind : '' };
+  d.dirty = true; d.gain = true;
+  pset(pillar, sec, e.meta.inferred ? `${e.text} (inferred)` : e.text);
+  return done(`restored ${id} to ${pillar}.md#${sec}`);
+}
 function archiveCmd(sub, ref) {
-  const kinds = FILES.owner ? ['owner', 'project', 'global'] : ['project', 'global'];
+  const kinds = FILES.owner ? ['owner', 'project', 'global'] : ['project', 'global', 'pillar'];  // pillar: forgotten pillar lines
   if (sub === 'list') {
     for (const k of kinds) for (const e of (load(k, true)?.entries || []).filter(isEntry)) say(describe(e));
     return 0;
   }
   if (sub !== 'restore' || !ref) die(2, 'usage: kaito-mem.sh archive list | archive restore <id>');
   STRICT = true;
-  const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : ['project', 'global'], null, true);
+  const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : kinds, null, true);
   if (!e) die(4, `kaito-mem: no archived entry ${ref}; see kaito-mem.sh archive list`);
+  if (e.src === 'pillar') return restorePillar(e);
   const doc = load(e.src === 'old' ? 'project' : e.src);
   const back = { ...e, doc, mod: true, gone: false, n: doc.entries.length, meta: { ...e.meta } };
   for (const k of ['archived', 'why', 'by']) delete back.meta[k];
@@ -667,11 +885,11 @@ function propose() {
   const o = opts();
   if (!text && !o.topic) die(2, 'usage: kaito-mem.sh propose ["<text>"] [--topic <t>] [--scope <s>] (or the text on standard input)');
   const want = o.scope || 'project';
-  const all = ['owner', 'project', 'old', 'global'].flatMap(live);
+  const all = [...['owner', 'project', 'old', 'global'].flatMap(live), ...(FILES.owner ? [] : pdoc('preferences').entries)];
   const scored = all.map((e) => ({ e, s: text ? overlap(text, e.text) : 0, t: !!o.topic && e.meta.topic === o.topic }))
     .filter((x) => x.t || x.s >= 0.5)
     .sort((a, b) => (b.t - a.t) || (b.s - a.s) || newest(a.e, b.e)).slice(0, 5);
-  for (const { e, s } of scored) say(`match: [${idOf(e)}] ${fileName(e.src)} ${e.type} overlap=${s.toFixed(2)}${e.meta.topic ? ` topic=${e.meta.topic}` : ''}: ${e.text}`);
+  for (const { e, s } of scored) say(`match: [${idOf(e)}] ${fileName(e.src, e)} ${e.type} overlap=${s.toFixed(2)}${e.meta.topic ? ` topic=${e.meta.topic}` : ''}: ${e.text}`);
   const top = scored.find((x) => x.t && (scopeKey(x.e) === want || (x.e.src === 'global' && want === 'global')));
   const near = scored.find((x) => x.s >= 0.8);
   if (scored.find((x) => x.s === 1)) say(`suggest: confirm ${idOf(scored.find((x) => x.s === 1).e)}`);
@@ -786,10 +1004,87 @@ function compact(apply, orphans, maxAge) {
   return done(`compact: ${changes} changes made; the old files are kept as .bak`);
 }
 
+// gmigrate plan|apply: move every live global.md entry into the pillars. plan prints a pset step for each line to add
+// (kaito-mem.sh runs them); apply then matches each entry to its line, adds its counters to the sidecar and archives
+// global.md whole as .archive/global-<date>.md. Rules, corrections and preferences go to preferences.md, facts to
+// founder.md "Machine and tools". An entry with the same text as a line, or 80% of its words, merges into it.
+function gmigrate(phase) {
+  STRICT = phase === 'apply';
+  delete E.KM_SECTION;  // each entry finds its own section
+  const gd = load('global');
+  if (!gd || !gd.existed) { say('global migrate: nothing to migrate; there is no global.md'); return 0; }
+  const planned = { founder: [], preferences: [] };
+  const map = [];
+  for (const e of gd.entries.filter(isEntry)) {
+    const pillar = e.type === 'fact' ? 'founder' : 'preferences';
+    const text = scoped1(e.text, e.meta.scope);
+    const pool = [...pdoc(pillar).entries, ...planned[pillar]];
+    let m = pool.find((x) => norm(x.text) === norm(text)), how = 'moved';
+    if (!m) {
+      let bs = 0, b = null;
+      for (const x of pool) { const sc = overlap(text, x.text); if (sc > bs) { bs = sc; b = x; } }
+      if (bs >= 0.8) { m = b; how = 'merged'; }
+    }
+    if (!m) {
+      const why = codeGate(text);
+      if (why) { map.push({ e, why }); continue; }
+      m = { text, section: pillar === 'founder' ? 'Machine and tools' : section(text), pillar, planned: true };
+      planned[pillar].push(m);
+    }
+    map.push({ e, m, how, pillar });
+  }
+  if (phase === 'plan') {
+    for (const x of [...planned.founder, ...planned.preferences]) pset(x.pillar, x.section, x.text);
+    flush();
+    return 0;
+  }
+  const rel = (f) => path.relative(M, f);
+  let dst = path.join(M, '.archive', `global-${TODAY}.md`);
+  for (let i = 2; fs.existsSync(dst); i++) dst = path.join(M, '.archive', `global-${TODAY}-${i}.md`);
+  const ord = { fact: 0, learn: 1, rule: 2 };
+  const agg = new Map();
+  let moved = 0, merged = 0, kept = 0;
+  for (const x of map) {
+    if (x.why || x.m.planned) {
+      kept++;
+      say(`not moved [${idOf(x.e)}]: ${x.why || 'the pillar refused the line'}; it stays in ${rel(dst)}: ${short(x.e.text, 80)}`);
+      continue;
+    }
+    if (!agg.has(x.m)) agg.set(x.m, []);
+    agg.get(x.m).push(x.e);
+    if (x.how === 'merged') merged++; else moved++;
+    say(`${x.how} [${idOf(x.e)}] -> ${x.pillar}.md ${x.m.section || ''}`.trimEnd());
+  }
+  for (const [p, es] of agg) {
+    const t = es.reduce((a, e) => (ord[e.type] > ord[a] ? e.type : a), p.tracked ? p.type : 'fact');
+    const c = [p.tracked ? conf(p) : '', ...es.map(conf)].filter(Boolean).sort().pop() || TODAY;
+    p.seen = (p.tracked ? p.seen : 0) + es.reduce((a, e) => a + e.seen, 0);
+    p.meta.help = String((p.tracked ? help(p) : 0) + es.reduce((a, e) => a + help(e), 0));
+    p.meta.harm = String((p.tracked ? harm(p) : 0) + es.reduce((a, e) => a + harm(e), 0));
+    p.type = t; p.meta.id = PFX[t] + idOf(p).slice(1);
+    const lk = es.find((e) => e.type === 'learn');
+    if (lk && (!p.tracked || p.kind === 'pillar')) p.kind = lk.kind;
+    p.meta.src = p.meta.src || es.find((e) => e.meta.src)?.meta.src || (lk ? lk.kind : 'global');
+    if (t === 'learn') p.date = c; else p.meta.confirmed = c;
+    touch(p);
+  }
+  const ad = rawDoc(dst);
+  ad.lines = gd.entries.map((e) => e.raw); ad.dirty = true; ad.gain = true;
+  plan.push(`rm\t${FILES.global}`);
+  return done(`global migrate: ${map.length} entries, ${moved} moved, ${merged} merged, ${kept} not moved; global.md is now ${rel(dst)}`);
+}
+
 // ledger close|status|closeout <result>|inbox add|list|drop <n>|clear
+// DEST: where each kind of new fact goes, printed by every closeout so no reference file is read for it
+const DEST = ['destinations: one home per kind of new fact',
+  '  rule or correction: preferences.md; printf \'%s\' "<text>" | kaito-mem.sh capture correction global',
+  '  repo fact: the project file; kaito-mem.sh note project "<text>"',
+  '  change in what is open: state.md; kaito-mem.sh pillars state --file <file>',
+  '  entity change: entities.md; kaito-mem.sh pillars set entities "<section>" "<line>"',
+  '  wording habit: voice.md; kaito-mem.sh pillars set voice "<section>" "<line>"'];
 function lessonsByOverlap(text) {
   let best = null, bs = 0;
-  for (const e of ['owner', 'project', 'old', 'global'].flatMap(live)) {
+  for (const e of [...['owner', 'project', 'old', 'global'].flatMap(live), ...(FILES.owner ? [] : pdoc('preferences').entries)]) {
     if ((e.type !== 'learn' && e.type !== 'rule') || off(e)) continue;
     const s = overlap(text, e.text);
     if (s > bs) { best = e; bs = s; }
@@ -803,7 +1098,7 @@ function inboxLines(items) {
   });
 }
 function review(L) {
-  const all = ['owner', 'project', 'old', 'global'].flatMap(live);
+  const all = [...['owner', 'project', 'old', 'global'].flatMap(live), ...tracked()];
   const un = L.unvoted(SID).map((id) => [id, all.find((e) => idOf(e) === id)]).filter(([, e]) => e);
   if (un.length) {
     say('vote: lessons loaded for this task; kaito-mem.sh vote <id> + if it helped, - if it misled you, 0 if it did not matter (unvoted ones stay as they are)');
@@ -824,7 +1119,7 @@ function ledgerCmd(sub, op, arg) {
   switch (sub) {
     case 'close': quiet(() => L.close(SID)); return 0;
     case 'status': for (const l of L.status(SID, OWNER)) say(l); return 0;
-    case 'closeout': quiet(() => L.close(SID)); say(op); quiet(() => review(L)); return 0;
+    case 'closeout': quiet(() => L.close(SID)); say(op); if (op !== 'skipped') for (const l of DEST) say(l); quiet(() => review(L)); return 0;
     case 'voted': quiet(() => L.voted(op, arg, SID)); return 0;  // after a vote landed in memory (kaito-mem.sh)
     case 'inbox':
       if (op === 'add') {
@@ -866,6 +1161,7 @@ function main(argv) {
     case 'promote': return promote(a || '', b || '');
     case 'vote': return vote(a || '', b || '');
     case 'guard': return guard(a || '', b || '');
+    case 'gmigrate': return gmigrate(a === 'apply' ? 'apply' : 'plan');
     case 'ledger': return ledgerCmd(a, b, c);
     case 'archive': return archiveCmd(a, b);
     case 'compact': return compact(argv.includes('apply'), argv.includes('orphans'), Number(argv.find((x) => /^\d+$/.test(x))) || 60);

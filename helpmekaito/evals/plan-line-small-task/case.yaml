@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-line-small-task
+expected_outcome: |
+  Plan test. A small single-skill task gets the Route line only, with no separate execution plan and no
+  delegation.

@@ -1,31 +1,19 @@
 # SEO and marketing
 
-| Skill | Use when | Not when |
+One default per cluster. Route to a "by name" skill when the request names it or plainly matches its hint. Work for a brand the user runs starts with `business` ([business.md](business.md)).
+
+| Cluster | Default | By name |
 |---|---|---|
-| `seo-audit` | Diagnosing why a site does not rank: technical SEO, on-page, meta tags. | Building new pages: `programmatic-seo`. |
-| `schema` | Adding or fixing JSON-LD structured data. | A general SEO problem: `seo-audit`. |
-| `programmatic-seo` | Many pages from a template and data: location, integration, directory pages. | One page. |
-| `content-strategy` | Deciding what content to create: topics, clusters, a blog plan. | Writing one piece: `copywriting` in [writing.md](writing.md). |
-| `competitors` | "X vs Y" and "X alternative" pages. | A general landing page. |
-| `cro` | An existing marketing page or lead form does not convert. | The page does not exist yet: see [pages.md](pages.md). |
-| `analytics` | Setting up or auditing GA4, GTM, events, UTMs, a tracking plan. | Reading results, which needs no skill. |
-| `cold-email` | Writing unsolicited outreach to named prospects. | Email sequences: `emails`. |
-| `prospecting` | Finding and qualifying potential customers. | Writing outreach: `cold-email`. |
-| `social` | Social posts and channel content. | A site content plan: `content-strategy`. |
-| `emails` | Welcome, nurture and lifecycle email sequences. | One cold outreach email: `cold-email`. |
-| `launch` | Launch timing, channels and coordination. | The wider marketing plan: `marketing-plan`. |
-| `lead-magnets` | Lead magnet ideas and conversion paths. | Finding individual prospects: `prospecting`. |
-| `referrals` | Referral incentives and sharing flows. | Influencer partnerships: `influencer-marketing`. |
-| `ads` | Paid channel strategy, targeting and budgets. | Individual ad variants: `ad-creative`. |
-| `ad-creative` | Ad concepts, copy and creative variants. | Paid channel strategy: `ads`. |
-| `influencer-marketing` | Finding and working with creators. | Customer referral programs: `referrals`. |
-| `marketing-plan` | Campaign objectives, audience, channels and measurement. | A launch schedule: `launch`. |
-| `ab-testing` | Hypotheses, variants and experiment measurement. | Implementing analytics: `analytics`. |
-| `churn-prevention` | Cancellation flows and retention strategy. | Lifecycle email sequences alone: `emails`. |
+| Ranking | `seo-audit` (why a site does not rank: technical, on-page, meta) | `schema` (JSON-LD), `programmatic-seo` (many pages from a template and data), `competitors` ("X vs Y", "X alternative" pages) |
+| Content plan | `content-strategy` (topics, clusters, a blog plan) | |
+| Conversion | `cro` (an existing page or form does not convert) | `analytics` (GA4, GTM, events, UTMs), `ab-testing` (experiments), `churn-prevention` (cancel flows, retention) |
+| Outreach | `cold-email` (unsolicited email to named prospects) | `prospecting` (find and qualify accounts), `emails` (welcome, nurture, lifecycle sequences) |
+| Campaigns and social | `social` (posts and channel content) | `marketing-plan` (objectives, channels, measures), `launch` (launch timing), `lead-magnets`, `referrals`, `influencer-marketing` |
+| Paid | `ads` (channels, targeting, budgets) | `ad-creative` (ad concepts and variants) |
 
 Pairs:
 - An audit that finds missing structured data: `seo-audit`, then `schema`.
-- A plan, then pages: `content-strategy`, then `programmatic-seo` or `competitors`.
-- `cro` changes need measuring: add `analytics` if no tracking exists.
+- A plan, then pages: `content-strategy`, then `programmatic-seo` or `competitors`. Writing one piece is `copywriting` ([writing.md](writing.md)).
+- A page that does not exist yet is [pages.md](pages.md), not `cro`. `cro` changes need `analytics` if nothing is tracked.
 
-Model note: `programmatic-seo` page generation is bulk work. Design the template in the main session, then delegate the page fill to a light tier.
+`programmatic-seo` page fill is bulk work: design the template in the main session, delegate the fill to a light tier.

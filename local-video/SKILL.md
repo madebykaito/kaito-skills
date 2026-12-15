@@ -2,6 +2,7 @@
 name: local-video
 description: "Make the clips of a local Reel on this Mac with no cloud: clip takes from approved stills with MiniMax H3 (the hero model, through ComfyUI or a native MLX or Metal build) or LTX-2 on MLX (drafts, first and last frame, lip sync), depth parallax or Ken Burns for stills that only need a camera move, then trim to the shot, clip sound, and SeedVR2 upscale of judged clips. Builds and lints motion-only prompts, checks every backend and benchmarks them. Use in a Reel project after keyframes approved the stills, or when the user wants a local clip from a still, a 2x upscale, or a camera move on a photo without a video API."
 license: MIT
+pillars: [entities]
 ---
 
 # local-video

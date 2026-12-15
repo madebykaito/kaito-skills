@@ -1,5 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
+. "$(dirname "$0")/memory-pillars.sh"
 MEM="$REPO/helpmekaito/scripts/kaito-mem.sh"
 CG="$REPO/helpmekaito/scripts/kaito-codegraph.sh"
 
@@ -7,6 +8,8 @@ proj() { P="$(mktemp -d)/$1"; mkdir -p "$P"; P=$(cd "$P" && pwd -P); s=$(sh "$CG
 mem() { (cd "$P" && sh "$MEM" "$@"); }
 on() { d=$1; shift; (cd "$P" && KAITO_TODAY=$d sh "$MEM" "$@"); }  # on <date> <command...>
 noid() { sed 's/ \[[FLR][0-9a-f]\{6,\}\]//g'; }  # where and curate end each entry with its [id]
+# gl <line>: a line in the old global.md, as an older kaito wrote it (global writes now go to the pillars)
+gl() { mkdir -p "$KAITO_HOME/memory" && printf '%s\n' "$1" >> "$KAITO_HOME/memory/global.md"; }
 
 test_learn_stores_a_line() {
   mk_home; proj app
@@ -14,8 +17,13 @@ test_learn_stores_a_line() {
   assert_eq "$(cat "$f")" 'learn: correction 1 2026-03-02 use pnpm, not npm (a\tb "q")' line
   assert_eq "$(grep -c "projects/$s.md" "$KAITO_HOME/memory/MEMORY.md")" 1 index
   assert_eq "$(cat "$KAITO_HOME/memory/learning.log")" "2026-03-02 $s correction" log
-  on 2026-03-02 learn preference "short answers" global || exit 1
-  grep -qx 'learn: preference 1 2026-03-02 short answers' "$KAITO_HOME/memory/global.md" || exit 1
+  # global goes to the preferences pillar, through the write gate
+  use_pillars
+  out=$(on 2026-03-02 learn preference "short answers" global); assert_eq "$?" 65 gated
+  assert_eq "$out" 'rejected: too short (under 20 characters); say what to do and when' gate_reason
+  on 2026-03-02 learn preference "keep every answer short and plain" global || exit 1
+  pline preferences 'While working' 'keep every answer short and plain' || exit 1
+  assert_no "$KAITO_HOME/memory/global.md"
   assert_eq "$(wc -l < "$f" | tr -d ' ')" 1 "global stays out of the project file"
 }
 
@@ -49,7 +57,7 @@ test_where_shows_learnings_capped_and_ranked() {
   mk_home; proj app
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do on 2026-03-01 learn convention "rule $i: item $i has its own lesson" || exit 1; done
   on 2026-03-05 learn correction "newest wins ties" || exit 1
-  on 2026-03-02 learn preference "confirmed twice" global && on 2026-03-03 learn preference "confirmed twice" global || exit 1
+  on 2026-03-02 learn preference "confirmed twice" && on 2026-03-03 learn preference "confirmed twice" || exit 1
   mem set board "trello b1 Main"; mem note project "a plain note about the project" || exit 1
   out=$(on 2026-03-06 where | noid)
   assert_eq "$(echo "$out" | sed -n 4p)" "board: trello b1 Main" "board first"
@@ -69,7 +77,7 @@ nothing to curate" empty
   on 2026-05-20 learn convention "tests live in tests/ and run with sh tests/run.sh" || exit 1
   on 2026-05-21 learn convention "tests live in tests and run with tests/run.sh" || exit 1
   for d in 2026-05-10 2026-05-17 2026-05-24; do on $d learn correction "say the route before starting" || exit 1; done
-  on 2026-05-25 learn preference "British spelling" global || exit 1
+  gl 'learn: preference 1 2026-05-25 British spelling'
   printf '%s\n' "learn: worked 1 2026-05-30 british spelling" >> "$f"  # a hand edit: same text in two files
   before=$(cat "$f")
   out=$(on 2026-06-01 curate | noid)
@@ -85,12 +93,12 @@ nothing to curate" empty
 test_forget_and_promote() {
   mk_home; proj app
   mem learn correction "say the route before starting" && mem learn failed "codex runner times out" || exit 1
-  mem learn preference "British spelling" global || exit 1
+  gl 'learn: preference 1 2026-03-01 British spelling'
   mem forget "CODEX runner: times out!" || exit 1
   ! grep -q codex "$f" || exit 1
   mem promote "say the route before starting" || exit 1
   assert_eq "$(cat "$f")" "rule: say the route before starting" rule
-  assert_eq "$(mem where | sed -n 4p | noid)" "rule: say the route before starting" "rule printed first"
+  assert_eq "$(mem where | grep -v '^global: ' | sed -n 4p | noid)" "rule: say the route before starting" "rule printed first"
   mem promote "british spelling" || exit 1
   assert_eq "$(cat "$KAITO_HOME/memory/global.md")" "rule: British spelling" "global rule"
   (mem forget "never captured" 2>/dev/null); assert_eq "$?" 1 missing
@@ -104,7 +112,7 @@ test_stats_counts_corrections_by_week() {
   on 2026-06-25 learn correction "three" && on 2026-06-28 learn worked "not a correction" || exit 1
   on 2026-05-01 learn correction "too old" || exit 1
   proj other; b=$s
-  on 2026-06-27 learn correction "elsewhere" global || exit 1
+  use_pillars; on 2026-06-27 learn correction "elsewhere the lesson holds in every project" global || exit 1
   out=$(on 2026-06-28 stats)
   assert_eq "$(echo "$out" | sed -n 1p)" "corrections per week, oldest first; the last week ends 2026-06-28" head
   echo "$out" | grep -qx "$a: 1 2 0 1" || { echo "$out"; exit 1; }
@@ -115,11 +123,14 @@ test_stats_counts_corrections_by_week() {
 
 test_learnings_stay_in_their_project() {
   mk_home; proj one
-  mem learn convention "only in project one" && mem learn preference "everywhere" global || exit 1
+  use_pillars
+  mem learn convention "only in project one" && mem learn preference "the same lesson holds everywhere" global || exit 1
   proj two
   out=$(mem where)
   ! echo "$out" | grep -q 'only in project one' || { echo "$out"; exit 1; }
-  echo "$out" | grep -q '^learn: everywhere \[L' || { echo "$out"; exit 1; }
+  # a global learning is a pillar line: pillars load prints it, where does not
+  ! echo "$out" | grep -q 'holds everywhere' || { echo "$out"; exit 1; }
+  pline preferences 'While working' 'the same lesson holds everywhere' || exit 1
   assert_eq "$(mem curate | sed -n 1p)" "learnings: 1" curate
   (mem forget "only in project one" 2>/dev/null); assert_eq "$?" 1 "cannot forget another project's learning"
 }
@@ -144,11 +155,11 @@ test_failed_rewrite_changes_nothing() {
 
 test_forget_and_promote_take_a_scope() {
   mk_home; proj app
-  mem learn preference "short answers" && mem learn preference "short answers" global || exit 1
+  mem learn preference "short answers" && gl 'learn: preference 1 2026-03-01 short answers' || exit 1
   mem forget "short answers" global || exit 1
   grep -q 'short answers' "$f" || exit 1
   ! grep -q 'short answers' "$KAITO_HOME/memory/global.md" || exit 1
-  mem learn worked "only global" global || exit 1
+  gl 'learn: worked 1 2026-03-01 only global'
   (mem promote "only global" project 2>/dev/null); assert_eq "$?" 1 "not in the project"
   mem promote "short answers" project || exit 1
   grep -qx 'rule: short answers' "$f" || exit 1
@@ -200,7 +211,7 @@ test_last_line_without_newline() {
   printf 'learn: preference 1 2026-03-01 first global line\n' > "$KAITO_HOME/memory/global.md"
   out=$(mem where | noid)
   echo "$out" | grep -qx 'learn: project last line' || { echo "$out"; exit 1; }
-  echo "$out" | grep -qx 'learn: first global line' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^global: 1 entries in global.md' || { echo "$out"; exit 1; }
   assert_eq "$(mem curate | sed -n 1p)" "learnings: 2" curate
 }
 
@@ -229,10 +240,14 @@ test_capture_confirms_once_per_day() {
 }
 
 test_capture_scopes_and_rejects_bad_input() {
-  mk_home; proj app
+  mk_home; proj app; use_pillars
   out=$(printf '%s\n' 'keep status updates short' | (cd "$P" && KAITO_TODAY=2026-06-28 sh "$MEM" capture preference global)) || exit 1
   assert_eq "$out" saved global
-  grep -qx 'learn: preference 1 2026-06-28 keep status updates short' "$KAITO_HOME/memory/global.md" || exit 1
+  pline preferences 'While working' 'keep status updates short' || exit 1
+  out=$(printf '%s\n' 'Keep status updates short.' | (cd "$P" && KAITO_TODAY=2026-06-29 sh "$MEM" capture correction global)) || exit 1
+  assert_eq "$out" confirmed global_again
+  out=$(printf '%s\n' 'use `const x = 1;` in every file' | (cd "$P" && sh "$MEM" capture preference global --force)); assert_eq "$?" 65 code
+  assert_eq "$out" 'rejected: reads like code; say the rule in words' code_reason
   (printf '%s\n' 'token: abc' | (cd "$P" && sh "$MEM" capture convention) >/dev/null 2>&1); assert_eq "$?" 2 secret
   (printf '\n' | (cd "$P" && sh "$MEM" capture convention) >/dev/null 2>&1); assert_eq "$?" 2 empty
   (printf '%s\n' x | (cd "$P" && sh "$MEM" capture bogus) >/dev/null 2>&1); assert_eq "$?" 2 kind
@@ -306,7 +321,6 @@ test_where_budget_keeps_rules_and_counts_the_rest() {
   mk_home; proj app
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do on 2026-03-01 learn convention "lesson $i: step $i stands alone" || exit 1; done
   mem learn worked "a project rule" && mem promote "a project rule" || exit 1
-  mem learn worked "a global rule" global && mem promote "a global rule" || exit 1
   { i=0; while [ $i -lt 40 ]; do i=$((i + 1)); printf 's%s\tp%s\td\n' $i $i; done; } | mem local-skills || exit 1
   i=0; while [ $i -lt 80 ]; do i=$((i + 1)); printf -- '- 2026-02-%02d long fact %s %s\n' $((i % 28 + 1)) $i "$(printf 'x%.0s' $(seq 1 120))"; done >> "$f"
   printf 'learn: worked 1 2026-03-02 %s\n' "$(printf 'long%.0s ' $(seq 1 150))" >> "$f"  # 750 characters, by hand
@@ -315,7 +329,6 @@ test_where_budget_keeps_rules_and_counts_the_rest() {
   assert_eq "$(printf '%s\n' "$out" | grep '^learn: long' | awk '{ print (length($0) <= 300) }')" 1 "long line cut"
   [ "$(printf '%s\n' "$out" | wc -c)" -le 6000 ] || { echo "over budget: $(printf '%s\n' "$out" | wc -c)"; exit 1; }
   echo "$out" | noid | grep -qx 'rule: a project rule' || { echo "$out"; exit 1; }
-  echo "$out" | noid | grep -qx 'rule: a global rule' || { echo "$out"; exit 1; }
   assert_eq "$(echo "$out" | grep -c '^learn:')" 10 learnings
   assert_eq "$(echo "$out" | grep -c '^local_skill:')" 0 skills
   echo "$out" | grep -q '^- a plain note that is the newest fact \[' || { echo "newest fact cut"; exit 1; }
@@ -324,7 +337,7 @@ test_where_budget_keeps_rules_and_counts_the_rest() {
   mkdir -p "$KAITO_HOME"; printf '{"memory":{"where_bytes":1500}}' > "$KAITO_HOME/config.json"
   out=$(mem where)
   [ "$(printf '%s\n' "$out" | wc -c)" -le 1500 ] || { echo "over the configured budget"; exit 1; }
-  echo "$out" | grep -q '^rule: a global rule' || exit 1
+  echo "$out" | grep -q '^rule: a project rule' || exit 1
 }
 
 # ---- reconcile, gate, archive, vote, compact (1.8.0) ----
@@ -436,13 +449,14 @@ test_vote_and_retire_candidates() {
   (mem vote Lffffff + 2>/dev/null); assert_eq "$?" 1 missing
 }
 
-test_global_learnings_keep_their_slots() {
+test_where_leaves_global_rules_and_learnings_to_the_pillars() {
   mk_home; proj app
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do on 2026-06-0$((i % 9 + 1)) learn convention "red$i green$i blue$i matter here" || exit 1; done
-  on 2026-05-01 learn preference 'keep answers short and plain' global || exit 1
+  gl 'learn: preference 4 2026-06-09 keep answers short and plain'; gl 'rule: say the route before starting'; gl '- 2026-06-01 a global fact'
   out=$(on 2026-06-10 where)
-  echo "$out" | grep -q '^learn: keep answers short and plain \[' || { echo "$out"; exit 1; }
-  assert_eq "$(echo "$out" | grep -c '^learn:')" 10 cap
+  ! echo "$out" | grep -q 'short and plain\|say the route\|a global fact' || { echo "$out"; exit 1; }
+  assert_eq "$(echo "$out" | grep -c '^learn:')" 10 "ten project learnings"
+  echo "$out" | grep -qx 'global: 3 entries in global.md belong in the pillars; run kaito-mem.sh global migrate' || { echo "$out"; exit 1; }
 }
 
 test_old_format_files_load_and_reconcile() {
@@ -464,11 +478,11 @@ test_old_format_files_load_and_reconcile() {
 test_where_skill_and_path_scopes() {
   mk_home; proj app
   cap 2026-06-01 'run node tools/check-layout.mjs after moving files' convention --scope 'path:tools/**' >/dev/null || exit 1
-  cap 2026-06-01 'frontend work: ask for the brand colors first' preference global --scope 'skill:frontend-design,global' >/dev/null || exit 1
+  cap 2026-06-01 'frontend work: ask for the brand colors first' preference --scope 'skill:frontend-design,project' >/dev/null || exit 1
   cap 2026-06-01 'the release script needs a clean tree' convention --scope tool:release >/dev/null || exit 1
   out=$(on 2026-06-01 where)
   ! echo "$out" | grep -q 'check-layout\|clean tree' || { echo "scoped entry in default where: $out"; exit 1; }
-  echo "$out" | grep -q 'brand colors' || { echo "global plus skill scope missing: $out"; exit 1; }
+  echo "$out" | grep -q 'brand colors' || { echo "project plus skill scope missing: $out"; exit 1; }
   assert_eq "$(on 2026-06-01 where --path tools/a/b.mjs | sed 's/ \[.*//')" 'learn: run node tools/check-layout.mjs after moving files' path
   assert_eq "$(on 2026-06-01 where --path "$P/tools/x.mjs" | grep -c check-layout)" 1 abs_path
   assert_eq "$(on 2026-06-01 where --path src/x.mjs)" '' no_match
@@ -588,7 +602,7 @@ failing() { g=$1; shift; mv_shim "$HOME/fail"; (PATH="$HOME/fail:$PATH"; KAITO_M
 test_failed_restore_keeps_the_entry() {
   mk_home; proj app
   g="$KAITO_HOME/memory/global.md"; ga="$KAITO_HOME/memory/.archive/global.md"
-  on 2026-06-01 learn preference 'keep every answer short and plain' global || exit 1
+  gl 'learn: preference 1 2026-06-01 keep every answer short and plain' 
   id=$(mem show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*short and plain$/\1/p'); [ -n "$id" ] || exit 1
   on 2026-06-02 forget "$id" >/dev/null || exit 1
   out=$(failing '*/memory/global.md' on 2026-06-03 archive restore "$id" 2>&1); assert_eq "$?" 1 live_failed
@@ -673,21 +687,19 @@ test_confirm_is_once_per_utc_day() {
   assert_eq "$(c 2026-12-13T04:30:00Z)" already_present utc
 }
 
-# S7: the budget covers the header and the more: line, rules leave room for facts and the reserved global slots
+# S7: the budget covers the header and the more: line, rules leave room for facts
 test_where_budget_leaves_room_for_facts() {
   mk_home; proj app
   mkdir -p "$KAITO_HOME/memory/projects"; printf '{"memory":{"where_bytes":1000}}' > "$KAITO_HOME/config.json"
   long() { printf '%s ' "$1"; printf 'word%.0s ' $(seq 1 "${2:-55}"); }
   for r in alpha bravo charlie; do printf 'rule: %s\n' "$(long "$r" 25)" >> "$f"; done
   i=0; while [ $i -lt 7 ]; do i=$((i + 1)); printf 'learn: worked 3 2026-06-01 %s\n' "$(long "lesson$i")" >> "$f"; done
-  on 2026-05-01 learn preference 'keep answers short and plain' global || exit 1
   mem note project 'the newest short fact here' || exit 1
   mem set board "trello b1 $(printf 'x%.0s' $(seq 1 1500))" || exit 1
   out=$(mem where)
   [ "$(printf '%s\n' "$out" | wc -c)" -le 1000 ] || { echo "over budget: $(printf '%s\n' "$out" | wc -c)"; exit 1; }
   echo "$out" | grep -q '^rule: alpha' || { echo "$out"; exit 1; }
   echo "$out" | grep -q '^- the newest short fact here \[' || { echo "$out"; exit 1; }
-  echo "$out" | grep -q '^learn: keep answers short and plain \[' || { echo "$out"; exit 1; }
   echo "$out" | grep -q '^board: trello b1 x*\.\.\.$' || { echo "$out"; exit 1; }
   echo "$out" | tail -n 1 | grep -q '^more: ' || exit 1
 }
@@ -696,7 +708,7 @@ test_where_budget_leaves_room_for_facts() {
 test_guard_wins_over_copies() {
   mk_home; proj app
   g="$KAITO_HOME/memory/global.md"
-  on 2026-06-01 learn preference 'answer in the language the user wrote in' global || exit 1
+  gl 'learn: preference 1 2026-06-01 answer in the language the user wrote in' 
   id=$(mem show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*user wrote in$/\1/p')
   mem guard "$id" 'hooks/lang-check.sh' >/dev/null || exit 1
   printf '%s\n' 'learn: preference 1 2026-06-02 answer in the language the user wrote in' >> "$g"  # an older writer's copy
@@ -754,4 +766,101 @@ test_compact_dry_run_writes_nothing_and_plans_once() {
   assert_file "$M/projects/other-1a2b3c4d.md.bak"
   assert_no "$M/projects/other-1a2b3c4d.md"
   ! ls -a "$M/projects" "$M/projects/.archive" | grep -q '\.tmp$' || exit 1
+}
+
+# ---- pillars (global memory) ----
+test_global_migrate_moves_every_entry_once() {
+  mk_home; proj app; use_pillars
+  g="$KAITO_HOME/memory/global.md"
+  printf '%s\n' '- 2026-05-01 the build machine is a laptop with 48 GB of memory' 'board: trello b1 Old' \
+    'rule: say the route before starting work <!-- id=R1111aaaa seen=2 help=2 harm=0 confirmed=2026-06-01 -->' \
+    'learn: correction 3 2026-06-02 delegate reviews to a cheaper model tier <!-- id=L2222bbbb help=1 harm=1 -->' \
+    'learn: preference 1 2026-06-03 delegate the reviews to a cheaper model tier' \
+    'learn: preference 2 2026-06-04 ask for the brand colors first <!-- id=L3333cccc scope=skill:frontend-design,global -->' \
+    'learn: worked 1 2026-06-05 keep every email to five short lines' > "$g"
+  # a line already in the pillar takes the entry that repeats it, with no new line
+  (cd "$P" && sh "$MEM" pillars set preferences 'Writing' 'Keep every email to five short lines.') > /dev/null || exit 1
+  before=$(cat "$g")
+  out=$(on 2026-06-10 global migrate) || { echo "$out"; exit 1; }
+  echo "$out" | tail -n 1 | grep -qx 'global migrate: 6 entries, 5 moved, 1 merged, 0 not moved; global.md is now .archive/global-2026-06-10.md' || { echo "$out"; exit 1; }
+  assert_no "$g"
+  assert_eq "$(cat "$KAITO_HOME/memory/.archive/global-2026-06-10.md")" "$before" archived_whole
+  pline founder 'Machine and tools' 'the build machine is a laptop with 48 GB of memory' || exit 1
+  pline preferences 'Before acting' 'say the route before starting work' || exit 1
+  pline preferences 'Delegating to other agents' 'delegate reviews to a cheaper model tier' || exit 1
+  pline preferences 'Design and documents' 'When working with the frontend-design skill: ask for the brand colors first' || exit 1
+  # each entry lands once: the near duplicate and the existing line merged, nothing was added twice
+  for t in 'delegate' 'brand colors' 'route before' 'five short lines'; do
+    assert_eq "$(grep -c "$t" "$KAITO_HOME/memory/handoff/preferences.md")" 1 "once: $t"
+  done
+  h() { printf '%s' "$1" | node -e 'const c=require("crypto");let t="";process.stdin.on("data",d=>t+=d).on("end",()=>console.log(c.createHash("sha1").update(t).digest("hex").slice(0,8)))'; }
+  assert_eq "$(side "R$(h 'say the route before starting work')")" '{"seen":2,"help":2,"harm":0,"confirmed":"2026-06-01","src":"global"}' rule_counts
+  assert_eq "$(side "L$(h 'delegate reviews to a cheaper model tier')")" '{"seen":4,"help":1,"harm":1,"confirmed":"2026-06-03","src":"correction"}' merged_counts
+  assert_eq "$(side "L$(h 'keep every email to five short lines')")" '{"seen":1,"help":0,"harm":0,"confirmed":"2026-06-05","src":"worked"}' existing_line
+  assert_eq "$(side "F$(h 'the build machine is a laptop with 48 gb of memory')" | sed 's/^{"seen":1,.*/ok/')" ok fact
+  assert_eq "$(on 2026-06-10 global migrate)" 'global migrate: nothing to migrate; there is no global.md' again
+  ! mem where | grep -q '^global:' || exit 1
+}
+
+test_sidecar_survives_a_vote_and_a_promote() {
+  mk_home; proj app; use_pillars
+  t='check the tracker before starting each task'
+  on 2026-06-01 learn worked "$t" global && on 2026-06-02 learn worked "$t" global || exit 1
+  id=$(mem show | sed -n "s/^\[\(L[0-9a-f]*\)\] handoff\/preferences learn worked seen=2 .*: $t\$/\1/p"); [ -n "$id" ] || { mem show; exit 1; }
+  assert_eq "$(side "$id")" '{"seen":2,"help":0,"harm":0,"confirmed":"2026-06-02","src":"worked"}' saved
+  mem curate | grep -q "^promote: worked 2x 2026-06-02 $t \[$id\]" || { mem curate; exit 1; }
+  assert_eq "$(mem vote "$id" +)" "voted $id help=1 harm=0" vote
+  r="R${id#L}"
+  assert_eq "$(mem promote "$t")" "promoted $id -> $r" promote
+  assert_eq "$(side "$id")" null old_letter_gone
+  assert_eq "$(side "$r")" '{"seen":2,"help":1,"harm":0,"confirmed":"2026-06-02","src":"worked"}' kept_counts
+  assert_eq "$(mem vote "$id" -)" "voted $r help=1 harm=1" "the old id still finds it"
+  pline preferences 'Tickets' "$t" || exit 1
+  ! grep -q '\[R\|id=' "$KAITO_HOME/memory/handoff/preferences.md" || { echo "ids in the prose"; exit 1; }
+  # --replaces rewrites the line; forget takes it out of the pillar into the archive
+  out=$(printf '%s\n' 'check the tracker before starting every task' | on 2026-06-03 capture correction global --replaces "$r") || exit 1
+  assert_eq "$out" updated replaced
+  ! pline preferences 'Tickets' "$t" || exit 1
+  pline preferences 'Tickets' 'check the tracker before starting every task' || exit 1
+  assert_eq "$(mem forget 'check the tracker before starting every task' | sed 's/ .*//')" retired forget
+  ! grep -q 'check the tracker' "$KAITO_HOME/memory/handoff/preferences.md" || exit 1
+  grep -q 'check the tracker before starting every task <!-- id=L' "$KAITO_HOME/memory/.archive/pillars.md" || exit 1
+  # archive restore puts the line back in its section with its counts, and takes it out of the archive
+  t='check the tracker before starting every task'
+  id=$(mem archive list | sed -n "s/^\[\(L[0-9a-f]*\)\] .*why=retired.*: $t\$/\1/p"); [ -n "$id" ] || { mem archive list; exit 1; }
+  assert_eq "$(mem archive restore "$id")" "restored $id to preferences.md#Tickets" restored
+  pline preferences 'Tickets' "$t" || exit 1
+  assert_eq "$(side "$id")" '{"seen":1,"help":0,"harm":0,"confirmed":"2026-06-03","src":"correction"}' restored_counts
+  ! mem archive list | grep -q "^\[$id\]" || { mem archive list; exit 1; }
+  # a guess comes back as a guess
+  (cd "$P" && sh "$MEM" pillars set voice 'Core voice' 'Signs off with a first name only' --inferred) > /dev/null || exit 1
+  mem forget 'Signs off with a first name only' > /dev/null || exit 1
+  id=$(mem archive list | sed -n 's/^\[\(F[0-9a-f]*\)\] .*: Signs off with a first name only$/\1/p'); [ -n "$id" ] || { mem archive list; exit 1; }
+  assert_eq "$(mem archive restore "$id")" "restored $id to voice.md#Core voice" restored_guess
+  pline voice 'Core voice' 'Signs off with a first name only (inferred)' || exit 1
+}
+
+test_global_write_without_the_pillar_engine_does_nothing() {
+  [ ! -f "$REPO/helpmekaito/scripts/kaito-pillars.mjs" ] || { echo "skip: the pillar engine is installed"; return 0; }
+  mk_home; proj app
+  out=$(on 2026-06-01 learn correction 'keep every answer short and plain' global 2>&1); assert_eq "$?" 0 quiet
+  assert_eq "$out" '' no_output
+  assert_no "$KAITO_HOME/memory/global.md"
+  assert_eq "$(on 2026-06-01 global migrate; echo "rc=$?")" 'rc=0' migrate_quiet
+}
+
+test_where_hook_stays_inside_its_budget() {
+  mk_home; proj app; mkdir -p "$KAITO_HOME/memory/projects"
+  i=0; while [ $i -lt 30 ]; do i=$((i + 1)); printf 'tracker: linear team-%s/project-%s Example team %s | role=official | tracking=always\n' $i $i $i; done > "$f"
+  i=0; while [ $i -lt 20 ]; do i=$((i + 1)); printf 'learn: convention 1 2026-06-01 lesson %s %s\n' $i "$(printf 'word%.0s ' $(seq 1 30))"; done >> "$f"
+  mem note project 'the newest short fact here' || exit 1
+  out=$(mem where task --hook)
+  n=$(printf '%s\n' "$out" | wc -c | tr -d ' ')
+  [ "$n" -le 2400 ] || { echo "over the hook budget: $n"; exit 1; }
+  echo "$out" | sed -n 1p | grep -q '^slug=' && echo "$out" | sed -n 2p | grep -q '^project_file=' || { echo "$out"; exit 1; }
+  echo "$out" | tail -n 1 | grep -q '^more: [0-9]* header lines and [0-9]* entries not shown; kaito-mem.sh where prints them$' || { echo "$out"; exit 1; }
+  # the full where keeps its own budget; a configured hook budget is used
+  [ "$(mem where | wc -c | tr -d ' ')" -gt 2400 ] || exit 1
+  printf '{"memory":{"hook_bytes":1200}}' > "$KAITO_HOME/config.json"
+  [ "$(mem where task --hook | wc -c | tr -d ' ')" -le 1200 ] || exit 1
 }

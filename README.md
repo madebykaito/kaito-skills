@@ -60,10 +60,11 @@ Install a pack in Claude Code with its marketplace command. Run the normal setup
 `setup` needs `git`, `node` and `npm`. It does this:
 
 - Copies every skill into `~/.kaito/store` (override with `KAITO_HOME`).
-- Links skills per agent. Claude Code gets every skill, listed by name only except `helpmekaito` and your hot list. Codex gets `helpmekaito` plus the hot list. The hot list is the `hot` array in `~/.kaito/config.json`.
+- Links skills per agent. Claude Code gets every skill, listed by name only except `helpmekaito` and your hot list. Codex gets `helpmekaito` plus the hot list. Cursor gets the same as Codex in `~/.cursor/skills`, only when `~/.cursor` exists. The hot list is the `hot` array in `~/.kaito/config.json`.
 - Copies each skill family into one store folder and links its skills by name.
 - Builds `gstack` in the store and links it for Claude Code. Needs [bun](https://bun.sh).
 - Installs `@colbymchenry/codegraph` at the version in `codegraph.version` and connects it to Claude and Codex.
+- Makes your seven memory pillars from blank templates, or moves older ones to the current layout. See [Memory pillars](#memory-pillars).
 
 The name-only listing is a `skillOverrides` entry per skill in `~/.claude/settings.json`. Your other settings are kept, and `--uninstall` removes only the entries setup added.
 
@@ -81,8 +82,9 @@ It asks before each optional step. With no terminal, the default is used.
 | One-line `helpmekaito` nudge in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` | no |
 | `ponytail` always-on SessionStart hook | no |
 | Let Codex write to `~/.kaito` | no |
+| Prompt capture for the weekly review (asked once) | no |
 
-It also adds the helpmekaito learning-loop hooks to Claude Code, and to Codex when `~/.codex` exists. `--no-hooks` leaves them out ([install](docs/install.md#learning-loop-hooks)).
+It also adds the helpmekaito learning-loop hooks to Claude Code, to Codex when `~/.codex` exists and to Cursor when `~/.cursor` exists. `--no-hooks` leaves them out ([install](docs/install.md#learning-loop-hooks)).
 
 Flags:
 
@@ -91,19 +93,58 @@ Flags:
 | `--yes` | Take the default without asking. |
 | `--upgrade` | Re-install without asking anything. Every earlier answer is kept and no optional step is turned on. |
 | `--no-hooks` | Leave out the learning-loop hooks, now and on later runs (`"hooks": false` in `~/.kaito/config.json`). |
+| `--capture on\|off` | Turn prompt capture on or off without being asked. With no terminal and no flag it stays off. |
 | `--duplicates` | Ask again about same-name skills and plugins you said no to. |
 | `--no-gstack` | Skip the gstack build and links. |
 | `--no-codegraph` | Skip the codegraph install. |
 | `--uninstall` | Remove our links, the store, and the settings and config edits setup made. Put back the skills and plugins setup replaced. |
 | `--purge` | `--uninstall`, and delete `~/.kaito` too. |
 
-`KAITO_ANSWERS="perms=y,nudge=n"` answers prompts by key (`codegraph`, `gitignore`, `perms`, `nudge`, `ponytail`, `codexwrite`, `tasks_manager`, `tasks_memory`, `tasks_vault`, `tasks_boards`, `tasks_discover`, `tasks_change`). It beats `--yes`. Secrets are never taken from it.
+`KAITO_ANSWERS="perms=y,nudge=n"` answers prompts by key (`codegraph`, `gitignore`, `perms`, `nudge`, `ponytail`, `codexwrite`, `capture`, `tasks_manager`, `tasks_memory`, `tasks_vault`, `tasks_boards`, `tasks_discover`, `tasks_change`). It beats `--yes`. Secrets are never taken from it.
 
 Upgrades are automatic. At the start of a task `helpmekaito` looks for a newer release, at most once a day, moves your clone to that release tag and runs `./setup --upgrade` in the background, so your task does not wait. A later task says what changed. It never asks. To be asked first or to turn it off: `sh ~/.kaito/store/helpmekaito/scripts/kaito-self.sh mode ask` or `mode off`. Or say "upgrade kaito" in chat. If you `git pull` by hand, run `./setup` again.
 
 To uninstall, run `./setup --uninstall`, or say "uninstall kaito" in chat: it shows what would be removed and asks first.
 
 Only one setup runs at a time. It stops before changing anything if `settings.json` or `state.json` is not valid JSON.
+
+## Memory pillars
+
+The pillars are seven Markdown files that tell every agent who you are and how you work. They live in `handoff/` in your memory folder (`~/.kaito/memory` unless you moved it):
+
+| File | Holds |
+|---|---|
+| `00-start-here.md` | What to load, which source wins, where a new fact goes. |
+| `founder.md` | You: accounts, people, machine and tools, working hours. Pointers to credentials, never values. |
+| `preferences.md` | How you want agents to work, including which model tier does which job. |
+| `state.md` | What is open now. Overwritten, never appended, under 4 KB. |
+| `entities.md` | One short block per business, client or product. Brand voice, ICP and offers stay in the owner folder (`~/.kaito/owners/<id>/`). |
+| `voice.md` | How you write as yourself, per channel. |
+| `prompt-log.md` | Your recurring asks, reusable prompts and corrections. |
+
+Setup takes one of three paths:
+
+- **New:** no pillars yet. It makes all seven from blank templates and says your first session fills them. That session asks one short batch of questions, using what is already on the machine (memory, `CLAUDE.md`, `AGENTS.md`) first.
+- **Missing:** some files are gone. It makes only those. An existing pillar is never overwritten.
+- **Older layout:** it backs up the whole memory folder to `memory-backup-<date>-pre-pillars` beside it, then adds the missing sections and keeps every line. Once per machine it also moves the old `global.md` into `preferences.md` and `founder.md` and archives it.
+
+An upgrade, automatic or by hand, runs the same steps.
+
+helpmekaito loads `founder`, `preferences` and `state` for every routed task, plus `entities`, `voice` or `prompt-log` when the skill or task needs them. It loads matching sections, not whole files, inside a byte budget. A line ending in `(inferred)` is a guess until you confirm it.
+
+At session start the hook prints the "Before acting", "While working" and "Approval and safety" sections of `preferences.md` (up to 1600 bytes), so your rules also reach sessions that never route a task. The routed load then leaves those sections out.
+
+For a web chat app that cannot read files, `kaito-mem.sh pillars export --task "<what you are doing>"` prints one Markdown bundle to paste in. It ends with a note asking the chat to hand back any new fact as exact lines for you to add.
+
+`python3 ~/.kaito/store/business/scripts/kaito-voice.py <sent-mail export>` adds a line about your own email habits to `voice.md`. With `--owner <id>` it writes that brand's voice into the owner folder instead.
+
+### Prompt capture, telemetry and the weekly review
+
+helpmekaito keeps a local log of each routed task in `~/.kaito/telemetry/routes.jsonl`: the skill and model it picked, the pillar sections it loaded, the outcome, retries and token counts. It stays on this machine, outside the memory folder, and is never sent anywhere.
+
+Prompt capture is separate and off until you say yes. Setup asks once in a terminal; `--capture on|off` answers for scripted runs. When it is on, the text of each prompt you type is kept in `~/.kaito/telemetry/prompts.jsonl` with keys, tokens and passwords replaced by `[redacted]`, and lines older than 90 days are dropped. Turn it off with `kaito-mem.sh capture off`; `capture status` shows the setting.
+
+About once a week, the first session prints `review: due`. The review reads the log and the captured prompts and proposes changes: a routing fix, a pillar line, a skill or a rule. Each proposal waits for your `review apply <id>` or `review reject <id>`. Applied changes go to your pillars and your own `~/.kaito/config.json`, never to the repo.
 
 ## Skills
 
@@ -435,7 +476,8 @@ Run several brands from one Mac, one owner at a time.
 - Memory is read-only on Codex unless you allow `~/.kaito` as a writable root in setup.
 - `helpmekaito` only delegates to models your machine can reach. Other vendors need their CLI (`codex`, `cursor-agent`, `opencode`, `gemini`) or an API key. Tiers come from a rule on the model family name; a model the rule cannot place (Grok, most open-weight ids) falls back to the host's model.
 - Ollama is a local runner for bulk drafts and translation (`kaito-ollama.mjs`). It needs a running Ollama server (`OLLAMA_HOST`) and at least one pulled model; the `ollama` CLI is not required. Small local models need a native read for Bengali or Hindi.
-- The usage report's prices are list-price estimates from a file refreshed at each release, not a bill. Cursor usage cannot be read.
+- The usage report's prices are list-price estimates from a file refreshed at each release, not a bill. Cursor usage cannot be read, so Cursor token counts in the task log are estimates from the bytes loaded.
+- Prompt capture works only in agents that run the kaito hooks (Claude Code, Codex, Cursor). Prompts typed into a web chat app cannot be captured.
 - Trello needs an API key and token (`kaito-tasks.sh login`). They live in `~/.kaito/.env`. An agent running as you can still read that file; setup only stops auto-allowing it.
 - Plane needs a personal API key and your workspace slug (`kaito-tasks.sh login`), stored the same way; set a URL there for a self-hosted Plane. Without a key it works through the Plane MCP connector. A project with more than 3000 work items needs a module mapping.
 - Plane has no checklists, so a checklist item is a sub work item.

@@ -1,5 +1,5 @@
 # Windows launcher: checks the tools setup needs, then runs ./setup in Git Bash.
-# Usage (PowerShell, from the repo folder): .\setup.ps1 [--yes] [--no-gstack] [--no-codegraph] [--no-hooks] [--uninstall] [--purge]
+# Usage (PowerShell, from the repo folder): .\setup.ps1 [--yes] [--no-gstack] [--no-codegraph] [--no-hooks] [--capture on|off] [--uninstall] [--purge]
 # Every option goes to ./setup unchanged, so the learning-loop hooks are added or removed the same way.
 $ErrorActionPreference = 'Stop'
 $missing = @()

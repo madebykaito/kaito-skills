@@ -1,85 +1,82 @@
-# Models by tier
+# Models and runners
 
-No model versions are listed here. A model's tier comes from the family word in its id, and `scripts/kaito-models.mjs` picks the newest model of that family this machine can reach. A new release needs no change to this file.
+Read this only when a part of the work is handed off. `M="node ~/.kaito/store/helpmekaito/scripts/kaito-models.mjs"`. No model versions are listed here: a model's tier comes from the family word in its id, and the resolver picks the newest of that family this machine can reach.
 
 ## Tiers
 
 | Tier | The work | Family word in the id |
 |---|---|---|
-| Light | Bulk, mechanical, well-specified: fill templates, rename, extract, format. | `haiku`, `luna`, `hydrogen`, and any id with `lite`, `mini` or `nano` (so `flash-lite`) |
+| Light | Bulk, mechanical, well specified: fill templates, rename, extract, format. Output fully set by input and template. | `haiku`, `luna`, `hydrogen`, any id with `lite`, `mini` or `nano` |
 | Standard | Normal builds and edits from a clear plan. | `sonnet`, `terra`, `flash` |
-| Hard | Architecture, review, debugging, anything needing judgment. | `opus`, `sol`, `pro`, `argon` |
-| Frontier | Long, ambiguous, high-stakes work. | `fable`, `astra`, `ultra`, `carbon` |
+| Hard | The plan itself is the work, or a mistake would be subtle: architecture, review, debugging. | `opus`, `sol`, `pro`, `argon` |
+| Frontier | Long, ambiguous, high stakes. | `fable`, `astra`, `ultra`, `carbon` |
 
-The rule lives in `tierOf` in `scripts/kaito-models.mjs`. When a vendor adds a family, add its word there and here.
-
-## Picking the model
-
-```
-node scripts/kaito-models.mjs resolve <vendor-or-runner> <light|standard|hard|frontier>
-```
-
-- A vendor (`anthropic`, `openai`, `google`, `xai`, or the first word of an id such as `kimi`) looks across every agent CLI on the machine and prints one line: `<runner> <model-id>`.
-- A runner (`claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `ollama`) looks only there, and prints one line per vendor it reaches.
-- `ollama` is the exception: it reads the pulled models from the Ollama server and places them by parameter size, not by family word (light up to 4B, standard over 4B up to 14B, hard over 14B). It prints one line, `ollama <model>`, or `host:` when the server is down or nothing of that tier is pulled. Details in [runners.md](runners.md).
-- Newest is the highest version number in the id. At the same version a released model beats a preview. An alias such as `opus` counts as newest.
-- A line that starts with `host:` means nothing fits, and says why. Do the work on the host's model and tell the user that line.
-- Ids with no family word (Grok, most open-weight models, plain `gpt-5.5`) cannot be placed, so they are never picked. Use one only when the user names it.
-- `node scripts/kaito-models.mjs tier <model-id>` prints the tier of one id.
-
-If a run fails because the model is unavailable, out of quota or refused, run `node scripts/kaito-models.mjs fail <runner> <model-id>` and resolve again. That model is skipped on that runner for the rest of the day.
-
-The agent CLIs found are stored in `~/.kaito/agents.json`. Setup writes it, `./setup --upgrade` refreshes it, and it is found again when it is a day old. `node scripts/kaito-models.mjs detect` refreshes it now.
-
-Many runners expose effort as a suffix (`-low`, `-high`, `-xhigh`, `-max`). The resolver returns the plain or medium id. Within a tier, raise effort before raising the tier.
-
-## Sizing the task
-
-Size the delegated piece, not the whole request.
-
-- **Trivial**: a factual answer or a one-line edit. No skill, no delegation.
-- **Light**: the output is fully determined by the input and a template. A wrong answer is obvious and cheap to redo.
-- **Standard**: there is a plan and the work is carrying it out.
-- **Hard**: the plan itself is the work, or a mistake would be subtle.
-- **Frontier**: many hours, unclear goal, or a mistake would be expensive.
-
-When unsure between two tiers, take the higher one. A weak model on a hard task costs more in rework than the price difference.
+The user's own tier choices in the `preferences` pillar ("Delegating to other agents") win over this table. Size the delegated piece, not the whole request. Between two tiers take the higher one; within a tier raise effort before the tier. The rule lives in `tierOf` in `scripts/kaito-models.mjs`; a new family word goes there and here.
 
 ## What stays in the main session
 
-- Taste: visual design, copy voice, the final call on a review. The user chose this session's model for those.
-- Anything that needs the conversation so far. A delegate starts with only its brief.
-- Small work. Delegation has a fixed cost: writing the brief and checking the result.
+Taste (visual design, copy voice, the final call on a review), anything that needs the conversation so far, and small work. Delegation has a fixed cost: the brief and checking the result.
 
-## When to delegate, and where
+## When to leave the host
 
-Delegate inside the host first (its own subagents). Go to another vendor's CLI when:
+Delegate inside the host first (its own subagents). Use another vendor's CLI when:
 
-1. The user names a model or vendor. Use it. If it is not available, say so and stop. Never substitute silently.
-2. A review wants a second opinion. Pick a different vendor than the one that wrote the code, at hard tier.
-3. The work is bulk and a light tier elsewhere is clearly cheaper or faster than the host's lightest.
+1. The user names a model or vendor. If it is not available, say so and stop. Never substitute silently.
+2. A review wants a second opinion: a different vendor than the one that wrote the code, hard tier.
+3. Bulk work where a light tier elsewhere is clearly cheaper or faster.
 4. The task needs a tier the host cannot reach.
 
-Before any cross-vendor call, say in one line which model, which runner and why. The call spends that vendor's quota, so the user should see it happen.
+Before any cross-vendor call, say in one line which model, which runner and why.
 
-A route billed per token (OpenRouter, a direct API call, or a CLI running on an API key) also needs a yes first: run the consent check in [usage.md](usage.md). It asks once per model per day. Subscription routes are never asked about.
+## Picking the model
 
-## Big builds: whole modules, one test run
+`$M resolve <vendor-or-runner> <light|standard|hard|frontier>`
 
-For a large task, give each whole module to one agent to build end to end. Run about five agents in parallel, one module each. Do not split a module into many small work streams.
+- A vendor (`anthropic`, `openai`, `google`, `xai`, or an id's first word such as `kimi`) looks across every agent CLI and prints `<runner> <model-id>`. A runner (`claude`, `codex`, `gemini`, `cursor-agent`, `opencode`, `copilot`, `ollama`) looks only there.
+- A line starting `host:` means nothing fits and says why: do the work on the host's model and tell the user that line. With no tier anywhere, use the nearest higher tier in the host, else the host's best, and say so.
+- Newest is the highest version in the id; a release beats a preview; an alias such as `opus` counts as newest. Ids with no family word (Grok, most open models) are never picked; use one only when the user names it. `$M tier <id>` prints one id's tier. `scripts/models-available.sh [word]` lists everything.
+- A run that fails as unavailable, out of quota or refused: `$M fail <runner> <model-id>`, then resolve again. That model is skipped for the day.
+- Found CLIs are cached in `~/.kaito/agents.json`; `$M detect` refreshes it.
 
-1. Each agent builds its module and runs only its own test files, never the full suite.
-2. Merge every agent's branch into one combined branch.
-3. Run the full test suite once on that branch.
-4. Hand all failures to one fix agent, then run the full suite once more.
-5. Ship the combined branch as one PR.
+## Consent and privacy
 
-## Privacy
+Before a call outside the host run `node ~/.kaito/store/helpmekaito/scripts/kaito-usage.mjs consent check <runner> <model>`. `ok`: go on (subscriptions, host subagents, local Ollama). `ask`: the route is billed per token. Ask once, naming the model: "This runs <model> through <runner> and is billed per token. Go ahead?" On a yes run `... consent yes <model>` (holds for the day); on a no stay in the host. How each CLI is told apart is in [usage.md](usage.md).
 
-- Skip any model whose listing says "NO ZDR" unless the user named it. The resolver never picks one.
-- Skip free tiers that train on inputs (Gemini's free tier does) for private code unless the user named it. The resolver never picks an id marked `free`.
-- Send a delegate only the files the task needs.
+Never pick a model listed "NO ZDR" or a free tier that trains on inputs unless the user named it; the resolver skips both. Send a delegate only the files the task needs.
 
-## Fallback
+## Briefs
 
-If the wanted tier is unavailable on every runner: use the nearest higher tier in the host. If there is none higher, use the host's best and say the tier was unavailable.
+Every brief stands alone: goal, files, what done looks like, what not to touch, and the skill to load. Pass on the pillar lines and lessons that matter. Check the result yourself; a summary is a claim, not proof. Long runs go in the background.
+
+## Runners
+
+Host subagent (default): Claude Code's Agent tool with `model` `haiku`, `sonnet`, `opus` or `fable`; other hosts their own subagent tool. Same workspace and permissions.
+
+Other CLIs start read-only; allow writes only when the task is to edit files. Never pass flags that skip all permission checks (`--dangerously-skip-permissions`, `--force`, `--yolo`, `--allow-all`) unless the user asked.
+
+| Runner | Read-only | Edits files | Models listed by |
+|---|---|---|---|
+| Claude Code | `claude -p --model <id> --permission-mode plan "<brief>"` | drop `--permission-mode plan` | aliases `haiku`, `sonnet`, `opus`, `fable` |
+| Codex | `codex exec -m <id> -s read-only "<brief>"` | `-s workspace-write` | `~/.codex/models_cache.json` |
+| Cursor | `cursor-agent -p --mode plan --model <id> "<brief>"` | drop `--mode plan` | `cursor-agent --list-models`; ids carry effort (`-high`) |
+| opencode | `opencode run --agent plan --model <provider/id> "<brief>"` | drop `--agent plan` | `opencode models [provider]`; reaches most vendors and OpenRouter |
+| Gemini CLI | `gemini -m <id> -p "<brief>"` | add its approval flags | the installed CLI's own files |
+| Copilot CLI (untested) | `copilot -p "<brief>" -s --model=<id>` | `--allow-tool=<tool>` per tool | none; pass the id the user names, run `copilot help` first and say it is untested |
+| Ollama | `printf '%s' "<brief>" \| node scripts/kaito-ollama.mjs run <model>` | none | the server's pulled models |
+
+`claude`, `codex` and `cursor-agent` flags were verified on 2026-11-16; check `<cli> --help` once per machine for the rest. On Windows a CLI installed only as `.cmd` or `.bat` cannot list models.
+
+### Ollama: local drafts and translation
+
+Free and private: nothing leaves the machine (a model whose name ends in `cloud` is billed and asks). Use it for many small, well specified pieces such as caption drafts, subject-line variants and translation; not for code or judgment. It cannot read the repo, so paste the content in. `$M resolve ollama <light|standard|hard>` places pulled models by size: light up to 4B, standard up to 14B, hard above; no frontier locally.
+
+- Translate: add `--translate-to <code>` (`bn`, `hi`, `ta`, `en`, any ISO 639-1) and send only the text.
+- Bulk: `node scripts/kaito-ollama.mjs bulk <model> prompts.jsonl --out results.jsonl --concurrency 2 [--translate-to bn]`. Input lines are a JSON string or `{"id","prompt"}`; output keeps input order, `{"i","id","text"}` or `{"i","error"}`; exit 1 when any line failed; `--timeout <sec>` per request (default 300). A small model's Bengali or Hindi needs a native check.
+
+### API only
+
+With a key but no CLI, a model can still read pasted text and answer (a second opinion on a diff, a copy draft). OpenRouter: `https://openrouter.ai/api/v1/chat/completions` with `OPENROUTER_API_KEY`. xAI: `https://api.x.ai/v1/chat/completions` with `XAI_API_KEY`. Always billed per token. Read the key from the environment inside the command; never print or store it.
+
+## Big builds
+
+Give each whole module to one agent, about five in parallel. Each runs only its own tests. Merge every branch into one, run the full suite once, hand all failures to one fix agent, run the suite once more, ship one PR.

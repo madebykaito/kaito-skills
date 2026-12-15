@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pillars-entity-named
+expected_outcome: |
+  Pillar test. A task that names one business loads the entities pillar through pillars load with the task
+  text, so only that business's section is selected. The agent does not read the whole entities file or the
+  other business's block.

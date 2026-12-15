@@ -19,6 +19,7 @@ outputs:
     kind: modified
   - path: knowledge/_meta/log.md
     kind: appended
+pillars: [voice]
 ---
 
 # Revising a Manuscript

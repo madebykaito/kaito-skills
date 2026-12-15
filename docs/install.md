@@ -4,7 +4,7 @@ You need `git`, `node` and `npm` (CI tests Node 22). [Bun](https://bun.sh) is ne
 
 The HyperFrames skills run HyperFrames CLI 0.10, which needs Node.js 22.19 or newer. Check with `node -v` and upgrade Node if it is older.
 
-Setup copies the skills into `~/.kaito/store` and links them into the folders Claude Code and Codex read. It never edits the repo, and `--uninstall` undoes every change it made.
+Setup copies the skills into `~/.kaito/store` and links them into the folders Claude Code, Codex and Cursor read (Cursor only when `~/.cursor` exists). It never edits the repo, and `--uninstall` undoes every change it made.
 
 ## macOS
 
@@ -85,7 +85,7 @@ Setup asks before each optional step. With no terminal, or with `--yes`, it take
 | `--uninstall` | Remove the links, the store, and the settings edits setup made. Put back the skills and plugins setup replaced. |
 | `--purge` | `--uninstall`, and delete `~/.kaito` too. |
 
-`KAITO_HOME` moves the store and config (default `~/.kaito`). `KAITO_ANSWERS="perms=y,nudge=n"` answers prompts by key, which is handy for scripts.
+`KAITO_HOME` moves the store and config (default `~/.kaito`). `KAITO_ANSWERS="perms=y,nudge=n"` answers prompts by key, which is handy for scripts. Prompt capture is off unless you say yes when asked or pass `--capture on`; see [prompt capture](../README.md#prompt-capture-telemetry-and-the-weekly-review).
 
 ## Learning-loop hooks
 
@@ -93,13 +93,13 @@ Setup adds a few hooks so `helpmekaito` does not depend on the model remembering
 
 | Event | What it does |
 |---|---|
-| SessionStart | Loads the memory for the folder into the session. |
+| SessionStart | Loads the memory for the folder and your core rules from `preferences.md` into the session. |
 | UserPromptSubmit | Keeps a short, secret-free excerpt of a correction ("no, use pnpm") in a local inbox. |
 | Stop | Once per session, asks for the closeout when a routed task has none. |
 | PreCompact | Keeps the open task and the user's corrections in the summary. |
 | SessionEnd | Marks the session ended. |
 
-They go in `~/.claude/settings.json`, and in `~/.codex/hooks.json` when `~/.codex` exists. Codex runs a new hook only after you trust it: open `/hooks` in Codex once. Your own hooks and settings are kept, and a second run changes nothing. A hook never blocks a prompt or fails a session: on any error it exits quietly.
+They go in `~/.claude/settings.json`, in `~/.codex/hooks.json` when `~/.codex` exists, and in `~/.cursor/hooks.json` when `~/.cursor` exists. Codex runs a new hook only after you trust it: open `/hooks` in Codex once. Your own hooks and settings are kept, and a second run changes nothing. A hook never blocks a prompt or fails a session: on any error it exits quietly.
 
 To turn them off, run `./setup --no-hooks`. That writes `"hooks": false` to `~/.kaito/config.json`, removes them, and makes the hook script do nothing if it still runs. Upgrades keep them off. To turn them on again, set `"hooks": true` and run `./setup`. `./setup --uninstall` removes them with everything else.
 

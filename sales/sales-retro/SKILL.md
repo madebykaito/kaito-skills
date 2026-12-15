@@ -1,6 +1,7 @@
 ---
 name: sales-retro
 description: Record what happened to a won, lost or stalled lead and improve the next sales cycle.
+pillars: [entities, prompt-log]
 ---
 
 # Sales retro

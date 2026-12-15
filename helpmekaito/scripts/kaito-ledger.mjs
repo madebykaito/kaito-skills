@@ -308,17 +308,20 @@ export function sessionCo(khome, sid) {
 }
 
 // ---- the correction detector ---------------------------------------------------------------------------------
-// Secrets are cut out before anything is stored: the shapes kaito-mem.sh refuses, replaced by [secret].
-const SECRETS = [
-  /((?:api[_ -]?key|token|passw(?:or)?d|secret)\s*(?::|=|is\s))\s*\S+/gi,
+// Secrets are cut out before anything is stored: the shapes kaito-mem.sh refuses, plus an email with a password after
+// it and a whole private key block, replaced by [secret] (or the mark given). kaito-telemetry.mjs reuses them.
+export const SECRETS = [
+  /-----BEGIN[^\n-]*-----[\s\S]*?(?:-----END[^\n-]*-----|$)/g,
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\s*(?::|\/|\s+pass(?:word)?\s*[:=]?)\s*\S+/gi,
+  /((?:api[_ -]?key|token|passw(?:or)?d|pwd|secret)\s*(?::|=|is\s))\s*\S+/gi,
   /(bearer\s+)[A-Za-z0-9._+/=-]{12,}/gi,
   /-----BEGIN[\s\S]*/g,
   /(?:sk-[A-Za-z0-9_-]{16,}|glpat-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\S+|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.\S*)/g,
 ];
-export function redact(s) {
-  let x = s;
-  for (const re of SECRETS) x = x.replace(re, (m, keep) => (typeof keep === 'string' ? keep + ' ' : '') + '[secret]');
-  return x.replace(/[A-Za-z0-9_+=-]{32,}/g, (m) => (/[0-9]/.test(m) && /[A-Za-z]/.test(m) ? '[secret]' : m));
+export function redact(s, mark = '[secret]') {
+  let x = String(s);
+  for (const re of SECRETS) x = x.replace(re, (m, keep) => (typeof keep === 'string' ? keep.trimEnd() + ' ' : '') + mark);
+  return x.replace(/[A-Za-z0-9_+=-]{32,}/g, (m) => (/[0-9]/.test(m) && /[A-Za-z]/.test(m) ? mark : m));
 }
 function clean(s) { return redact(String(s)).replace(/\s+/g, ' ').trim(); }
 

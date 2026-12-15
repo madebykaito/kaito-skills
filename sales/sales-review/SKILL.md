@@ -1,6 +1,7 @@
 ---
 name: sales-review
 description: Review the exact sales draft, proposal or quote against the account brief before sending.
+pillars: [entities, voice]
 ---
 
 # Review sales material
