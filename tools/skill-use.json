@@ -1,23 +1,23 @@
 {
   "ab-testing": {
     "domain": "seo-marketing",
-    "use": "plan, run or read an A/B test, or judge whether a result is real and can be stopped"
+    "use": "plan, run or read an A/B test"
   },
   "acquire-sources": {
     "domain": "research",
-    "use": "get open-access PDFs for graded sources, with a manual worklist for the rest"
+    "use": "get open-access PDFs for graded sources"
   },
   "ad-creative": {
     "domain": "seo-marketing",
-    "use": "write or judge ad creative: headlines, primary text and variants for Google, Meta or LinkedIn"
+    "use": "write or judge ad headlines, text and variants"
   },
   "add-to-library": {
     "domain": "research",
-    "use": "add one PDF to the shared library with metadata checked against Crossref"
+    "use": "add one PDF to the library with checked metadata"
   },
   "ads": {
     "domain": "seo-marketing",
-    "use": "plan, run or fix paid ads on Google, Meta or LinkedIn, including channels and budget split"
+    "use": "plan, run or fix paid ads and budget split"
   },
   "adversarial-review": {
     "domain": "engineering",
@@ -29,7 +29,7 @@
   },
   "analytics": {
     "domain": "seo-marketing",
-    "use": "set up or audit analytics, a tracking plan, GA4, GTM events or UTM naming"
+    "use": "set up or audit analytics, GA4, GTM or UTMs"
   },
   "animate": {
     "domain": "motion",
@@ -73,11 +73,11 @@
   },
   "beam-glow-states": {
     "domain": "visual-styles",
-    "use": "add animated border-beam glow to loading, processing, selected or focus states in React"
+    "use": "add an animated beam glow to loading or focus states"
   },
   "beautiful-shadows": {
     "domain": "visual-styles",
-    "use": "apply layered, neutral elevation shadows to cards, controls, panels or popovers in Tailwind"
+    "use": "apply layered neutral elevation shadows"
   },
   "better-accessibility": {
     "domain": "interface-rules",
@@ -113,7 +113,7 @@
   },
   "brainstorming-research": {
     "domain": "research",
-    "use": "shape a research question, method and scope into an approved design doc before any work"
+    "use": "shape a research question into a design doc"
   },
   "brandkit": {
     "domain": "media",
@@ -145,15 +145,15 @@
   },
   "churn-prevention": {
     "domain": "seo-marketing",
-    "use": "reduce churn with cancel flows, exit surveys, save offers or payment-failure recovery"
+    "use": "reduce churn with cancel flows and save offers"
   },
   "cold-email": {
     "domain": "seo-marketing",
-    "use": "write or run B2B cold outbound: openers, follow-ups and sequences to named prospects"
+    "use": "write B2B cold emails and follow-up sequences"
   },
   "competitors": {
     "domain": "seo-marketing",
-    "use": "create or audit 'X vs Y' and 'X alternative' comparison pages"
+    "use": "create 'X vs Y' or 'X alternative' pages"
   },
   "conductor-rewrite-performance": {
     "domain": "engineering",
@@ -161,11 +161,11 @@
   },
   "container-lines": {
     "domain": "visual-styles",
-    "use": "add vertical container guide lines with corner squares to a web layout"
+    "use": "add vertical container guide lines to a layout"
   },
   "content-strategy": {
     "domain": "seo-marketing",
-    "use": "plan content: topic clusters, an editorial calendar and which topic to write about first"
+    "use": "plan topic clusters and an editorial calendar"
   },
   "contribute-catalog": {
     "domain": "video",
@@ -173,19 +173,19 @@
   },
   "copy-editing": {
     "domain": "writing",
-    "use": "tighten, proofread or refresh existing marketing copy without rewriting it from scratch"
+    "use": "tighten or proofread existing marketing copy"
   },
   "copywriting": {
     "domain": "writing",
-    "use": "write or rewrite marketing copy for a page such as a homepage, landing page, pricing or about page"
+    "use": "write or rewrite marketing copy for a page"
   },
   "corner-diagonals": {
     "domain": "visual-styles",
-    "use": "give buttons, cards or panels diagonal-cut corners and chamfered edges"
+    "use": "cut diagonal, chamfered corners on buttons or cards"
   },
   "cro": {
     "domain": "seo-marketing",
-    "use": "raise conversions on an existing page or form that does not convert, starting with what to change"
+    "use": "raise conversions on an existing page or form"
   },
   "css-animations": {
     "domain": "video",
@@ -193,7 +193,7 @@
   },
   "css-border-gradient": {
     "domain": "visual-styles",
-    "use": "add subtle gradient borders to cards, pricing panels, nav bars, modals or buttons"
+    "use": "add a static gradient border in plain CSS"
   },
   "design-taste-frontend": {
     "domain": "frontend",
@@ -201,19 +201,19 @@
   },
   "documentary-brutalist-agency": {
     "domain": "pages",
-    "use": "build an agency, studio or portfolio site with billboard type and hard black-and-white chapters"
+    "use": "build a loud black-and-white agency site"
   },
   "drafting-manuscript": {
     "domain": "research",
-    "use": "plan the argument and evidence, then draft a chapter, article section or grant text from the wiki"
+    "use": "draft a chapter, article or grant text from the wiki"
   },
   "drift-report": {
     "domain": "research",
-    "use": "check the library, wiki and registered projects for drift, on demand"
+    "use": "check library, wiki and projects for drift"
   },
   "editorial-portfolio-chapters": {
     "domain": "pages",
-    "use": "build a creative studio or portfolio site where project work leads, in color-coded chapters"
+    "use": "build a portfolio site in color-coded chapters"
   },
   "email-send": {
     "domain": "business",
@@ -221,7 +221,7 @@
   },
   "emails": {
     "domain": "seo-marketing",
-    "use": "create or improve automated email sequences such as welcome, onboarding or nurture flows"
+    "use": "build automated welcome, onboarding or nurture emails"
   },
   "emil-design-eng": {
     "domain": "motion",
@@ -229,7 +229,7 @@
   },
   "executing-research-plan": {
     "domain": "research",
-    "use": "run a ready research plan task by task, with a review after each task"
+    "use": "run a research plan task by task with reviews"
   },
   "find-animation-opportunities": {
     "domain": "motion",
@@ -237,11 +237,11 @@
   },
   "finishing-a-research-project": {
     "domain": "research",
-    "use": "run the final checklist before a research project is submitted, published or archived"
+    "use": "run the final checklist before submitting research"
   },
   "framed-grid-layout": {
     "domain": "visual-styles",
-    "use": "build a minimal framed grid layout with thin boundary lines and corner brackets"
+    "use": "build a whole layout as a thin-lined framed grid"
   },
   "frontend-design": {
     "domain": "frontend",
@@ -253,11 +253,11 @@
   },
   "glass-dark-ui": {
     "domain": "visual-styles",
-    "use": "build dark glassmorphism interfaces with frosted surfaces and readable contrast"
+    "use": "build a dark frosted-glass interface"
   },
   "grant-finder": {
     "domain": "research",
-    "use": "find German and European funding programs for a research topic"
+    "use": "find German and European research funding"
   },
   "gsap": {
     "domain": "video",
@@ -345,11 +345,11 @@
   },
   "influencer-marketing": {
     "domain": "seo-marketing",
-    "use": "plan creator, influencer or ambassador partnerships, including fit and what to pay"
+    "use": "plan creator or influencer partnerships"
   },
   "ingest-source": {
     "domain": "research",
-    "use": "add one scholarly source to the research wiki under a specific focus, with its entities and BibTeX"
+    "use": "add one scholarly source to the research wiki"
   },
   "instagram-insights": {
     "domain": "business",
@@ -373,15 +373,15 @@
   },
   "landing-page": {
     "domain": "pages",
-    "use": "design or rewrite a single-offer landing page for SaaS, an app or a service"
+    "use": "design or rewrite a single-offer landing page"
   },
   "launch": {
     "domain": "seo-marketing",
-    "use": "plan a product or feature launch, including timing, announcement and how to get noticed"
+    "use": "plan a product or feature launch"
   },
   "lead-magnets": {
     "domain": "seo-marketing",
-    "use": "plan a lead magnet: what to give away for emails and how much to ask in return"
+    "use": "plan a lead magnet to collect emails"
   },
   "learn-taste": {
     "domain": "frontend",
@@ -393,11 +393,11 @@
   },
   "liquid-metal-border": {
     "domain": "visual-styles",
-    "use": "add animated liquid-metal WebGL borders to buttons, chips, tabs or cards"
+    "use": "add an animated liquid-metal WebGL border"
   },
   "literature-review": {
     "domain": "research",
-    "use": "run a systematic literature search that ends in a graded source guide and BibTeX"
+    "use": "run a systematic, graded literature search"
   },
   "local-video": {
     "domain": "media",
@@ -413,7 +413,7 @@
   },
   "marketing-plan": {
     "domain": "seo-marketing",
-    "use": "plan a full marketing or go-to-market program for a client or a product"
+    "use": "plan a full marketing or go-to-market program"
   },
   "marketing-retro": {
     "domain": "business",
@@ -433,7 +433,7 @@
   },
   "mesh-gradient-dark-blue-clean": {
     "domain": "visual-styles",
-    "use": "create a dark navy mesh-gradient design system across a whole page"
+    "use": "style a whole page in dark navy mesh gradients"
   },
   "minimal-zine-poster": {
     "domain": "visual-styles",
@@ -457,7 +457,7 @@
   },
   "operational-enterprise-ai": {
     "domain": "pages",
-    "use": "build an enterprise AI, automation or security page that covers approvals, audit and rollback"
+    "use": "build an enterprise AI or security product page"
   },
   "pick-ui-library": {
     "domain": "frontend",
@@ -481,23 +481,23 @@
   },
   "pricing-page": {
     "domain": "pages",
-    "use": "design or rewrite a SaaS pricing page with plans, a value metric and FAQs"
+    "use": "design or rewrite a SaaS pricing page"
   },
   "product-proof-saas": {
     "domain": "pages",
-    "use": "build a SaaS or AI product page where a real workflow or demo is the main proof"
+    "use": "build a SaaS page led by a real product demo"
   },
   "programmatic-seo": {
     "domain": "seo-marketing",
-    "use": "create SEO pages at scale from a template and a data set"
+    "use": "create SEO pages at scale from a template and data"
   },
   "progressive-blur": {
     "domain": "visual-styles",
-    "use": "add a layered progressive blur to the top or bottom edge of a page"
+    "use": "add a progressive blur to a page edge"
   },
   "prospecting": {
     "domain": "seo-marketing",
-    "use": "find and qualify prospects for outbound, and decide which to target first"
+    "use": "find and qualify prospects for outbound"
   },
   "prototype": {
     "domain": "frontend",
@@ -509,7 +509,7 @@
   },
   "referrals": {
     "domain": "seo-marketing",
-    "use": "design a referral, affiliate or word-of-mouth program and decide what to reward"
+    "use": "design a referral or affiliate program"
   },
   "remotion-to-hyperframes": {
     "domain": "video",
@@ -521,11 +521,11 @@
   },
   "requesting-peer-review": {
     "domain": "research",
-    "use": "run a two-stage constructive then adversarial peer review on a finished draft"
+    "use": "get a two-stage peer review of a finished draft"
   },
   "reveal-hover-effect": {
     "domain": "visual-styles",
-    "use": "add a cursor-following spotlight that reveals a second image, such as a before-and-after"
+    "use": "reveal a second image under a hover spotlight"
   },
   "review-animations": {
     "domain": "motion",
@@ -533,7 +533,7 @@
   },
   "revising-manuscript": {
     "domain": "research",
-    "use": "revise an existing draft paragraph by paragraph, with a revision ledger kept on disk"
+    "use": "revise a draft paragraph by paragraph"
   },
   "sales-outreach": {
     "domain": "business",
@@ -553,27 +553,27 @@
   },
   "scaffold-research-project": {
     "domain": "research",
-    "use": "create a new research project folder from the template through a conversation"
+    "use": "create a new research project folder"
   },
   "schema": {
     "domain": "seo-marketing",
-    "use": "add, fix or validate JSON-LD schema markup on a site"
+    "use": "add, fix or validate JSON-LD schema markup"
   },
   "semantic-wiki-review": {
     "domain": "research",
-    "use": "audit wiki content for contradictions, outdated claims and weak support"
+    "use": "audit the wiki for contradictions and weak support"
   },
   "seo-audit": {
     "domain": "seo-marketing",
-    "use": "audit or diagnose SEO when a site does not rank: technical, on-page and meta problems"
+    "use": "diagnose why a site does not rank"
   },
   "service-booking-flow": {
     "domain": "pages",
-    "use": "build an appointment-based service site for a salon, clinic or spa with a real booking flow"
+    "use": "build a salon, clinic or spa site with booking"
   },
   "shaders-cursor-ripples": {
     "domain": "visual-styles",
-    "use": "add cursor-following WebGPU ripple distortion over an existing image"
+    "use": "add WebGPU cursor ripples over an image"
   },
   "shortform-video": {
     "domain": "business",
@@ -585,7 +585,7 @@
   },
   "skeuomorphic-ui": {
     "domain": "visual-styles",
-    "use": "create tactile, pressed or embossed web UI surfaces with layered shadows and gradients"
+    "use": "create tactile, pressed or embossed UI surfaces"
   },
   "slack-gif-creator": {
     "domain": "media",
@@ -593,7 +593,7 @@
   },
   "social": {
     "domain": "seo-marketing",
-    "use": "create organic social content for LinkedIn, X, Instagram, TikTok or Facebook"
+    "use": "create organic social content for any network"
   },
   "social-publish": {
     "domain": "business",
@@ -605,7 +605,7 @@
   },
   "staggered-word-reveal": {
     "domain": "visual-styles",
-    "use": "add a word-by-word text reveal on scroll to editorial headlines"
+    "use": "reveal a headline word by word on scroll"
   },
   "stitch-design-taste": {
     "domain": "frontend",
@@ -641,7 +641,7 @@
   },
   "thinking-orbs": {
     "domain": "visual-styles",
-    "use": "replace a spinner with AI working and agent-status orbs in a chat, copilot or tool-running UI"
+    "use": "show AI working or agent status as orbs"
   },
   "three": {
     "domain": "video",
@@ -681,7 +681,7 @@
   },
   "webgl-laser": {
     "domain": "visual-styles",
-    "use": "add a full-screen WebGL laser beam background with a white-hot core and smoky fog"
+    "use": "add a full-screen WebGL laser background"
   },
   "website-to-hyperframes": {
     "domain": "video",
@@ -689,14 +689,14 @@
   },
   "wiki-graph": {
     "domain": "research",
-    "use": "map the wiki as a graph of hubs, bridges and gaps, and export it"
+    "use": "map the wiki as a graph of hubs and gaps"
   },
   "wiki-lint": {
     "domain": "research",
-    "use": "check the wiki's frontmatter, broken links and orphaned pages before drafting or finishing"
+    "use": "check the wiki's frontmatter, links and orphans"
   },
   "writing-research-plan": {
     "domain": "research",
-    "use": "turn an approved design doc into a pre-registered plan with a hypothesis and tasks"
+    "use": "turn a design doc into a pre-registered plan"
   }
 }

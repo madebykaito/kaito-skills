@@ -78,7 +78,7 @@ OF=""; OM=""
 if [ -n "$OWN" ]; then
   case "$OWN" in *[!a-z0-9-]*|-*|*-|*--*) echo "kaito-mem: owner id must be kebab-case: $OWN" >&2; exit 2 ;; esac
   # business sits beside helpmekaito in the store or the repo; a host's skills folder may link helpmekaito alone
-  oc="$(cd "$here" && pwd -P)/../../business/scripts/kaito-owner.mjs"
+  oc="$(cd "$here" && pwd -P)/../../ops/business/scripts/kaito-owner.mjs"
   [ -f "$oc" ] || oc="$K/store/business/scripts/kaito-owner.mjs"
   [ -f "$oc" ] || { echo "kaito-mem: --owner needs the business skill; run ./setup in kaito-skills" >&2; exit 2; }
   orc=0; ro=$(node "$oc" resolve --owner "$OWN") || orc=$?
