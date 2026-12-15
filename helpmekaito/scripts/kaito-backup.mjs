@@ -1,20 +1,23 @@
 #!/usr/bin/env node
 // Full backup and restore of the memory folder. Run through kaito-mem.sh backup|restore, which holds the memory lock.
-//   backup --memory <dir> --self <kaito-mem.sh> [--label <text>]
-//   restore --memory <dir> --self <kaito-mem.sh> --ref <date|path> [--yes]
+//   backup --memory <dir> [--local-skills <dir>] --self <kaito-mem.sh> [--label <text>]
+//   restore --memory <dir> [--local-skills <dir>] --self <kaito-mem.sh> --ref <date|path> [--yes]
 // A backup is a sibling folder memory-backup-<date>[-<label>][-<n>] with kaito-backup.json: version, file count, bytes
 // and the size and sha256 of every file. It is built in a .partial folder, each file written and synced, then every
 // file is read back and checked against the manifest before the folder gets its name and success is printed. A synced
 // folder (iCloud) can hold files that are not downloaded yet: those stop the backup instead of being skipped.
 // Restore checks the backup against its manifest, copies it beside the memory folder and checks the copy, then moves
 // the memory folder to memory-pre-restore-<timestamp> and puts the copy in its place. Without --yes it changes nothing.
+// The promoted skills ($KAITO_HOME/local-skills) go into the backup's .local-skills folder, listed under local_skills in
+// the manifest, and come back the same way (the old folder moves to local-skills-pre-restore-<timestamp>). A backup
+// with none of them, such as an older one, leaves that folder alone.
 // Exit codes: 0 ok, 1 failed or refused, 2 usage, 4 no such backup.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const MANIFEST = 'kaito-backup.json';
+const MANIFEST = 'kaito-backup.json', SKILLS = '.local-skills';
 class Exit extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const die = (code, msg) => { throw new Exit(code, msg); };
 const say = (s) => process.stdout.write(s + '\n');
@@ -26,7 +29,7 @@ function args(argv) {
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--yes') o.yes = true;
-    else if (['--memory', '--self', '--label', '--ref'].includes(a) && i + 1 < argv.length) o[a.slice(2)] = argv[++i];
+    else if (['--memory', '--local-skills', '--self', '--label', '--ref'].includes(a) && i + 1 < argv.length) o[a.slice(2)] = argv[++i];
     else die(2, `kaito-backup: unknown argument ${a}`);
   }
   return o;
@@ -111,16 +114,39 @@ function check(dir, man) {
   if (!bad.length && bytes !== man.bytes) bad.push(`the files hold ${bytes} bytes, the manifest says ${man.bytes}`);
   return bad;
 }
+// checkAll: the memory files and the promoted skills of a backup
+const checkAll = (dir, man) => [...check(dir, man), ...(man.local_skills ? check(path.join(dir, SKILLS), man.local_skills).map((b) => `local skills: ${b}`) : [])];
 // readManifest: the manifest of a backup folder, with every path checked to stay inside it
 function readManifest(dir) {
   let man;
   try { man = JSON.parse(fs.readFileSync(path.join(dir, MANIFEST), 'utf8')); } catch { return null; }
+  return validManifest(man) && (man.local_skills === undefined || validManifest({ version: 1, ...man.local_skills })) ? man : null;
+}
+function validManifest(man) {
   const safe = (p) => typeof p === 'string' && p && !path.isAbsolute(p) && !p.split(/[\\/]/).some((x) => x === '..' || x === '');
-  if (!man || man.version !== 1 || !Array.isArray(man.entries) || !Array.isArray(man.dirs) || !Array.isArray(man.links)) return null;
-  if (!Number.isInteger(man.files) || !Number.isInteger(man.bytes)) return null;
-  if (!man.entries.every((f) => safe(f.path) && Number.isInteger(f.size) && /^[0-9a-f]{64}$/.test(f.sha256 || ''))) return null;
-  if (!man.dirs.every(safe) || !man.links.every((l) => safe(l.path) && typeof l.link === 'string')) return null;
+  if (!man || man.version !== 1 || !Array.isArray(man.entries) || !Array.isArray(man.dirs) || !Array.isArray(man.links)) return false;
+  if (!Number.isInteger(man.files) || !Number.isInteger(man.bytes)) return false;
+  if (!man.entries.every((f) => safe(f.path) && Number.isInteger(f.size) && /^[0-9a-f]{64}$/.test(f.sha256 || ''))) return false;
+  if (!man.dirs.every(safe) || !man.links.every((l) => safe(l.path) && typeof l.link === 'string')) return false;
+  return true;
+}
+// survey <dir> <walk>: the manifest fields of a folder, every file read and hashed
+function survey(dir, t) {
+  const man = { files: 0, bytes: 0, dirs: t.dirs, links: t.links, entries: [] };
+  for (const r of t.files) {
+    const f = path.join(dir, r);
+    let buf;
+    try { buf = fs.readFileSync(f); } catch (err) { die(1, `kaito-backup: could not read ${f} (${err.code || err.message}); if it is in iCloud, download it first. Nothing was backed up`); }
+    const st = fs.statSync(f);
+    man.entries.push({ path: r, size: buf.length, sha256: sha(buf), mode: st.mode & 0o777, mtimeMs: Math.round(st.mtimeMs) });
+    man.files++; man.bytes += buf.length;
+  }
   return man;
+}
+// skillsOf: the promoted skills folder, or '' when there is none (or it sits inside the memory folder already)
+function skillsOf(o, M) {
+  const d = o['local-skills'] ? real(o['local-skills']) : '';
+  return d && fs.existsSync(d) && fs.statSync(d).isDirectory() && !(d + path.sep).startsWith(M + path.sep) ? d : '';
 }
 
 function backup(o) {
@@ -135,20 +161,15 @@ function backup(o) {
   }
   const dst = free(path.dirname(M), `memory-backup-${today()}${o.label ? `-${o.label}` : ''}`);
   const tmp = `${dst}.partial`;
-  const man = { version: 1, created: (isNaN(NOW) ? new Date() : NOW).toISOString(), source: M, files: 0, bytes: 0, dirs: t.dirs, links: t.links, entries: [] };
-  for (const r of t.files) {
-    const f = path.join(M, r);
-    let buf;
-    try { buf = fs.readFileSync(f); } catch (err) { die(1, `kaito-backup: could not read ${f} (${err.code || err.message}); if it is in iCloud, download it first. Nothing was backed up`); }
-    const st = fs.statSync(f);
-    man.entries.push({ path: r, size: buf.length, sha256: sha(buf), mode: st.mode & 0o777, mtimeMs: Math.round(st.mtimeMs) });
-    man.files++; man.bytes += buf.length;
-  }
+  const man = { version: 1, created: (isNaN(NOW) ? new Date() : NOW).toISOString(), source: M, ...survey(M, t) };
+  const L = skillsOf(o, M);
+  if (L) man.local_skills = survey(L, walk(L, false));
   try {
     copyTree(M, tmp, man);
+    if (L) copyTree(L, path.join(tmp, SKILLS), man.local_skills);
     writeSynced(path.join(tmp, MANIFEST), Buffer.from(JSON.stringify(man, null, 1) + '\n'), 0o644);
     const back = readManifest(tmp);
-    const bad = back ? check(tmp, back) : ['the manifest could not be read back'];
+    const bad = back ? checkAll(tmp, back) : ['the manifest could not be read back'];
     if (bad.length) die(1, `kaito-backup: the copy does not match its manifest, so it was removed: ${bad.slice(0, 3).join('; ')}`);
     fs.renameSync(tmp, dst);
   } catch (err) {
@@ -159,6 +180,7 @@ function backup(o) {
   say(`backup: ${dst}`);
   say(`files=${man.files} bytes=${man.bytes} verified`);
   say(`restore: sh ${q(o.self)} restore ${q(dst)} --yes`);
+  if (L) say(`local skills: files=${man.local_skills.files} bytes=${man.local_skills.bytes} verified`);
   return 0;
 }
 
@@ -188,34 +210,53 @@ function restore(o) {
   if (src === M) die(2, 'kaito-backup: that is the memory folder itself, not a backup');
   const man = readManifest(src);
   if (!man) die(1, `kaito-backup: restore refused: ${src} has no readable ${MANIFEST}; nothing was changed`);
-  const bad = check(src, man);
+  const bad = checkAll(src, man);
   if (bad.length) die(1, [`kaito-backup: restore refused: the backup does not match its manifest; nothing was changed`, ...bad.slice(0, 5).map((b) => `  ${b}`)].join('\n'));
   const has = fs.existsSync(M);
   const pre = free(path.dirname(M), `memory-pre-restore-${stamp()}`);
+  const sk = o['local-skills'] ? man.local_skills : undefined, L = sk ? real(o['local-skills']) : '';
+  const hasL = !!L && fs.existsSync(L), preL = L && free(path.dirname(L), `local-skills-pre-restore-${stamp()}`);
   if (!o.yes) {
     say(`backup: ${src} verified, files=${man.files} bytes=${man.bytes}`);
     if (has) say(`would move: ${M} -> ${pre}`);
     say(`would restore: ${man.files} files into ${M}`);
+    if (hasL) say(`would move: ${L} -> ${preL}`);
+    if (sk) say(`would restore: ${sk.files} local skill files into ${L}`);
     say('nothing was changed; add --yes to restore');
     return 0;
   }
-  const tmp = free(path.dirname(M), `.memory-restore-${process.pid}`);
+  const tmp = free(path.dirname(M), `.memory-restore-${process.pid}`), tmpL = L && free(path.dirname(L), `.local-skills-restore-${process.pid}`);
+  const drop = () => { for (const d of [tmp, tmpL]) if (d) fs.rmSync(d, { recursive: true, force: true }); };
   try {
     copyTree(src, tmp, man);
-    const b2 = check(tmp, man);
+    if (sk) copyTree(path.join(src, SKILLS), tmpL, sk);
+    const b2 = [...check(tmp, man), ...(sk ? check(tmpL, sk) : [])];
     if (b2.length) die(1, `kaito-backup: the restored copy does not match the manifest; nothing was changed: ${b2.slice(0, 3).join('; ')}`);
   } catch (err) {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    drop();
     if (err instanceof Exit) throw err;
     die(1, `kaito-backup: could not copy the backup (${err.code || err.message}); nothing was changed`);
   }
+  // The skills go first: they can be put back if the memory folder cannot be replaced.
+  let placed = false, aside = false;
+  const undoL = () => {
+    if (placed) fs.rmSync(L, { recursive: true, force: true });
+    if (aside) try { fs.renameSync(preL, L); } catch { process.stderr.write(`kaito-backup: your local skills are at ${preL}; move that folder to ${L}\n`); }
+  };
+  if (sk) {
+    try { if (hasL) { fs.renameSync(L, preL); aside = true; } fs.renameSync(tmpL, L); placed = true; } catch (err) {
+      undoL(); drop();
+      die(1, `kaito-backup: could not replace the local skills (${err.code || err.message}); nothing was changed`);
+    }
+  }
   if (has) {
     try { fs.renameSync(M, pre); } catch (err) {
-      fs.rmSync(tmp, { recursive: true, force: true });
+      undoL(); drop();
       die(1, `kaito-backup: could not move the memory folder aside (${err.code || err.message}); nothing was changed`);
     }
   }
   try { fs.renameSync(tmp, M); } catch (err) {
+    undoL();
     if (has) try { fs.renameSync(pre, M); } catch { die(1, `kaito-backup: the restore stopped: the memory folder is at ${pre} and the restored copy at ${tmp}; move one of them to ${M}`); }
     fs.rmSync(tmp, { recursive: true, force: true });
     die(1, `kaito-backup: could not put the backup in place (${err.code || err.message}); nothing was changed`);
@@ -223,6 +264,8 @@ function restore(o) {
   if (has) fs.rmSync(path.join(pre, '.lock'), { recursive: true, force: true });  // this restore's own lock moved with it
   say(`restored: ${src} -> ${M}, files=${man.files} bytes=${man.bytes} verified`);
   if (has) say(`previous memory: ${pre}`);
+  if (sk) say(`restored local skills: ${L}, files=${sk.files} bytes=${sk.bytes} verified`);
+  if (aside) say(`previous local skills: ${preL}`);
   return 0;
 }
 

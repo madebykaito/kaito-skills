@@ -30,7 +30,7 @@ export function khome(env = process.env) {
   return path.join(env.HOME || env.USERPROFILE || '', '.kaito');
 }
 const tdir = (K) => path.join(K, 'telemetry');
-const routesFile = (K) => path.join(tdir(K), 'routes.jsonl');
+export const routesFile = (K) => path.join(tdir(K), 'routes.jsonl');
 const promptsFile = (K) => path.join(tdir(K), 'prompts.jsonl');
 const turnsFile = (K) => path.join(tdir(K), 'turns.jsonl');
 const propDir = (K) => path.join(tdir(K), 'proposals');
@@ -50,7 +50,7 @@ function writeAtomic(f, text) {
   try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, f); } catch (err) { try { fs.unlinkSync(tmp); } catch { /* gone */ } throw err; }
 }
 // jsonl <file> [tailBytes]: the parsed lines; a bad line is skipped. With tailBytes only the end of the file is read.
-function jsonl(f, tailBytes = 0) {
+export function jsonl(f, tailBytes = 0) {
   let text = '';
   try {
     if (tailBytes) {
@@ -555,19 +555,19 @@ function propose(argv, K) {
   if (bad) process.exit(1);
 }
 
-function proposals(K) {
+export function proposals(K) {
   let fs_; try { fs_ = fs.readdirSync(propDir(K)); } catch { return []; }
   return fs_.filter((f) => /^P[0-9a-f]{8}\.json$/.test(f)).map((f) => readJson(path.join(propDir(K), f))).filter(Boolean)
     .sort((a, b) => (a.created < b.created ? -1 : a.created > b.created ? 1 : a.id < b.id ? -1 : 1));
 }
-function getProposal(K, id) {
+export function getProposal(K, id) {
   if (!/^P[0-9a-f]{8}$/.test(id || '')) return null;
   return readJson(path.join(propDir(K), `${id}.json`));
 }
-const saveProposal = (K, p) => writeAtomic(path.join(propDir(K), `${p.id}.json`), JSON.stringify(p, null, 2) + '\n');
+export const saveProposal = (K, p) => writeAtomic(path.join(propDir(K), `${p.id}.json`), JSON.stringify(p, null, 2) + '\n');
 
-function mem(args) {
-  const r = spawnSync('sh', [memScript(), ...args], { encoding: 'utf8', timeout: 30000, env: process.env });
+function mem(args, cwd) {
+  const r = spawnSync('sh', [memScript(), ...args], { encoding: 'utf8', timeout: 30000, env: process.env, cwd });
   return { code: r.status ?? 1, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() };
 }
 
@@ -575,6 +575,12 @@ function apply(id, K) {
   const p = getProposal(K, id);
   if (!p) { console.error(`kaito-telemetry: no proposal ${id || '(none given)'}; review list shows the ids. Nothing was changed.`); process.exit(1); }
   if (p.status !== 'open') { console.error(`kaito-telemetry: ${id} is already ${p.status}; nothing was changed.`); process.exit(1); }
+  if (p.kind === 'promote') {  // made by kaito-mem.sh skills promote, which checks the files again and closes the proposal
+    const r = mem(['skills', 'promote', p.target, '--apply'], p.root);
+    if (r.code !== 0) { console.error(`kaito-telemetry: ${r.err || `could not run in ${p.root}`}. ${id} was not applied.`); process.exit(1); }
+    console.log(`${r.out}\napplied ${id}`);
+    return;
+  }
   if (p.kind === 'pillar' || p.kind === 'rule') {
     const probe = mem(['pillars', 'status']);
     if (probe.code !== 0) {
