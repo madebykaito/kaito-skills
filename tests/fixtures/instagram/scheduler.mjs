@@ -4,10 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const [repo, ref, prepare] = process.argv.slice(2);
-const moduleUrl = (file) => pathToFileURL(repo + '/business/' + file);
+const moduleUrl = (file) => pathToFileURL(repo + '/ops/business/' + file);
 const { instagramPublishHandlers } = await import(moduleUrl('handlers/instagram-publish.mjs'));
 const { openDb } = await import(moduleUrl('scripts/kaito-ledger-lib.mjs'));
-const ledger = (...args) => execFileSync(process.execPath, [repo + '/business/scripts/kaito-ledger.mjs', ...args], { encoding: 'utf8' });
+const ledger = (...args) => execFileSync(process.execPath, [repo + '/ops/business/scripts/kaito-ledger.mjs', ...args], { encoding: 'utf8' });
 const row = JSON.parse(ledger('status', ref, '--json'));
 const handler = instagramPublishHandlers.get(row.action);
 

@@ -13,7 +13,7 @@ def main():
         if u.scheme != 'http' or u.hostname not in ('localhost','127.0.0.1','::1') or u.username or u.password: raise ValueError('MoneyPrinterTurbo API must be local HTTP')
         if not a.audio:
             if not a.owner: raise ValueError('Edge TTS needs --owner and prior cloud consent; or use --audio')
-            engines=pathlib.Path(__file__).resolve().parents[2]/'business/scripts/kaito-engines.mjs'
+            engines=pathlib.Path(__file__).resolve().parents[3]/'ops/business/scripts/kaito-engines.mjs'
             consent=subprocess.run(['node',str(engines),'consent','edge-tts','--owner',a.owner,'--status'],capture_output=True,text=True)
             if consent.returncode or not consent.stdout.strip().endswith(': granted'): raise ValueError('Edge TTS consent is not granted for this owner')
         script=a.script

@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-B="$REPO/business/scripts"
+B="$REPO/ops/business/scripts"
 ledger() { node "$B/kaito-ledger.mjs" "$@"; }
 tick() { node "$B/kaito-tick.mjs" "$@"; }
 state() { ledger status "$1" | sed -n 's/^state=//p'; }

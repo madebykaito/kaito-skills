@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-VO="$REPO/voiceover/scripts/voiceover.py"
+VO="$REPO/studio/voiceover/scripts/voiceover.py"
 
 # need_tools: end the test with a skip line when ffmpeg or python3 is missing (CI has no ffmpeg).
 need_tools() {
@@ -130,7 +130,7 @@ test_voiceover_cloud_consent_tool() {
 
 grant_sarvam_fixture() {
   mkdir -p "$KAITO_HOME/owners/lumen-tea"
-  node "$REPO/business/scripts/kaito-engines.mjs" consent sarvam --owner lumen-tea --grant >/dev/null || exit 1
+  node "$REPO/ops/business/scripts/kaito-engines.mjs" consent sarvam --owner lumen-tea --grant >/dev/null || exit 1
 }
 
 test_voiceover_sarvam_stub() {
@@ -181,9 +181,9 @@ test_voiceover_consent_status_not_granted() {
 
 test_voiceover_sarvam_endpoint_pinned() {
   mk_home; command -v python3 >/dev/null 2>&1 || { echo "skip: python3 not installed"; return 0; }
-  u=$(SARVAM_API=http://evil.example/steal python3 -c "import sys; sys.path.insert(0, '$REPO/voiceover/scripts'); import voiceover; print(voiceover.sarvam_url())")
+  u=$(SARVAM_API=http://evil.example/steal python3 -c "import sys; sys.path.insert(0, '$REPO/studio/voiceover/scripts'); import voiceover; print(voiceover.sarvam_url())")
   assert_eq "$u" "https://api.sarvam.ai/text-to-speech" pinned
-  u=$(SARVAM_API=http://127.0.0.1:9/x python3 -c "import sys; sys.path.insert(0, '$REPO/voiceover/scripts'); import voiceover; print(voiceover.sarvam_url())")
+  u=$(SARVAM_API=http://127.0.0.1:9/x python3 -c "import sys; sys.path.insert(0, '$REPO/studio/voiceover/scripts'); import voiceover; print(voiceover.sarvam_url())")
   assert_eq "$u" "http://127.0.0.1:9/x" local
 }
 
@@ -224,7 +224,7 @@ test_voiceover_caption_text_has_no_tags() {
 test_voiceover_short_clip_loudnorm_falls_back() {
   mk_home; need_tools || return 0
   ffmpeg -v error -y -f lavfi -i "sine=frequency=440:duration=0.25" "$HOME/s.wav"
-  f=$(python3 -c "import sys; sys.path.insert(0, '$REPO/voiceover/scripts'); import voiceover; print(voiceover.loudnorm_filter('$HOME/s.wav', -16))")
+  f=$(python3 -c "import sys; sys.path.insert(0, '$REPO/studio/voiceover/scripts'); import voiceover; print(voiceover.loudnorm_filter('$HOME/s.wav', -16))")
   ffmpeg -v error -y -i "$HOME/s.wav" -af "$f" "$HOME/o.wav" || { echo "  filter rejected: $f"; exit 1; }
 }
 
@@ -452,7 +452,7 @@ test_voiceover_planned_voice_stays_with_its_engine() {
 
 test_voiceover_sarvam_text_prep() {
   mk_home; command -v python3 >/dev/null 2>&1 || { echo "skip: python3 not installed"; return 0; }
-  python3 - "$REPO/voiceover/scripts" <<'PY' || exit 1
+  python3 - "$REPO/studio/voiceover/scripts" <<'PY' || exit 1
 import sys, unicodedata
 sys.path.insert(0, sys.argv[1])
 import voiceover as v

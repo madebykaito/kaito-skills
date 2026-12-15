@@ -40,5 +40,5 @@ Two kinds of rule live here. **Research** rules come from studies and platform f
 ## Where to read more
 
 - Defaults that make a film look generated, banned by name: [spec.md](../../hyperframes/references/spec.md) ("BANNED by default") and [story.md](../../hyperframes/references/story.md) ("Tells of a generated film").
-- Generative tools and their limits: [generative-tools.md](../../ad-creative/references/generative-tools.md).
-- Safe zones on vertical video: [short-form-video-specs.md](../../ad-creative/references/short-form-video-specs.md).
+- Generative tools and their limits: [generative-tools.md](../../../growth/ad-creative/references/generative-tools.md).
+- Safe zones on vertical video: [short-form-video-specs.md](../../../growth/ad-creative/references/short-form-video-specs.md).

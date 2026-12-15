@@ -1,6 +1,6 @@
 # Hook rules
 
-A hook is three parts at once, not a line. Each part does its own job and none repeats another ([hook-system.md](../../ad-creative/references/hook-system.md), "A Hook Is Three Components").
+A hook is three parts at once, not a line. Each part does its own job and none repeats another ([hook-system.md](../../../growth/ad-creative/references/hook-system.md), "A Hook Is Three Components").
 
 | Part | Field | Job |
 |---|---|---|
@@ -18,8 +18,8 @@ A hook is three parts at once, not a line. Each part does its own job and none r
 - A contrast hook compares two things the audience really weighs. It is not the "it's not X, it's Y" tell.
 - Openers are banned: see [banned-phrases.txt](banned-phrases.txt).
 
-Libraries to draw moves from: [hook-system.md](../../ad-creative/references/hook-system.md) (opening moves table), [short-form-video.md](../../social/references/short-form-video.md) (hook library), [vertical.md](../../hyperframes/references/types/vertical.md) (the first second).
+Libraries to draw moves from: [hook-system.md](../../../growth/ad-creative/references/hook-system.md) (opening moves table), [short-form-video.md](../../../growth/social/references/short-form-video.md) (hook library), [vertical.md](../../hyperframes/references/types/vertical.md) (the first second).
 
 ## Judging
 
-Compare in pairs, not on a 1 to 10 scale. `hooks` prints every pair twice with the order swapped, which cancels the judge's lean toward the first or second option. Ask one question per match-up: "Which would stop this audience on this platform, muted?" Record the winner only. Win share over all games is the score; the top 3 go to the user. A second judge from another vendor catches one model's taste; see [models.md](../../helpmekaito/references/models.md).
+Compare in pairs, not on a 1 to 10 scale. `hooks` prints every pair twice with the order swapped, which cancels the judge's lean toward the first or second option. Ask one question per match-up: "Which would stop this audience on this platform, muted?" Record the winner only. Win share over all games is the score; the top 3 go to the user. A second judge from another vendor catches one model's taste; see [models.md](../../../helpmekaito/references/models.md).

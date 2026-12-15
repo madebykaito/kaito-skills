@@ -2,12 +2,12 @@
 
 26 November 2026. Ran on the Mac against an exact temporary checkout. The real-run commands used a temporary `KAITO_HOME`, fictional owner `lumen-tea` and a loopback Graph server. Digest approvals were simulated for these fixtures.
 
-In the commands below, `B=business/scripts` and `S=reel-assemble/scripts`. Paths to generated inputs are shown without their temporary directory prefix. The examples use the current fixture-only approval syntax, which requires an explicit temporary `KAITO_HOME`. Each command exited 0 unless stated.
+In the commands below, `B=ops/business/scripts` and `S=studio/reel-assemble/scripts`. Paths to generated inputs are shown without their temporary directory prefix. The examples use the current fixture-only approval syntax, which requires an explicit temporary `KAITO_HOME`. Each command exited 0 unless stated.
 
 | Command | Result |
 |---|---|
-| `SVARA_PYTHON=./voice-fixture python3 voiceover/scripts/voiceover.py --owner lumen-tea --lines lines.json --out-dir voice` | The fixture engine supplied audio. Voiceover wrote `voice.wav` and `parts.json` with a 4.54 s duration. |
-| `python3 captions/scripts/captions.py render --parts voice/parts.json --out-dir captions` | Chromium rendered two timed PNG captions and wrote `captions.json`. |
+| `SVARA_PYTHON=./voice-fixture python3 studio/voiceover/scripts/voiceover.py --owner lumen-tea --lines lines.json --out-dir voice` | The fixture engine supplied audio. Voiceover wrote `voice.wav` and `parts.json` with a 4.54 s duration. |
+| `python3 studio/captions/scripts/captions.py render --parts voice/parts.json --out-dir captions` | Chromium rendered two timed PNG captions and wrote `captions.json`. |
 | `ffmpeg -v error -f lavfi -i testsrc2=s=180x320:r=25:d=2 -c:v libx264 clip-a.mp4` | Generated the first fixture clip. |
 | `ffmpeg -v error -f lavfi -i color=c=teal:s=180x320:r=25:d=2 -c:v libx264 clip-b.mp4` | Generated the second fixture clip. |
 | `ffmpeg -v error -f lavfi -i sine=frequency=220:duration=2 bed.wav` | Generated the fixture music bed. |

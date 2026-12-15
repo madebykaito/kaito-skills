@@ -3,7 +3,7 @@
 
 test_hosted_media_pins_and_verifies_uploaded_version() {
   mk_home
-  node --input-type=module - "$REPO/business/scripts/kaito-instagram-media.mjs" <<'NODE'
+  node --input-type=module - "$REPO/ops/business/scripts/kaito-instagram-media.mjs" <<'NODE'
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';

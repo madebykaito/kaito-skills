@@ -12,4 +12,4 @@ Pick one per script and set `framework` in `script.json`. The shares are a start
 
 Every framework still follows the script rules: one idea, links by but or therefore, one CTA last.
 
-More structures and per-platform notes: [short-form-video.md](../../social/references/short-form-video.md) and the beat table in [story.md](../../hyperframes/references/story.md).
+More structures and per-platform notes: [short-form-video.md](../../../growth/social/references/short-form-video.md) and the beat table in [story.md](../../hyperframes/references/story.md).

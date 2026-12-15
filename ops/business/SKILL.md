@@ -87,4 +87,4 @@ Commands:
 - [Analytics](references/analytics.md) for Umami and Instagram retros.
 - [Twenty CRM](references/twenty.md) for two-way sync with the sales leads table.
 
-For skill routes, see [the business domain](../helpmekaito/references/domains/business.md). Send outreach, payment reminders and support replies through [email-send](../email-send/SKILL.md).
+For skill routes, see [the business domain](../../helpmekaito/references/domains/business.md). Send outreach, payment reminders and support replies through [email-send](../email-send/SKILL.md).

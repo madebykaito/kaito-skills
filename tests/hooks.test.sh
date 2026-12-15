@@ -241,7 +241,7 @@ test_two_sessions_keep_their_own_tasks() {
 # B4: a correction stays with the session and owner that saw it
 test_inbox_stays_with_its_session_and_owner() {
   mk_home; proj app
-  OW="$REPO/business/scripts/kaito-owner.mjs"
+  OW="$REPO/ops/business/scripts/kaito-owner.mjs"
   node "$OW" add lumen-tea --name "Lumen Tea Co." --kind company >/dev/null && node "$OW" add ira-das --name "Ira Das" --kind person >/dev/null || exit 1
   ev SessionStart "$(inp alpha)" >/dev/null && mem where task --session alpha --owner lumen-tea >/dev/null || exit 1
   ev UserPromptSubmit "$(inp alpha ',"prompt":"no, use the tea invoice template"')" || exit 1

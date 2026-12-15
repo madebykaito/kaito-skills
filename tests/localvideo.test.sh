@@ -2,13 +2,13 @@
 # local-video: the ComfyUI client and local_video.py, against a fake ComfyUI. No GPU, no models, no real lock.
 . "$(dirname "$0")/lib.sh"
 . "$TESTS_DIR/stubs/fake-comfy.sh"
-LV="$REPO/local-video/scripts/local_video.py"
-WF="$REPO/local-video/workflows"
+LV="$REPO/studio/local-video/scripts/local_video.py"
+WF="$REPO/studio/local-video/workflows"
 H3_TEMPLATES="$WF/h3_t2v.json,$WF/h3_i2v.json,$WF/seedvr2_upscale.json,$WF/seedvr2_3b_upscale.json"
 
 test_lv_templates_are_valid() {
   have_py || return 0
-  for f in "$WF"/*.json "$REPO"/music/workflows/*.json; do
+  for f in "$WF"/*.json "$REPO"/studio/music/workflows/*.json; do
     python3 - "$f" <<'E' || { echo "  bad template: $f"; exit 1; }
 import json, sys
 t = json.load(open(sys.argv[1]))
@@ -174,7 +174,7 @@ test_lv_no_comfy_is_exit_4() {
 test_lv_comfy_cli_probe_reports_memory() {
   have_py || return 0
   mk_home; start_fake --ram-free-gb 12 --ram-total-gb 48
-  out=$(python3 "$REPO/local-video/scripts/comfy.py" probe) || exit 1
+  out=$(python3 "$REPO/studio/local-video/scripts/comfy.py" probe) || exit 1
   case "$out" in *'"free_gb": 12.0'*) ;; *) echo "  $out"; exit 1;; esac
 }
 
@@ -208,14 +208,14 @@ test_lv_kenburns_renders_with_ffmpeg() {
 test_lv_comfy_cli_run_also_needs_license_ok() {
   have_py || return 0
   mk_home; start_fake --have-from "$H3_TEMPLATES"
-  python3 "$REPO/local-video/scripts/comfy.py" run "$WF/h3_t2v.json" --out-dir "$HOME/out" --param prompt=x > /dev/null 2> "$HOME/err"; rc=$?
+  python3 "$REPO/studio/local-video/scripts/comfy.py" run "$WF/h3_t2v.json" --out-dir "$HOME/out" --param prompt=x > /dev/null 2> "$HOME/err"; rc=$?
   assert_eq "$rc" 3 exit
   [ "$(log_count /prompt)" = 0 ] || exit 1
 }
 
 test_lv_no_secrets_or_private_names_in_the_skill() {
-  node "$REPO/tools/privacy-scan.mjs" "$REPO/local-video" &&
-    node "$REPO/tools/privacy-scan.mjs" "$REPO/music"
+  node "$REPO/tools/privacy-scan.mjs" "$REPO/studio/local-video" &&
+    node "$REPO/tools/privacy-scan.mjs" "$REPO/studio/music"
 }
 
 
@@ -223,7 +223,7 @@ test_lv_rejects_paths_and_remote_urls() {
   have_py || return 0
   mk_home; comfy_env
   python3 "$LV" t2v --prompt x --name ../escape --dry-run > /dev/null 2>&1; assert_eq "$?" 2 name
-  python3 "$REPO/local-video/scripts/comfy.py" probe --url 'http://example.com' > /dev/null 2>&1; assert_eq "$?" 2 url
+  python3 "$REPO/studio/local-video/scripts/comfy.py" probe --url 'http://example.com' > /dev/null 2>&1; assert_eq "$?" 2 url
 }
 
 test_lv_timeout_interrupts_before_unlock() {
@@ -543,7 +543,7 @@ E
 test_lv_trim_maths_and_window_pick() {
   have_py || return 0
   mk_home
-  PYTHONPATH="$REPO/local-video/scripts" python3 - <<'E' || exit 1
+  PYTHONPATH="$REPO/studio/local-video/scripts" python3 - <<'E' || exit 1
 import lv_media as M
 # explicit windows are cut to the shot's length and must fit the take
 assert M.trim_window(5.0, 2.4, 1.0, 3.4) == (1.0, 3.4)
@@ -766,7 +766,7 @@ assert d["shots"][1]["status"]["takes"]["clip"] == ["takes/s02/clip-1.mp4"]
 E
   # LTX refuses audio shorter than its 8k+1 frame grid (a real run failed on 4.9 s for 121 frames), so the
   # 3.6 s slice is padded with silence to cover 89 frames (3.708 s) plus slack, and the speech is not stretched.
-  python3 - "$TESTS_DIR/../local-video/scripts" "$PROJ/voice/voice.wav" "$HOME/slice.wav" <<'E' || exit 1
+  python3 - "$TESTS_DIR/../studio/local-video/scripts" "$PROJ/voice/voice.wav" "$HOME/slice.wav" <<'E' || exit 1
 import subprocess, sys
 sys.path.insert(0, sys.argv[1]); import lv_media
 lv_media.extract_wav(sys.argv[2], sys.argv[3], 2.4, 3.6, pad_to=89 / 24 + 0.2)

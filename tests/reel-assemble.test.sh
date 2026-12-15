@@ -4,8 +4,8 @@ test_preflight_rejects_96k() {
   mk_home
   command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { echo 'skip: ffmpeg missing'; return; }
   ffmpeg -v error -f lavfi -i color=s=1080x1920:r=25:d=3 -f lavfi -i sine=sample_rate=96000:duration=3 -c:v libx264 -profile:v high -pix_fmt yuv420p -c:a aac -ac 2 -ar 96000 -movflags +faststart -shortest "$HOME/bad.mp4"
-  assert_file "$REPO/reel-assemble/scripts/media-spec.py"
-  if python3 "$REPO/reel-assemble/scripts/media-spec.py" check "$HOME/bad.mp4" --target ig-reels 2>"$HOME/error"; then echo 'accepted 96 kHz'; return 1; fi
+  assert_file "$REPO/studio/reel-assemble/scripts/media-spec.py"
+  if python3 "$REPO/studio/reel-assemble/scripts/media-spec.py" check "$HOME/bad.mp4" --target ig-reels 2>"$HOME/error"; then echo 'accepted 96 kHz'; return 1; fi
   grep '48 kHz' "$HOME/error" >/dev/null
 }
 test_assemble_fixture() {
@@ -16,8 +16,8 @@ test_assemble_fixture() {
   ffmpeg -v error -f lavfi -i sine=frequency=220:duration=4 "$HOME/bed.wav"
   printf '{"voice":"voice.wav","duration":4,"lines":[]}' > "$HOME/parts.json"
   printf '{"y":1380,"captions":[]}' > "$HOME/captions.json"
-  python3 "$REPO/reel-assemble/scripts/reel-assemble.py" --shots "$HOME/shot.mp4" --parts "$HOME/parts.json" --captions "$HOME/captions.json" --bed "$HOME/bed.wav" --out "$HOME/out.mp4" || return 1
-  python3 "$REPO/reel-assemble/scripts/media-spec.py" check "$HOME/out.mp4" --target ig-reels
+  python3 "$REPO/studio/reel-assemble/scripts/reel-assemble.py" --shots "$HOME/shot.mp4" --parts "$HOME/parts.json" --captions "$HOME/captions.json" --bed "$HOME/bed.wav" --out "$HOME/out.mp4" || return 1
+  python3 "$REPO/studio/reel-assemble/scripts/media-spec.py" check "$HOME/out.mp4" --target ig-reels
 }
 
 test_manifest_media_must_be_local_regular_files() {
@@ -31,7 +31,7 @@ SH
   chmod +x "$HOME/fake-ffmpeg"
   export FFMPEG_BIN="$HOME/fake-ffmpeg"
   assemble() {
-    python3 "$REPO/reel-assemble/scripts/reel-assemble.py" --shots shot.mp4 --parts "$HOME/job/parts.json" \
+    python3 "$REPO/studio/reel-assemble/scripts/reel-assemble.py" --shots shot.mp4 --parts "$HOME/job/parts.json" \
       --captions "$HOME/job/captions.json" --bed bed.wav --out "$HOME/out.mp4" > "$HOME/stdout" 2> "$HOME/error"
   }
   printf '{"y":1380,"captions":[]}' > "$HOME/job/captions.json"
@@ -67,7 +67,7 @@ SH
 # ---- project mode ----
 
 need_ff() { command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { echo 'skip: ffmpeg missing'; return 1; }; }
-RA="$REPO/reel-assemble/scripts/reel-assemble.py"
+RA="$REPO/studio/reel-assemble/scripts/reel-assemble.py"
 
 # fake_chrome <path>: a 1x1 PNG where --screenshot= says
 fake_chrome() {
@@ -132,7 +132,7 @@ test_reel_project_cuts_conform_and_loudness() {
   cmp -s "$HOME/p/out/final-1.mp4" "$HOME/p/out/final.mp4" || { echo "  final.mp4 is not the newest render"; exit 1; }
   # one timeline rate: 25 and 30 fps clips come out at the shots.json 24 fps, 9 s exactly
   assert_eq "$(ffprobe -v error -select_streams v -show_entries stream=r_frame_rate,nb_frames,width,height -of csv=p=0 "$HOME/p/out/final.mp4")" "1080,1920,24/1,216" "rate and frames"
-  python3 "$REPO/reel-assemble/scripts/media-spec.py" check "$HOME/p/out/final.mp4" --target ig-reels || exit 1
+  python3 "$REPO/studio/reel-assemble/scripts/media-spec.py" check "$HOME/p/out/final.mp4" --target ig-reels || exit 1
   # cut times match shots.json (to the frame) and the right picture is on each side of a cut
   python3 - "$HOME/p" <<'EOF' || exit 1
 import json, sys

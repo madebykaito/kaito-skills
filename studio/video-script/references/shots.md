@@ -31,4 +31,4 @@ One shot is one cut. The shot list is the one file that drives generation, so ea
 
 When real anchors exist, keep generated video near a third of runtime or less. Real packshots are composited, not generated (`art-direction`). Set `ai_label: true` when any shot shows a realistic generated person, place or event.
 
-Prompt craft for the motion line: [motion-video-ads.md](../../ad-creative/references/motion-video-ads.md) (motion prompt formula and gotchas). A worked schema with first and last frames: [higgsfield-faceless-video](../../higgsfield-faceless-video/SKILL.md) and its `validate_motion_script.py`. Storyboard approval: [storyboard.md](../../hyperframes/references/storyboard.md).
+Prompt craft for the motion line: [motion-video-ads.md](../../../growth/ad-creative/references/motion-video-ads.md) (motion prompt formula and gotchas). A worked schema with first and last frames: [higgsfield-faceless-video](../../higgsfield-faceless-video/SKILL.md) and its `validate_motion_script.py`. Storyboard approval: [storyboard.md](../../hyperframes/references/storyboard.md).

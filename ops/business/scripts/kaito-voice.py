@@ -56,7 +56,7 @@ common = collections.Counter('short (under 50 words)' if n < 50 else 'medium (50
 if root is None:
     # The user's own voice: one line in the voice pillar, marked inferred until the user confirms it.
     here = Path(__file__).resolve().parent
-    mem = here.parent.parent / 'helpmekaito' / 'scripts' / 'kaito-mem.sh'
+    mem = here.parents[2] / 'helpmekaito' / 'scripts' / 'kaito-mem.sh'
     if not mem.is_file():
         mem = K / 'store' / 'helpmekaito' / 'scripts' / 'kaito-mem.sh'
     if not mem.is_file():

@@ -14,4 +14,4 @@ The agent scores the draft after `lint` passes. Score each item 1 to 5. Revise e
 | Transcreated, not translated | Word order and idioms of English | Written in the language: its idioms, rhythm and examples |
 | Sendability | Nobody in particular would get it | You can name the friend someone would send it to, and why |
 
-Write the scores and one-line reasons in your reply to the user, not in the project files. For general cuts use [stop-slop](../../stop-slop/SKILL.md).
+Write the scores and one-line reasons in your reply to the user, not in the project files. For general cuts use [stop-slop](../../../stop-slop/SKILL.md).

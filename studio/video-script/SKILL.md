@@ -40,7 +40,7 @@ Extract only. No copywriting at this stage.
 - Note the niche's hook patterns, its category codes (what every brand in the category shows) and common misconceptions.
 - Prefer patterns that recur across independent sources over one striking example.
 
-The method for mining comments is in [social/references/listening.md](../social/references/listening.md) and [reverse-engineering.md](../social/references/reverse-engineering.md).
+The method for mining comments is in [social/references/listening.md](../../growth/social/references/listening.md) and [reverse-engineering.md](../../growth/social/references/reverse-engineering.md).
 
 ### 3. Angle and framework
 
@@ -53,7 +53,7 @@ Write 15 to 20 hooks that differ in structure (`result`, `contrarian`, `question
 Select by pairwise comparison:
 
 1. `hooks --project <dir>` prints the table and every match-up in both orders.
-2. Judge each match-up: the host agent, or subagents, pick the hook that would stop this audience. Swapping the order cancels position bias. For a second opinion from another vendor, run a read-only Codex or other CLI judge as [models.md](../helpmekaito/references/models.md) describes.
+2. Judge each match-up: the host agent, or subagents, pick the hook that would stop this audience. Swapping the order cancels position bias. For a second opinion from another vendor, run a read-only Codex or other CLI judge as [models.md](../../helpmekaito/references/models.md) describes.
 3. Save the winners as a JSON list: either winner ids in printed match order, or `{"a": "h01", "b": "h02", "winner": "h02"}` objects (several judges may add rows; the majority wins through the win share).
 4. `hooks --project <dir> --record winners.json` writes scores and `top_hooks`.
 
@@ -70,7 +70,7 @@ Write the last line before the body: the payoff or CTA the hook promised. Set `l
 - Use at least one verbatim audience phrase from `research.json`.
 - At least two concrete specifics from verified facts. Every `claim` has a `source_ref` that is a fact id.
 - One CTA, the last line, in the last 15%.
-- Write for the ear: short sentences, numbers as said. The rules are in [voiceover](../voiceover/SKILL.md) section 1 and [narration.md](../hyperframes/references/narration.md). Cut slop with [stop-slop](../stop-slop/SKILL.md).
+- Write for the ear: short sentences, numbers as said. The rules are in [voiceover](../voiceover/SKILL.md) section 1 and [narration.md](../hyperframes/references/narration.md). Cut slop with [stop-slop](../../stop-slop/SKILL.md).
 
 ### 7. Critic pass
 

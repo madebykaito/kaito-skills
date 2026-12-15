@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-B="$REPO/business/scripts"
+B="$REPO/ops/business/scripts"
 S() { node "$B/kaito-support.mjs" "$@"; }
 T() { node "$B/kaito-today.mjs" "$@"; }
 init_owner() {

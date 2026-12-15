@@ -24,6 +24,6 @@ PY
   python3 "$HOME/server.py" & pid=$!
   trap 'kill "$pid" 2>/dev/null || :' EXIT
   n=0; while [ ! -f "$HOME/port" ] && [ "$n" -lt 50 ]; do sleep .1; n=$((n+1)); done
-  python3 "$REPO/shortform-video/scripts/shortform-video.py" --topic fixture --script 'Fixture narration' --material "$HOME/source.mp4" --audio "$HOME/source.mp4" --api "http://127.0.0.1:$(cat "$HOME/port")" --out "$HOME/out.mp4" || return 1
+  python3 "$REPO/studio/shortform-video/scripts/shortform-video.py" --topic fixture --script 'Fixture narration' --material "$HOME/source.mp4" --audio "$HOME/source.mp4" --api "http://127.0.0.1:$(cat "$HOME/port")" --out "$HOME/out.mp4" || return 1
   assert_file "$HOME/out.mp4"
 }

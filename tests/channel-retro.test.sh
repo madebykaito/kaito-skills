@@ -2,14 +2,14 @@
 . "$(dirname "$0")/lib.sh"
 test_fixture_retro() {
   mk_home
-  node "$REPO/business/scripts/kaito-owner.mjs" add lumen-tea --name 'Lumen Tea' --kind company >/dev/null || exit 1
+  node "$REPO/ops/business/scripts/kaito-owner.mjs" add lumen-tea --name 'Lumen Tea' --kind company >/dev/null || exit 1
   printf '%s\n' '{"umami":{"pageviews":120,"visitors":80},"instagram":{"reach":42}}' > "$HOME/fixture.json"
-  node "$REPO/business/scripts/kaito-channel-retro.mjs" --owner lumen-tea --start 2026-11-16 --end 2026-11-23 --fixture "$HOME/fixture.json" > "$HOME/retro" || exit 1
+  node "$REPO/ops/business/scripts/kaito-channel-retro.mjs" --owner lumen-tea --start 2026-11-16 --end 2026-11-23 --fixture "$HOME/fixture.json" > "$HOME/retro" || exit 1
   grep -q 'pageviews: 120' "$HOME/retro" && grep -q 'reach: 42' "$HOME/retro" || exit 1
 }
 test_umami_pull_and_retro() {
   mk_home
-  node "$REPO/business/scripts/kaito-owner.mjs" add lumen-tea --name 'Lumen Tea' --kind company >/dev/null || exit 1
+  node "$REPO/ops/business/scripts/kaito-owner.mjs" add lumen-tea --name 'Lumen Tea' --kind company >/dev/null || exit 1
   printf 'test-key\n' > "$HOME/key"
   cat > "$HOME/server.mjs" <<'SERVER'
 import http from 'node:http';
@@ -26,14 +26,14 @@ SERVER
   i=0; while [ ! -f "$HOME/port" ] && [ "$i" -lt 100 ]; do sleep 0.1; i=$((i+1)); done
   [ -f "$HOME/port" ] || exit 1
   base="http://127.0.0.1:$(cat "$HOME/port")/api"
-  node "$REPO/business/scripts/kaito-umami.mjs" pull --owner lumen-tea --website site --start 2026-11-16 --end 2026-11-23 --url "$base" --key-file "$HOME/key" >/dev/null || exit 1
-  node "$REPO/business/scripts/kaito-channel-retro.mjs" --owner lumen-tea --start 2026-11-16 --end 2026-11-23 > "$HOME/retro" || exit 1
+  node "$REPO/ops/business/scripts/kaito-umami.mjs" pull --owner lumen-tea --website site --start 2026-11-16 --end 2026-11-23 --url "$base" --key-file "$HOME/key" >/dev/null || exit 1
+  node "$REPO/ops/business/scripts/kaito-channel-retro.mjs" --owner lumen-tea --start 2026-11-16 --end 2026-11-23 > "$HOME/retro" || exit 1
   grep -q 'pageviews: 120' "$HOME/retro" && grep -q 'visitors: 80' "$HOME/retro" && grep -q 'No data.' "$HOME/retro" || exit 1
 }
 
 test_insights_feed_both_retros() {
   mk_home
-  b="$REPO/business/scripts"
+  b="$REPO/ops/business/scripts"
   node "$b/kaito-owner.mjs" add lumen-tea --name 'Lumen Tea' --kind company >/dev/null || exit 1
   node "$b/kaito-ledger.mjs" migrate >/dev/null || exit 1
   node --no-warnings -e '

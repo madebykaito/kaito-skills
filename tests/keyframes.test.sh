@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-KF="$REPO/keyframes/scripts/keyframes.py"
+KF="$REPO/studio/keyframes/scripts/keyframes.py"
 
 # Fake engines: write a 1x1 PNG to --output and log their arguments.
 # Returns 1 (test skipped) when python3 is missing.

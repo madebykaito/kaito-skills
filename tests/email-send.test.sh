@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-B="$REPO/business/scripts"
+B="$REPO/ops/business/scripts"
 E() { node "$B/kaito-email.mjs" "$@"; }
 L() { node "$B/kaito-ledger.mjs" "$@"; }
 expect() {
@@ -147,8 +147,8 @@ test_email_dispatch_requires_unused_claim_and_checks_dnc() {
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 const [repo, ref, digest] = process.argv.slice(2);
-const { emailHandler } = await import(pathToFileURL(repo + '/business/handlers/email-send.mjs'));
-const runtime = await import(pathToFileURL(repo + '/business/scripts/kaito-mail-runtime.mjs'));
+const { emailHandler } = await import(pathToFileURL(repo + '/ops/business/handlers/email-send.mjs'));
+const runtime = await import(pathToFileURL(repo + '/ops/business/scripts/kaito-mail-runtime.mjs'));
 assert.equal(runtime.runMailPython, undefined);
 try { console.log((await emailHandler.publish(ref, digest, 1)).result); }
 catch (error) { process.exitCode = error.code === 3 ? 3 : 1; }

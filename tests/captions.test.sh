@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-CAP="$REPO/captions/scripts/captions.py"
+CAP="$REPO/studio/captions/scripts/captions.py"
 
 need_py() { command -v python3 >/dev/null 2>&1 || { echo "skip: python3 not installed"; return 1; }; }
 need_ff() { command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1 || { echo "skip: ffmpeg not installed"; return 1; }; }
@@ -209,7 +209,7 @@ EOF
 
 test_captions_clusters_keep_conjuncts() {
   mk_home; need_py || return 0
-  python3 - "$REPO/captions/scripts" <<'EOF' || exit 1
+  python3 - "$REPO/studio/captions/scripts" <<'EOF' || exit 1
 import sys
 sys.path.insert(0, sys.argv[1])
 import captions as c
@@ -236,7 +236,7 @@ test_captions_words_phrases_and_look() {
   python3 "$CAP" render --parts "$HOME/p.json" --words "$HOME/w.json" --look "$REPO/tests/fixtures/reel/look.json" \
     --max-chars 12 --out-dir "$HOME/cap" > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
   grep -q '^aligned=true$' "$HOME/o.txt" && grep -q '^cps_over=' "$HOME/o.txt" || { cat "$HOME/o.txt"; exit 1; }
-  python3 - "$HOME/cap" "$HOME/w.json" "$HOME/pages" "$REPO/captions/scripts" <<'EOF' || exit 1
+  python3 - "$HOME/cap" "$HOME/w.json" "$HOME/pages" "$REPO/studio/captions/scripts" <<'EOF' || exit 1
 import json, sys
 sys.path.insert(0, sys.argv[4])
 import captions as c

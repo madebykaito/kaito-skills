@@ -31,7 +31,7 @@ Read `brief.json` and `research.json` first. Then fill, in order:
 6. **Light.** One `direction` and one `quality` ("soft window light with a cast shadow").
 7. **Grade.** One LUT or `null`, `grain` 0 to 1, an optional reference still.
 8. **Caption.** In the brand typeface, at most 42 characters a line and 2 lines, `y` below `safe_zone.bottom`.
-9. **Safe zone.** `top` and `bottom` are y coordinates on 1080x1920. Faces and on-screen text sit between them; captions sit below `bottom` at `caption.y`. `side` is the side margin. The Reels, TikTok and Shorts clear band is 288 to 1248 px down ([vertical.md](../hyperframes/references/types/vertical.md), [short-form-video-specs.md](../ad-creative/references/short-form-video-specs.md)).
+9. **Safe zone.** `top` and `bottom` are y coordinates on 1080x1920. Faces and on-screen text sit between them; captions sit below `bottom` at `caption.y`. `side` is the side margin. The Reels, TikTok and Shorts clear band is 288 to 1248 px down ([vertical.md](../hyperframes/references/types/vertical.md), [short-form-video-specs.md](../../growth/ad-creative/references/short-form-video-specs.md)).
 10. **`style_text`.** The text appended to still prompts, at most 900 characters. Concrete: light, materials, palette words, real clutter.
 11. **`banned`.** Words the stills and script must avoid. Start with the perfection words below. `video-script lint` also checks the script against this list.
 

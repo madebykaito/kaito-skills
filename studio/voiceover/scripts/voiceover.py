@@ -347,8 +347,8 @@ def check_consent(a):
         raise Fail("sarvam needs --owner <id>, such as lumen-tea (its key file and consent are per owner)", 2)
     here = pathlib.Path(__file__).resolve()
     kh = pathlib.Path(os.environ.get("KAITO_HOME", str(HOME / ".kaito")))
-    for base in (kh / "store", here.parents[2]):
-        eng = base / "business/scripts/kaito-engines.mjs"
+    for base in (kh / "store" / "business", here.parents[3] / "ops" / "business"):  # the store link, then this checkout
+        eng = base / "scripts/kaito-engines.mjs"
         if eng.is_file():
             if not shutil.which("node"):
                 raise Fail("node not found, cannot check cloud consent", 4)

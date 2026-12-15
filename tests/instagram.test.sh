@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-B="$REPO/business/scripts"
+B="$REPO/ops/business/scripts"
 pub() { node "$B/kaito-instagram-publish.mjs" "$@"; }
 ins() { node "$B/kaito-instagram-insights.mjs" "$@"; }
 ledger() { node "$B/kaito-ledger.mjs" "$@"; }
