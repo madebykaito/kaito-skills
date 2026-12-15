@@ -4,6 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- About 130 single-skill folders moved into bundles (`motion`, `effects`, `hyperframes`, `research`, `growth`, `anthropic`, `taste`, `bora`, `superpowers`, `vercel`, `performance`, `studio`, `ops`). Eight skills stay at the top level and are listed in `tools/standalone.json`. Skill names do not change. The `animate`, `wiki` and `imagegen` bundles are folded into `motion`, `research` and `taste`.
+- Each skill has a `domain` and a one-line `use` in its `bundle.json`. `node tools/build-catalog.mjs` writes the bundle indexes in `helpmekaito/references/bundles/`, the skill tables in `README.md` and the bundle rows in `THIRD_PARTY_LICENSES.md`; CI runs it with `--check`.
+- `./setup` keeps a link `~/.kaito/store/<skill>` to `~/.kaito/store/<bundle>/<skill>`, so existing hook, scheduler and config paths such as `~/.kaito/store/business/scripts/kaito-owner.mjs` keep working. Uninstall removes the links with the store.
+- `tools/check-layout.mjs` now checks that every top-level skill is a bundle or a standalone entry, and that every skill has a valid domain and a unique use line. The split-family allowlist is gone.
+
 ## [2.0.0] - 2026-12-15
 
 Memory now runs on seven pillar files. `helpmekaito` and every routed skill load the same pillars in Claude Code, Codex and Cursor, and the router itself costs about half the tokens it did in 1.8.1.

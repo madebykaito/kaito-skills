@@ -1,0 +1,19 @@
+{
+  "name": "studio",
+  "source": "Kaito Junior",
+  "license": "MIT",
+  "skills": [
+    {"name": "video-script", "domain": "video", "use": "write the script and shot list for a Reel, Short or vertical ad, stage by stage"},
+    {"name": "art-direction", "domain": "media", "use": "set the look of a local Reel before any image is made: palette, type, camera and market codes"},
+    {"name": "shot-judge", "domain": "media", "use": "judge generated stills, clips or the final cut and decide whether they look like AI slop"},
+    {"name": "captions", "domain": "video", "use": "make caption PNGs for a video, with correct shaping of Bengali and other Indic scripts"},
+    {"name": "keyframes", "domain": "media", "use": "make local stills for a Reel on this Mac with mflux, with several takes per shot"},
+    {"name": "music", "domain": "media", "use": "make instrumental background music beds on this Mac with ACE-Step, with no vocals"},
+    {"name": "voiceover", "domain": "video", "use": "turn a script into a spoken voiceover for a Reel, Short, ad or explainer"},
+    {"name": "reel-assemble", "domain": "media", "use": "assemble approved shots, voice, captions and music into a vertical final video"},
+    {"name": "shortform-video", "domain": "business", "use": "make a short video from a topic with MoneyPrinterTurbo and check the resulting file"},
+    {"name": "local-video", "domain": "media", "use": "make local clips for a Reel on this Mac from approved stills, with no cloud"},
+    {"name": "media-cleanup", "domain": "media", "use": "clean up a finished studio folder: keep the final and its inputs, and move the rest to trash after a dry run"},
+    {"name": "channel-retro", "domain": "business", "use": "review one owner's weekly website and Instagram metrics and pick what to investigate next"}
+  ]
+}

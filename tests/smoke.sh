@@ -16,8 +16,8 @@ done
 [ -L "$h/.agents/skills/helpmekaito" ] || fail "no Codex link"
 n=$(ls "$h/.claude/skills" | wc -l | tr -d ' ')
 [ "$n" -gt 100 ] || fail "only $n Claude links"
-node "$repo/helpmekaito/scripts/kaito-json.mjs" get "$h/.claude/settings.json" skillOverrides.better-ui | grep -q name-only ||
-  fail "no name-only override"
+node "$repo/helpmekaito/scripts/kaito-json.mjs" get "$h/.claude/settings.json" skillOverrides.better-ui | grep -q user-invocable-only ||
+  fail "no user-invocable-only override"
 
 mkdir "$h/project"
 (

@@ -1,0 +1,11 @@
+{
+  "name": "bora",
+  "source": "[boraoztunc/skills](https://github.com/boraoztunc/skills), Bora Öztunç",
+  "license": "MIT, stated in its README; the repository ships no license file of its own",
+  "skills": [
+    {"name": "adversarial-review", "domain": "engineering", "use": "try to break a code diff, PR or branch and report only the findings that survive a refutation pass"},
+    {"name": "ogilvy", "domain": "writing", "use": "make copy sell: positioning, headlines, promises, ads or long-form persuasion"},
+    {"name": "tailwind-v4", "domain": "frontend", "use": "set up or migrate a real project to Tailwind v4 with CSS-first @theme configuration"},
+    {"name": "visual-style-presets", "domain": "visual-styles", "use": "pick and apply a complete visual style direction, or choose one when there is no direction yet"}
+  ]
+}

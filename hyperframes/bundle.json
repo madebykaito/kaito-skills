@@ -1,13 +1,22 @@
 {
   "name": "hyperframes",
-  "source": "https://github.com/heygen-com/hyperframes",
+  "source": "[heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) v0.10.40 (refreshed core skills and pinned CLI), HeyGen, Inc.",
   "license": "Apache-2.0",
   "skills": [
-    "hyperframes",
-    "hyperframes-cli",
-    "hyperframes-media",
-    "hyperframes-registry",
-    "remotion-to-hyperframes",
-    "website-to-hyperframes"
+    {"name": "hyperframes", "domain": "video", "use": "make, edit, animate or render any video built from HTML with HyperFrames"},
+    {"name": "hyperframes-cli", "domain": "video", "use": "scaffold, check, preview or diagnose a HyperFrames project with the CLI"},
+    {"name": "hyperframes-media", "domain": "video", "use": "get or make music, sound effects, images, icons or voice for a HyperFrames video"},
+    {"name": "hyperframes-registry", "domain": "video", "use": "add ready-made HyperFrames blocks and components, such as transitions or lower thirds"},
+    {"name": "website-to-hyperframes", "domain": "video", "use": "capture a website from its URL and turn it into a HyperFrames video"},
+    {"name": "remotion-to-hyperframes", "domain": "video", "use": "port existing Remotion video code or footage into HyperFrames and check it frame by frame"},
+    {"name": "contribute-catalog", "domain": "video", "use": "author a new HyperFrames registry block or component and send it upstream as a pull request"},
+    {"name": "gsap", "domain": "video", "use": "write GSAP tweens, timelines and stagger animations inside a HyperFrames composition"},
+    {"name": "animejs", "domain": "video", "use": "write Anime.js animations or timelines inside a HyperFrames composition"},
+    {"name": "waapi", "domain": "video", "use": "write Web Animations API motion, seeking and inspection in a HyperFrames composition"},
+    {"name": "css-animations", "domain": "video", "use": "write CSS keyframe animations and timing inside a HyperFrames composition"},
+    {"name": "lottie", "domain": "video", "use": "embed Lottie or dotLottie JSON animations in a HyperFrames composition"},
+    {"name": "three", "domain": "video", "use": "build Three.js or WebGL scenes, camera moves and shaders in a HyperFrames composition"},
+    {"name": "typegpu", "domain": "video", "use": "build GPU-rendered compositions with TypeGPU or raw WebGPU and WGSL shaders"},
+    {"name": "tailwind", "domain": "frontend", "use": "write Tailwind inside a HyperFrames composition scaffolded with hyperframes init --tailwind"}
   ]
 }

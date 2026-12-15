@@ -1,0 +1,9 @@
+{
+  "name": "performance",
+  "source": "brotzky/performance-skills (the repository is no longer public)",
+  "license": "not confirmed: no license text was vendored",
+  "skills": [
+    {"name": "conductor-rewrite-performance", "domain": "engineering", "use": "fix excess re-renders and slow streaming lists in a local-first React desktop app"},
+    {"name": "linear-local-first-architecture", "domain": "engineering", "use": "design a web app that must feel instant, with local-first sync and optimistic updates"}
+  ]
+}

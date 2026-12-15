@@ -1,11 +1,11 @@
 {
   "name": "sales",
-  "source": "https://github.com/madebykaito/kaito-skills",
+  "source": "Kaito Junior",
   "license": "MIT",
   "skills": [
-    "sales-outreach",
-    "sales-qualify",
-    "sales-retro",
-    "sales-review"
+    {"name": "sales-outreach", "domain": "business", "use": "draft a sales message or follow-up for a qualified lead, in an owner's voice"},
+    {"name": "sales-qualify", "domain": "business", "use": "qualify a new lead before outreach or a proposal and record the account brief"},
+    {"name": "sales-retro", "domain": "business", "use": "record what happened to a won, lost or stalled lead and improve the next sales cycle"},
+    {"name": "sales-review", "domain": "business", "use": "check a sales draft, proposal or quote against the account brief before it is sent"}
   ]
 }

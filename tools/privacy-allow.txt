@@ -115,8 +115,8 @@ you@company.com
 your@email.com
 
 # Vendored photos carry the photographers' credits in EXIF. Public attribution.
-media-exif-artist@design-taste-frontend/assets/
-media-exif-copyright@design-taste-frontend/assets/
+media-exif-artist@taste/design-taste-frontend/assets/
+media-exif-copyright@taste/design-taste-frontend/assets/
 
 # Fake secrets planted on purpose by tests, and public upstream client keys.
 key@tests/learning.test.sh
@@ -140,5 +140,5 @@ unrelated@example.test
 visitor@example.test
 
 # Vendored Anthropic skills: font licence credits and an upstream example address.
-email@canvas-design/canvas-fonts/
-email@mcp-builder/reference/
+email@anthropic/canvas-design/canvas-fonts/
+email@anthropic/mcp-builder/reference/

@@ -15,8 +15,15 @@ S="${KAITO_HOME:-$HOME/.kaito}/store"
 b="${n#gstack-}"
 p=
 
-# $S/gstack is the gstack build folder, not a skill.
-[ "$n" != gstack ] && [ -f "$S/$n/SKILL.md" ] && p="$S/$n/SKILL.md"
+# A skill in a bundle folder wins over a flat folder of the same name: setup keeps store/<skill> as a link to it, and an
+# older store can still hold a stale flat copy.
+if [ "$n" != gstack ]; then
+  for d in "$S"/*/; do
+    [ -f "${d}bundle.json" ] && [ -f "${d}$n/SKILL.md" ] && { p="${d%/}/$n/SKILL.md"; break; }
+  done
+  # $S/gstack is the gstack build folder, not a skill.
+  [ -n "${p:-}" ] || { [ -f "$S/$n/SKILL.md" ] && p="$S/$n/SKILL.md"; }
+fi
 if [ -z "${p:-}" ]; then
   here=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
   rel=$(node "$here/kaito-catalog.mjs" "$S" "$n") || exit 1

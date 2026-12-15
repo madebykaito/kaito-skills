@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-MC="$REPO/media-cleanup/scripts/media_cleanup.py"
+MC="$REPO/studio/media-cleanup/scripts/media_cleanup.py"
 DAY=2026-01-02
 
 need_py() { command -v python3 >/dev/null 2>&1 || { echo "skip: python3 not installed"; return 1; }; }

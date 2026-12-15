@@ -8,7 +8,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const repo = process.argv[2];
-const load = (file) => import(pathToFileURL(path.join(repo, 'business', file)));
+const load = (file) => import(pathToFileURL(path.join(repo, 'ops/business', file)));
 const { accept, tick } = await load('worker/index.mjs');
 const { hmacKey, sign, LATE_MS } = await load('worker/protocol.mjs');
 const { STALE_MS } = await load('handlers/contract.mjs');
@@ -104,7 +104,7 @@ assert.equal(sent, 2);
 
 // Exercise the real D1 SQL through SQLite and the Mac's real sync CLI over loopback.
 const sqlite = new DatabaseSync(':memory:');
-sqlite.exec(fs.readFileSync(path.join(repo, 'business/worker/schema.sql'), 'utf8'));
+sqlite.exec(fs.readFileSync(path.join(repo, 'ops/business/worker/schema.sql'), 'utf8'));
 const d1 = d1Queue({
   prepare(sql) {
     const stmt = sqlite.prepare(sql);
@@ -115,7 +115,7 @@ const d1 = d1Queue({
     }) };
   },
 });
-const cli = (name, ...args) => promisify(execFile)(process.execPath, [path.join(repo, 'business/scripts', `kaito-${name}.mjs`), ...args]);
+const cli = (name, ...args) => promisify(execFile)(process.execPath, [path.join(repo, 'ops/business/scripts', `kaito-${name}.mjs`), ...args]);
 const home = process.env.KAITO_HOME;
 const ownerDir = path.join(home, 'owners/lumen-tea');
 fs.mkdirSync(ownerDir, { recursive: true });
@@ -128,7 +128,7 @@ const { stdout } = await cli('ledger', 'propose', '--owner', owner.id, '--accoun
   '--action', 'noop-test', '--text-file', caption, '--due', new Date(due).toISOString().replace(/\.\d+Z$/, 'Z'), '--json');
 const proposed = JSON.parse(stdout);
 await promisify(execFile)(process.execPath, [
-  path.join(repo, 'business/scripts/kaito-approve.mjs'), proposed.ref, '--digest', proposed.digest,
+  path.join(repo, 'ops/business/scripts/kaito-approve.mjs'), proposed.ref, '--digest', proposed.digest,
 ], { env: { ...process.env, KAITO_TEST_APPROVAL: '1' } });
 const keyFile = path.join(home, 'worker.key');
 fs.writeFileSync(keyFile, secret, { mode: 0o600 });

@@ -1,7 +1,7 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-E="$REPO/business/scripts/kaito-engines.mjs"
-REG="$REPO/business/engines/registry.json"
+E="$REPO/ops/business/scripts/kaito-engines.mjs"
+REG="$REPO/ops/business/engines/registry.json"
 
 # A home with fake engines only where a test puts them. Every engine path is pinned by an
 # environment variable, so the real machine's installs never change a result.

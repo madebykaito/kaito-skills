@@ -1,32 +1,59 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+// Layout rules: every top-level skill folder is a bundle or is listed in tools/standalone.json, every skill has a
+// domain and a use line, and no two skills share a use line.
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { skillCatalog } from '../helpmekaito/scripts/kaito-catalog.mjs';
+import { ROUTER_DOMAIN, skillCatalog, skillEntry } from '../helpmekaito/scripts/kaito-catalog.mjs';
 
+const problems = [];
 try {
-  const root = process.argv[2] ?? fileURLToPath(new URL('../', import.meta.url));
-  const allow = JSON.parse(readFileSync(new URL('./layout-allowlist.json', import.meta.url), 'utf8'));
-  const { skills, bundles } = skillCatalog(root);
-  const flat = [...skills.values()].filter((path) => !path.includes('/'));
-  const groups = new Map();
-  for (const name of [...flat, ...bundles].sort()) {
-    const parts = name.split('-');
-    for (let i = 1; i <= parts.length; i++) {
-      const prefix = parts.slice(0, i).join('-');
-      if (!groups.has(prefix)) groups.set(prefix, []);
-      groups.get(prefix).push(name);
+  const root = path.resolve(process.argv[2] ?? fileURLToPath(new URL('../', import.meta.url)));
+  const { entries } = skillCatalog(root);
+  const file = path.join(root, 'tools/standalone.json');
+  if (!existsSync(file)) throw new Error('tools/standalone.json not found');
+  const listed = JSON.parse(readFileSync(file, 'utf8')).skills;
+  if (!Array.isArray(listed)) throw new Error('tools/standalone.json: expected a skills array');
+
+  const skills = new Map();  // name -> {name, domain, use, where}
+  for (const [name, entry] of entries) {
+    if (entry.bundle) skills.set(name, { ...entry, name, where: `${entry.bundle}/bundle.json` });
+  }
+  const standalone = new Set();
+  for (const raw of listed) {
+    let entry;
+    try { entry = skillEntry(raw); } catch (error) { problems.push(`tools/standalone.json: ${error.message}`); continue; }
+    if (standalone.has(entry.name)) { problems.push(`tools/standalone.json: duplicate skill ${entry.name}`); continue; }
+    standalone.add(entry.name);
+    if (!statSync(path.join(root, entry.name, 'SKILL.md'), { throwIfNoEntry: false })?.isFile()) {
+      problems.push(`tools/standalone.json: ${entry.name} has no folder with a SKILL.md`);
+    }
+    if (skills.has(entry.name)) problems.push(`${entry.name} is in tools/standalone.json and in ${skills.get(entry.name).path}`);
+    else skills.set(entry.name, { ...entry, where: 'tools/standalone.json' });
+  }
+  for (const [name, entry] of entries) {
+    if (!entry.bundle && !standalone.has(name)) problems.push(`skill ${name} is neither in a bundle nor in tools/standalone.json`);
+  }
+
+  const uses = new Map();
+  for (const skill of skills.values()) {
+    const entry = skill.where;
+    if (!skill.domain) problems.push(`${entry}: ${skill.name} needs a domain`);
+    else if (skill.domain === ROUTER_DOMAIN && skill.name !== 'helpmekaito') problems.push(`${entry}: ${skill.name}: the ${ROUTER_DOMAIN} domain is only for helpmekaito`);
+    else if (skill.name === 'helpmekaito' && skill.domain !== ROUTER_DOMAIN) problems.push(`${entry}: helpmekaito must have the ${ROUTER_DOMAIN} domain`);
+    if (!skill.use) problems.push(`${entry}: ${skill.name} needs a use line`);
+    else {
+      if (!uses.has(skill.use)) uses.set(skill.use, []);
+      uses.get(skill.use).push(skill.name);
     }
   }
-
-  for (const [prefix, names] of groups) {
-    if (names.length < 2 || !names.some((name) => !bundles.has(name))) continue;
-    const exception = Object.hasOwn(allow, prefix) ? allow[prefix] : undefined;
-    if (exception?.reason?.trim() && JSON.stringify(names) === JSON.stringify(exception.folders)) continue;
-    console.error(`split family ${prefix}: ${names.join(', ')}`);
-    process.exitCode = 1;
+  for (const [use, names] of uses) {
+    if (names.length > 1) problems.push(`use line shared by ${names.join(', ')}: ${use}`);
   }
-  if (!process.exitCode) console.log('layout ok');
 } catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
+  problems.push(error.message);
 }
+if (problems.length) {
+  for (const problem of problems) console.error(problem);
+  process.exitCode = 1;
+} else console.log('layout ok');

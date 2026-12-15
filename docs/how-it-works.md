@@ -4,7 +4,7 @@
 
 | Path | What |
 |---|---|
-| `~/.kaito/store/<skill>` | A standalone skill. |
+| `~/.kaito/store/<skill>` | A standalone skill, or a link to `store/<bundle>/<skill>` for a skill in a family, so paths such as `~/.kaito/store/business/scripts/kaito-owner.mjs` keep working. |
 | `~/.kaito/store/<bundle>/<skill>` | A skill in a family. Setup keeps the whole family together and links each member by name. |
 | `~/.kaito/config.json` | Your settings: hot list, gstack on or off, task manager, memory path. |
 | `~/.kaito/state.json` | What setup added, so re-runs and `--uninstall` touch only that. Also the installed `version` and the `repo` it came from, which upgrades use. |
@@ -23,7 +23,7 @@ Because agents read the store and not the repo, you can edit or switch branches 
 
 | File | Change | When |
 |---|---|---|
-| `~/.claude/settings.json` | A `skillOverrides` entry of `name-only` per skill | Always |
+| `~/.claude/settings.json` | A `skillOverrides` entry per skill: `user-invocable-only`, or `name-only` for skills with hooks and when `"listing": "names"` | Always |
 | `~/.claude/settings.json` | The learning-loop hooks (`kaito-hook.mjs`) | Unless `--no-hooks` or `"hooks": false` |
 | `~/.codex/hooks.json` | The same hooks for Codex | When `~/.codex` exists, unless turned off |
 | `~/.claude/settings.json` | Allow rules for kaito scripts and `~/.kaito` | Only if you say yes |

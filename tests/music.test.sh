@@ -2,8 +2,8 @@
 # music: ACE-Step takes through a fake ComfyUI. No GPU, no models, no real lock.
 . "$(dirname "$0")/lib.sh"
 . "$TESTS_DIR/stubs/fake-comfy.sh"
-MU="$REPO/music/scripts/music.py"
-TPL="$REPO/music/workflows/acestep_instrumental.json"
+MU="$REPO/studio/music/scripts/music.py"
+TPL="$REPO/studio/music/workflows/acestep_instrumental.json"
 
 takes_of() {  # print "seed|tags" for each /prompt in the fake's log
   python3 - "$FAKELOG" <<'E'

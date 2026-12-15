@@ -61,7 +61,7 @@ For a video of an existing site, replace steps 1 and 2 with `website-to-hyperfra
 
 ## Local Reel
 
-A Reel, Short or vertical ad made on this Mac from one project folder ([contract](../../video-script/references/contract.md)). Run it in three stages. Each stage is its own task, often its own session, so the six-skill cap counts per stage. For an owner, resolve it with `business` first in every stage. Heavy steps run one model at a time; run them in the background and wait.
+A Reel, Short or vertical ad made on this Mac from one project folder ([contract](../../studio/video-script/references/contract.md)). Run it in three stages. Each stage is its own task, often its own session, so the six-skill cap counts per stage. For an owner, resolve it with `business` first in every stage. Heavy steps run one model at a time; run them in the background and wait.
 
 Stage 1, plan:
 
@@ -106,7 +106,7 @@ Stage 3, finish and publish:
 
 ## Monday brief
 
-Resolve the owner with `business` and run `kaito-today.mjs brief --owner <id>`. Review overdue follow-ups, invoice balances and approvals in the owner's timezone. See the [today queue](../../business/references/today.md).
+Resolve the owner with `business` and run `kaito-today.mjs brief --owner <id>`. Review overdue follow-ups, invoice balances and approvals in the owner's timezone. See the [today queue](../../ops/business/references/today.md).
 
 ## Campaign
 

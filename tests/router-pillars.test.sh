@@ -69,19 +69,20 @@ test_tmpl_and_generated_agree() {
 test_measure_route_output_shape() {
   out=$(node "$MR" cold-email) || { echo "$out"; exit 1; }
   echo "$out" | sed -n 1p | grep -qx '== current (working tree)' || { echo "$out"; exit 1; }
-  for p in hook router domain pillars overhead skill total; do
+  for p in hook router domain bundle pillars overhead skill total; do
     echo "$out" | grep -Eq "^  $p +[0-9]+ bytes +[0-9]+ tokens  " || { echo "  no $p line"; echo "$out"; exit 1; }
   done
   json=$(node "$MR" --json cold-email frontend-design) || exit 1
   printf '%s' "$json" | node -e '
     const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    const want = "hook,router,domain,pillars,overhead,skill,total";
+    const want = "hook,router,domain,bundle,pillars,overhead,skill,total";
     if (r.length !== 1 || r[0].routes.length !== 2) throw new Error("routes");
     for (const route of r[0].routes) {
       if (route.parts.map((p) => p.part).join() !== want) throw new Error("parts " + route.skill);
       for (const p of route.parts) if (p.tokens !== Math.round(p.bytes / 4)) throw new Error("tokens " + p.part);
-      const sum = route.parts.slice(0, 4).reduce((n, p) => n + p.bytes, 0);
-      if (route.parts[4].bytes !== sum) throw new Error("overhead sum");
+      const sum = route.parts.slice(0, 5).reduce((n, p) => n + p.bytes, 0);
+      if (route.parts[5].bytes !== sum) throw new Error("overhead sum");
+      if (route.reads !== 2) throw new Error("reads " + route.skill + " " + route.reads);
     }' || { echo "$json"; exit 1; }
   if node "$MR" no-such-skill-here > /dev/null 2>&1; then echo "accepted an unknown skill"; exit 1; fi
 }
@@ -95,7 +96,8 @@ test_measure_route_baseline() {
     if (r.length !== 2 || r[0].source !== "baseline (v1.8.1)" || !r[1].source.startsWith("current")) throw new Error("sources");
     const [old, now] = r.map((s) => s.routes[0]);
     if (old.layout !== "old" || now.layout !== "pillars") throw new Error("layouts");
-    if (!(now.parts[4].bytes < old.parts[4].bytes)) throw new Error("overhead did not drop");' || { echo "$json"; exit 1; }
+    const ov = (r) => r.parts.find((p) => p.part === "overhead").bytes;
+    if (!(ov(now) < ov(old))) throw new Error("overhead did not drop");' || { echo "$json"; exit 1; }
 }
 
 test_route_overhead_under_ceiling() {

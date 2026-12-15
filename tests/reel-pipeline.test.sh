@@ -2,8 +2,8 @@
 # The local Reel chain end to end on one project folder, on the module tests' own fakes (no model, no network).
 # Each stage runs in a subshell that sources that module's test file and sets up its fakes, then works on $R.
 . "$(dirname "$0")/lib.sh"
-VS_PY="$REPO/video-script/scripts/video_script.py"
-AD_PY="$REPO/art-direction/scripts/art_direction.py"
+VS_PY="$REPO/studio/video-script/scripts/video_script.py"
+AD_PY="$REPO/studio/art-direction/scripts/art_direction.py"
 
 # in_module <module test file> <shell code>: run the code with that module's helpers and fakes loaded.
 in_module() { ( . "$TESTS_DIR/$1.test.sh"; eval "$2" ); }
