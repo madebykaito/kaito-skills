@@ -188,6 +188,36 @@ prune_store() {
   node "$J" set "$STATE" store_skills "$(to_json "$STORE_FOLDERS")"
 }
 
+# Keep the store paths that hooks, scheduled jobs and the user's own configs use: store/<skill> is a relative link to
+# store/<bundle>/<skill>. state.json store_links lists the ones we made, so one is removed when its skill leaves. A
+# real folder or a foreign link at that name is never replaced. Uninstall removes the links with the store.
+store_links() {
+  prevl=$(node "$J" get "$STATE" store_links | json_list)
+  made=""
+  for rel in $BUNDLED; do
+    n=${rel##*/}
+    p="$STORE/$n"
+    has "$n" "$STORE_FOLDERS" && continue  # a bundle folder named like its skill (ponytail/ponytail)
+    if [ -L "$p" ]; then
+      if [ "$IS_WIN" = 1 ]; then cur=$(rl "$p") want="$STORE/$rel"; else cur=$(readlink "$p") want=$rel; fi
+      if [ "$cur" != "$want" ]; then
+        has "$n" "$prevl" || { skip "$p"; continue; }
+        re_link "$want" "$p"
+      fi
+    elif [ -e "$p" ]; then skip "$p"; continue
+    elif [ "$IS_WIN" = 1 ]; then mk_link "$STORE/$rel" "$p"
+    else ln -s "$rel" "$p"
+    fi
+    made="$made $n"
+  done
+  for n in $prevl; do
+    has "$n" "$made" && continue
+    case "$n" in .*|*/*) continue ;; esac
+    if [ -L "$STORE/$n" ]; then rm "$STORE/$n"; fi
+  done
+  node "$J" set "$STATE" store_links "$(to_json "$made")"
+}
+
 skill_target() {
   target="$STORE/$1"
   for rel in $BUNDLED; do
@@ -900,6 +930,7 @@ install_store
 [ "$GSTACK" = 1 ] && gstack_stage
 link_all
 prune_store
+store_links
 takeover_stage
 gstack_pin
 for p in $DUPS; do skip "$p"; done

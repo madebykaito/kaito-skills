@@ -17,6 +17,11 @@ p=
 
 # $S/gstack is the gstack build folder, not a skill.
 [ "$n" != gstack ] && [ -f "$S/$n/SKILL.md" ] && p="$S/$n/SKILL.md"
+# $S/<skill> may be the link setup keeps to $S/<bundle>/<skill>: print the bundle path.
+if [ -n "${p:-}" ] && [ -L "$S/$n" ]; then
+  t=$(readlink "$S/$n")
+  case "$t" in /*|*..*) ;; *) [ ! -f "$S/$t/SKILL.md" ] || p="$S/$t/SKILL.md" ;; esac
+fi
 if [ -z "${p:-}" ]; then
   here=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
   rel=$(node "$here/kaito-catalog.mjs" "$S" "$n") || exit 1

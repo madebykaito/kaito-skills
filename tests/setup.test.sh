@@ -12,6 +12,11 @@ run_setup() {
 }
 links() { for l in "$HOME/.claude/skills"/* "$HOME/.agents/skills"/*; do echo "$l -> $(readlink "$l")"; done; }
 ov() { node "$J" get "$HOME/.claude/settings.json" "skillOverrides.$1"; }
+# drop_skill <bundle> <skill>: take a skill out of the repo copy's bundle.json (entries are {name, domain, use}).
+drop_skill() {
+  node -e 'const fs = require("fs"), [f, n] = process.argv.slice(1), b = JSON.parse(fs.readFileSync(f, "utf8"));
+    b.skills = b.skills.filter((s) => (s.name || s) !== n); fs.writeFileSync(f, JSON.stringify(b, null, 2) + "\n")' "$R/$1/bundle.json" "$2"
+}
 
 test_setup_fresh_home() {
   mk_home; mk_repo; run_setup
@@ -43,10 +48,12 @@ test_setup_idempotent() {
   assert_eq "$(links)" "$before" same_links
   grep -qi '^skip\|error' "$HOME/out" && { cat "$HOME/out"; exit 1; }
   rm -rf "$R/better/better-ui"
-  node "$J" rm "$R/better/bundle.json" skills '"better-ui"'
+  drop_skill better better-ui
   run_setup
   assert_no "$HOME/.claude/skills/better-ui"
   assert_no "$KAITO_HOME/store/better/better-ui"
+  assert_no "$KAITO_HOME/store/better-ui"
+  assert_eq "$(readlink "$KAITO_HOME/store/better-colors")" better/better-colors other_link_kept
   assert_eq "$(ov better-ui)" "" override_dropped
 }
 
@@ -564,7 +571,7 @@ test_bundle_migrates_flat_skills_and_uninstalls() {
   run_setup --upgrade
   assert_file "$KAITO_HOME/store/ponytail/bundle.json"
   assert_no "$KAITO_HOME/store/ponytail/SKILL.md"
-  assert_no "$KAITO_HOME/store/ponytail-audit"
+  assert_eq "$(readlink "$KAITO_HOME/store/ponytail-audit")" ponytail/ponytail-audit flat_copy_became_link
   assert_link "$HOME/.claude/skills/ponytail" "$KAITO_HOME/store/ponytail/ponytail"
   assert_link "$HOME/.agents/skills/ponytail-audit" "$KAITO_HOME/store/ponytail/ponytail-audit"
   node "$J" get "$HOME/.claude/settings.json" hooks.SessionStart | grep -qF '/ponytail/ponytail/SKILL.md' || exit 1
@@ -572,6 +579,73 @@ test_bundle_migrates_flat_skills_and_uninstalls() {
   assert_no "$KAITO_HOME/store"
   assert_no "$HOME/.claude/skills/ponytail"
   assert_no "$HOME/.agents/skills/ponytail-audit"
+}
+
+store_links_list() { for l in "$KAITO_HOME/store"/*; do echo "${l##*/} $(readlink "$l")"; done; }
+
+test_store_links_keep_the_old_store_paths_working() {
+  mk_home; mk_repo; run_setup
+  assert_eq "$(readlink "$KAITO_HOME/store/business")" ops/business relative_link
+  assert_eq "$(readlink "$KAITO_HOME/store/better-ui")" better/better-ui bundle_skill
+  assert_file "$KAITO_HOME/store/business/scripts/kaito-owner.mjs"
+  assert_file "$KAITO_HOME/store/ops/business/scripts/kaito-owner.mjs"
+  # standalone skills are real folders, and a bundle named like its skill gets no link
+  [ ! -L "$KAITO_HOME/store/helpmekaito" ] && [ -d "$KAITO_HOME/store/helpmekaito" ] || { echo "helpmekaito is not a real folder"; exit 1; }
+  [ ! -L "$KAITO_HOME/store/ponytail" ] || { echo "ponytail bundle replaced by a link"; exit 1; }
+  assert_eq "$(readlink "$KAITO_HOME/store/ponytail-audit")" ponytail/ponytail-audit sibling
+  node "$J" get "$KAITO_HOME/state.json" store_links | grep -q '"business"' || { echo "state does not list the links"; exit 1; }
+  # the loader prints the bundle path, and it exists
+  p=$(sh "$KAITO_HOME/store/helpmekaito/scripts/kaito-path.sh" business) || exit 1
+  assert_eq "$p" "$KAITO_HOME/store/ops/business/SKILL.md" loader
+  assert_file "$p"
+  # the catalog counts every skill once: links are not second copies
+  cat_js=$(cd "$KAITO_HOME/store/helpmekaito/scripts" && pwd -P)/kaito-catalog.mjs  # the script runs itself only under its real path
+  node "$cat_js" "$KAITO_HOME/store" > "$HOME/catalog" || exit 1
+  assert_eq "$(sed 's|.*/||' "$HOME/catalog" | sort | uniq -d)" "" duplicates
+  grep -qx 'ops/business' "$HOME/catalog" || { echo "catalog lost ops/business"; cat "$HOME/catalog"; exit 1; }
+  grep -qx 'business' "$HOME/catalog" && { echo "catalog counted the link"; exit 1; }
+  sh "$KAITO_HOME/store/helpmekaito/scripts/check-routes.sh" | grep -qx "routes ok" || { echo "routes not ok"; exit 1; }
+  # a second run changes nothing, and uninstall takes the links with the store
+  before=$(store_links_list)
+  run_setup
+  assert_eq "$(store_links_list)" "$before" same_store
+  grep -qi '^skip' "$HOME/out" && { cat "$HOME/out"; exit 1; }
+  run_setup --uninstall
+  assert_no "$KAITO_HOME/store"
+  assert_no "$KAITO_HOME/store/business"
+  assert_file "$R/ops/business/scripts/kaito-owner.mjs"
+}
+
+test_store_links_never_replace_what_is_not_ours() {
+  mk_home; mk_repo
+  mkdir -p "$KAITO_HOME/store/better-colors" "$KAITO_HOME/store/elsewhere"
+  echo mine > "$KAITO_HOME/store/better-colors/note"
+  ln -s "$HOME" "$KAITO_HOME/store/better-ui"
+  run_setup
+  assert_eq "$(cat "$KAITO_HOME/store/better-colors/note")" mine real_folder
+  [ ! -L "$KAITO_HOME/store/better-colors" ] || { echo "real folder replaced"; exit 1; }
+  assert_eq "$(readlink "$KAITO_HOME/store/better-ui")" "$HOME" foreign_link
+  grep -q "^skip (not ours): $KAITO_HOME/store/better-colors" "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  assert_eq "$(readlink "$KAITO_HOME/store/business")" ops/business others_still_linked
+  run_setup --uninstall
+  assert_no "$KAITO_HOME/store"
+}
+
+test_store_links_replace_the_old_flat_folders_on_upgrade() {
+  mk_home; mk_repo; run_setup
+  # An old install: store/business was a real folder, and state.json knew nothing of links.
+  rm "$KAITO_HOME/store/business" && cp -R "$KAITO_HOME/store/ops/business" "$KAITO_HOME/store/business"
+  echo old > "$KAITO_HOME/store/business/old-marker"
+  node "$J" del "$KAITO_HOME/state.json" store_links
+  node "$J" set "$KAITO_HOME/state.json" store_skills '["business","ops","better"]'
+  run_setup --upgrade
+  assert_eq "$(readlink "$KAITO_HOME/store/business")" ops/business now_a_link
+  assert_no "$KAITO_HOME/store/ops/business/old-marker"
+  assert_file "$KAITO_HOME/store/business/scripts/kaito-owner.mjs"
+  assert_eq "$(node "$J" get "$KAITO_HOME/state.json" store_skills | tr -d '[]" ' | tr ',' '\n' | grep -cx business)" 0 flat_dropped
+  grep -qi '^skip' "$HOME/out" && { cat "$HOME/out"; exit 1; }
+  run_setup --uninstall
+  assert_no "$KAITO_HOME/store"
 }
 
 # The learning-loop hooks: on by default, beside the user's own hooks, idempotent, and removed exactly on uninstall.
