@@ -45,7 +45,9 @@ if [ "${1:-}" = pillars ]; then
     set -- "$@" "$a"
   done
   [ -n "$sk" ] || exec node "$here/kaito-pillars.mjs" "$@"
-  KAITO_HOME="${KAITO_HOME:-$HOME/.kaito}" node "$here/kaito-telemetry.mjs" telemetry route --skill "$sk" --tier "${tier:-session}" \
+  # kinds: which of the skills run from this repo (local) or the user store (user); the record counts each copy apart
+  kinds=$(sh "$0" skills kinds "$sk${chain:+,$chain}" < /dev/null 2>/dev/null) || kinds=""
+  KAITO_HOME="${KAITO_HOME:-$HOME/.kaito}" node "$here/kaito-telemetry.mjs" telemetry route --skill "$sk" --tier "${tier:-session}" ${kinds:+--kinds "$kinds"} \
     ${sid:+--session "$sid"} ${plan:+--plan "$plan"} ${chain:+--chain "$chain"} ${par:+--parallel "$par"} > /dev/null 2>&1 || :
   prc=0; node "$here/kaito-pillars.mjs" "$@" || prc=$?
   sh "$0" where --skill "$sk" ${sid:+--session "$sid"} < /dev/null || :
@@ -474,6 +476,7 @@ case "${1:-}" in
     put local_skill "" sklmerge
     ;;
   skills)
+    [ "${2:-}:$#" != kinds:3 ] || { skl kinds "$3"; exit; }
     su="usage: kaito-mem.sh skills domain <name> <domain> | skills stats [--repo|--all] [--skill <name>] [--json] | skills promote|demote <name> [--apply]"
     case "${2:-}:$#" in
       domain:4)
@@ -484,9 +487,10 @@ case "${1:-}" in
         [ -z "$ALL" ] || [ -z "$REPO" ] || { echo "$su" >&2; exit 2; }
         w=repo; [ -z "$ALL" ] || w=all
         skl stats "$w" ${SKILL:+--skill "$SKILL"} ${JSON:+--json} ;;
-      promote:3|demote:3)
+      promote:3|demote:3|promote:5)
         [ "$2" = demote ] || wsrefuse
-        set -- "$2" "$3"; [ "$APPLY" = 0 ] || set -- "$@" --apply
+        case "$#:${4:-}" in 3:|5:--id) ;; *) echo "$su" >&2; exit 2 ;; esac
+        set -- "$2" "$3" ${5:+--id "$5"}; [ "$APPLY" = 0 ] || set -- "$@" --apply
         skl "$@" ;;
       *) echo "$su" >&2; exit 2 ;;
     esac

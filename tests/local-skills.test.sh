@@ -19,10 +19,10 @@ skill() {  # skill <name> <description> [<extra frontmatter line>...]
 }
 record() { sh "$PR" record "$P"; }
 n=0
-# ran <skill> <outcome or open> [<slug>]: one task in the log
+# ran <skill> <outcome or open> [<slug>] [<kind>]: one task in the log, routed as a local skill unless kind says else
 ran() {
-  n=$((n + 1))
-  printf '{"t":"route","ts":"2026-12-%02dT10:00:00Z","sid":"s","seq":%s,"skill":"%s","slug":"%s"}\n' "$((n % 28 + 1))" "$n" "$1" "${3:-$S}" >> "$T/routes.jsonl"
+  n=$((n + 1)); k=${4:-local}; ks=""; [ "$k" = store ] || ks=",\"kinds\":{\"$1\":\"$k\"}"
+  printf '{"t":"route","ts":"2026-12-%02dT10:00:00Z","sid":"s","seq":%s,"skill":"%s","slug":"%s"%s}\n' "$((n % 28 + 1))" "$n" "$1" "${3:-$S}" "$ks" >> "$T/routes.jsonl"
   [ "$2" = open ] || printf '{"t":"end","ts":"2026-12-28T10:00:00Z","sid":"s","seq":%s,"outcome":"%s","retries":0,"correction":""}\n' "$n" "$2" >> "$T/routes.jsonl"
 }
 names() { mem where --skills "$@" | sed -n 's/^[a-z]*_skill: \([^ ]*\) .*/\1/p' | tr '\n' ' '; }
@@ -38,7 +38,7 @@ test_domain_from_the_frontmatter() {
   out=$(record) || exit 1
   assert_eq "$(printf '%s\n' "$out" | sed -n '1,2p')" 'needs_domain: bad: Unknown domain
 needs_domain: none: No domain' needs
-  grep -qx 'local_skill: top .claude/skills/top/SKILL.md domain=writing Top level' "$F" || { cat "$F"; exit 1; }
+  grep -qx "local_skill: top .claude/skills/top/SKILL.md Top level$(printf '\t')domain=writing" "$F" || { cat "$F"; exit 1; }
   out=$(mem where --skills) || exit 1
   for l in 'top .claude/skills/top/SKILL.md writing Top level' 'nested .claude/skills/nested/SKILL.md seo-marketing In metadata' \
     'inline .claude/skills/inline/SKILL.md video Inline metadata' 'bad .claude/skills/bad/SKILL.md Unknown domain'; do
@@ -53,9 +53,9 @@ test_domain_by_command_survives_a_new_record() {
   mem skills domain ghost writing 2>/dev/null; assert_eq "$?" 4 no_skill
   skill notes "Writes better notes"
   assert_eq "$(record | grep -c '^needs_domain: ')" 1 only_other
-  grep -qx 'local_skill: notes .claude/skills/notes/SKILL.md domain=writing Writes better notes' "$F" || { cat "$F"; exit 1; }
+  grep -qx "local_skill: notes .claude/skills/notes/SKILL.md Writes better notes$(printf '\t')domain=writing" "$F" || { cat "$F"; exit 1; }
   skill notes "Writes better notes" 'domain: research'; record > /dev/null
-  grep -q '^local_skill: notes .* domain=research ' "$F" || { echo 'the frontmatter must win'; cat "$F"; exit 1; }
+  grep -q "^local_skill: notes .*$(printf '\t')domain=research\$" "$F" || { echo 'the frontmatter must win'; cat "$F"; exit 1; }
   assert_eq "$(grep -c '^brief_fp: ' "$F")" 1 fingerprint
   assert_eq "$(sh "$PR" changed "$P")" same same
 }
@@ -70,20 +70,26 @@ local_skill: my skill .agents/skills/b/SKILL.md' as_before
   assert_eq "$(mem where --skills --domain video)" 'local_skill: old .claude/skills/old/SKILL.md writing is what it does' unset_only
   mem where --skills --domain cooking 2>/dev/null; assert_eq "$?" 2 bad
   mem where --domain video 2>/dev/null; assert_eq "$?" 2 without_skills
+  # finding 9: an old description that starts like a domain stays a description, and the line fits every domain
+  printf '%s\n' 'local_skill: legacy .claude/skills/legacy/SKILL.md domain=writing tools for docs' > "$F"
+  assert_eq "$(mem where --skills --domain video)" 'local_skill: legacy .claude/skills/legacy/SKILL.md domain=writing tools for docs' legacy_desc
+  mem skills domain legacy research > /dev/null || exit 1
+  assert_eq "$(mem where --skills --domain research)" 'local_skill: legacy .claude/skills/legacy/SKILL.md research domain=writing tools for docs' legacy_set
+  assert_eq "$(mem where --skills --domain writing)" '' legacy_not_writing
 }
 
 test_stats_tolerate_bad_rows() {
   setup; skill notes "Notes"; record > /dev/null
   cat > "$T/routes.jsonl" <<EOT
-{"t":"route","ts":"2026-12-01T10:00:00Z","sid":"a","seq":1,"skill":"notes","chain":["qa","notes"],"slug":"$S"}
+{"t":"route","ts":"2026-12-01T10:00:00Z","sid":"a","seq":1,"skill":"notes","chain":["qa","notes"],"slug":"$S","kinds":{"notes":"local"}}
 {"t":"end","ts":"2026-12-01T10:05:00Z","sid":"a","seq":1,"outcome":"missed"}
 {"t":"end","ts":"2026-12-01T10:06:00Z","sid":"a","seq":1,"outcome":"done","retries":2,"correction":"use pnpm"}
 {"t":"end","ts":"2026-12-01T10:07:00Z","sid":"a","seq":1,"outcome":"missed"}
-{"t":"route","ts":"2026-12-03T10:00:00Z","sid":"a","seq":2,"skill":"notes","slug":"$S"}
+{"t":"route","ts":"2026-12-03T10:00:00Z","sid":"a","seq":2,"skill":"notes","slug":"$S","kinds":{"notes":"local"}}
 {"t":"end","ts":"2026-12-03T10:05:00Z","sid":"a","seq":2,"outcome":"failed","retries":"lots","correction":7}
-{"t":"route","ts":"2026-12-02T10:00:00Z","sid":"a","seq":3,"skill":"notes","slug":"$S"}
+{"t":"route","ts":"2026-12-02T10:00:00Z","sid":"a","seq":3,"skill":"notes","slug":"$S","kinds":{"notes":"local"}}
 {"t":"end","ts":"2026-12-02T10:05:00Z","sid":"a","seq":3,"outcome":"missed"}
-{"t":"route","ts":"never","sid":"a","seq":4,"skill":"notes","chain":"qa","slug":"$S"}
+{"t":"route","ts":"never","sid":"a","seq":4,"skill":"notes","chain":"qa","slug":"$S","kinds":{"notes":"local"}}
 {"t":"end","sid":"a","seq":4,"outcome":"great"}
 {"t":"route","ts":"2026-12-04T10:00:00Z","sid":"b","seq":1,"skill":"notes","slug":"elsewhere"}
 {"t":"route","ts":"2026-12-04T10:00:00Z","sid":"c","seq":1,"skill":"notes"}
@@ -111,7 +117,7 @@ qa store 1 1 0 0 0 0 2 1 2026-12-01' table
 test_route_and_end_commands_feed_the_record() {
   setup; skill notes "Notes"; record > /dev/null
   for i in 1 2 3; do
-    mem telemetry route --session "s-$i" --skill notes --tier haiku > /dev/null && mem telemetry end --session "s-$i" --outcome done --models 'haiku=1/1' > /dev/null || exit 1
+    mem telemetry route --session "s-$i" --skill notes --kinds notes=local --tier haiku > /dev/null && mem telemetry end --session "s-$i" --outcome done --models 'haiku=1/1' > /dev/null || exit 1
   done
   assert_eq "$(mem where --skills)" 'local_skill: notes .claude/skills/notes/SKILL.md [ok 3/3] Notes' tagged
 }
@@ -205,7 +211,10 @@ test_demote_deletes_only_the_copy() {
   assert_file "$L/notes/SKILL.md"
   for b in .. . ../memory a/b .index.json; do mem skills demote "$b" --apply 2>/dev/null; assert_eq "$?" 2 "$b"; done
   mkdir "$HOME/keep"; : > "$HOME/keep/f"; ln -s "$HOME/keep" "$L/linked"; ln -s "$HOME/keep" "$L/notes/inner"
+  mem skills demote linked --apply 2>/dev/null; assert_eq "$?" 4 linked_no_entry
+  node -e 'const fs = require("fs"), f = process.argv[1], x = JSON.parse(fs.readFileSync(f, "utf8")); x.linked = {}; fs.writeFileSync(f, JSON.stringify(x))' "$L/.index.json"
   mem skills demote linked --apply 2>/dev/null; assert_eq "$?" 1 linked
+  node -e 'const fs = require("fs"), f = process.argv[1], x = JSON.parse(fs.readFileSync(f, "utf8")); delete x.linked; fs.writeFileSync(f, JSON.stringify(x))' "$L/.index.json"
   mem skills demote notes --apply | grep -qx 'demoted notes: deleted' || exit 1
   assert_no "$L/notes"; assert_file "$HOME/keep/f"; assert_file "$P/.claude/skills/notes/SKILL.md"
   assert_eq "$(cat "$L/.index.json")" '{}' index
@@ -216,11 +225,11 @@ test_same_name_local_wins_and_records_stay_apart() {
   setup; skill notes "From app"; record > /dev/null; promoted notes || exit 1
   assert_eq "$(mem where --skills)" 'local_skill: notes .claude/skills/notes/SKILL.md From app' local_hides_user
   for o in failed failed failed; do ran notes "$o"; done
-  repo other; ran notes done
+  repo other; ran notes done "$S" user
   assert_eq "$(mem where --skills | sed -n 1p)" "user_skill: notes $L/notes/SKILL.md - [new 1/1] From app" own_record
   mem skills stats | grep -q '^notes *user *1 ' || { mem skills stats; exit 1; }
   skill notes "From other"; record > /dev/null
-  assert_eq "$(mem where --skills)" 'local_skill: notes .claude/skills/notes/SKILL.md [new 1/1] From other' other_local
+  assert_eq "$(mem where --skills)" 'local_skill: notes .claude/skills/notes/SKILL.md From other' other_local_starts_clean
 }
 
 test_promote_again_replaces_the_copy() {
@@ -252,4 +261,125 @@ test_backup_and_restore_hold_the_promoted_skills() {
   assert_file "$L/notes/SKILL.md"
   echo x >> "$b/.local-skills/notes/SKILL.md"
   mem restore "$b" --yes 2>&1 | grep -q 'local skills: notes/SKILL.md' || exit 1
+}
+
+# finding 1: a linked local-skills folder is never written or deleted through
+test_a_linked_local_skills_folder_is_refused() {
+  setup; skill notes "Notes"; record > /dev/null; promoted notes || exit 1
+  b=$(mem backup --label keep | sed -n 's/^backup: //p'); [ -n "$b" ] || exit 1
+  mv "$L" "$HOME/real"; ln -s "$HOME/real" "$L"; before=$(cat "$HOME/real/.index.json")
+  repo other
+  mem skills domain notes video 2>/dev/null; assert_eq "$?" 1 domain
+  assert_eq "$(cat "$HOME/real/.index.json")" "$before" index_kept
+  mem restore "$b" --yes > /dev/null 2>&1; assert_eq "$?" 1 restore
+  assert_link "$L" "$HOME/real"; assert_eq "$(ls "$HOME" | grep -c pre-restore)" 0 nothing_moved
+  mem skills demote notes --apply 2>/dev/null; assert_eq "$?" 1 demote
+  assert_file "$HOME/real/notes/SKILL.md"
+}
+
+# finding 2: a .local-skills link in the memory folder never takes the copy
+test_backup_never_writes_through_a_staging_link() {
+  setup; skill notes "Notes"; record > /dev/null; promoted notes || exit 1
+  mkdir "$HOME/victim"; ln -s "$HOME/victim" "$KAITO_HOME/memory/.local-skills"
+  mem backup --label bad > /dev/null 2>&1; assert_eq "$?" 1 refused
+  assert_eq "$(ls -A "$HOME/victim")" '' victim_empty
+  rm "$KAITO_HOME/memory/.local-skills"
+  b=$(mem backup --label good | sed -n 's/^backup: //p'); [ -n "$b" ] || exit 1
+  node -e 'const fs = require("fs"), f = process.argv[1] + "/kaito-backup.json", m = JSON.parse(fs.readFileSync(f, "utf8"));
+    m.dirs.push(".local-skills"); fs.writeFileSync(f, JSON.stringify(m))' "$b" || exit 1
+  mem restore "$b" --yes > /dev/null 2>&1; assert_eq "$?" 1 manifest_refused
+}
+
+# finding 3: demote needs the exact name of a promoted skill
+test_demote_needs_the_exact_promoted_name() {
+  setup; skill notes "Notes"; record > /dev/null; promoted notes || exit 1
+  mem skills demote NOTES --apply 2>/dev/null; assert_eq "$?" 4 other_case
+  assert_file "$L/notes/SKILL.md"; grep -q '"notes"' "$L/.index.json" || exit 1
+  mkdir "$L/stray"; : > "$L/stray/SKILL.md"
+  mem skills demote stray --apply 2>/dev/null; assert_eq "$?" 4 no_entry
+  assert_file "$L/stray/SKILL.md"
+}
+
+# finding 4: review apply applies the proposal it names, under a lock a reject shares
+test_review_apply_checks_the_proposal_itself() {
+  setup; skill notes "One"; record > /dev/null
+  old=$(mem skills promote notes | sed -n 's/^proposal \(P[0-9a-f]*\): .*/\1/p')
+  skill notes "Two"; new=$(mem skills promote notes | sed -n 's/^proposal \(P[0-9a-f]*\): .*/\1/p')
+  [ -n "$old" ] && [ "$old" != "$new" ] || exit 1
+  f="$T/proposals/$old.json"; sed 's/"superseded"/"open"/' "$f" > "$f.x" && mv "$f.x" "$f"  # telemetry read it as open
+  mem review apply "$old" > /dev/null 2>&1; assert_eq "$?" 1 old_id
+  assert_no "$L/notes"; mem review show "$new" | grep -q '"status": "open"' || exit 1
+  mkdir "$T/proposals/$new.lock"
+  mem review reject "$new" > /dev/null 2>&1; [ "$?" != 0 ] || { echo 'reject ignored the lock'; exit 1; }
+  mem skills promote notes --apply > /dev/null 2>&1; [ "$?" != 0 ] || { echo 'apply ignored the lock'; exit 1; }
+  assert_no "$L/notes"; mem review show "$new" | grep -q '"status": "open"' || exit 1
+  rmdir "$T/proposals/$new.lock"
+  mem review reject "$new" > /dev/null || exit 1
+  mem skills promote notes --apply 2>/dev/null; assert_eq "$?" 1 rejected_wins
+  assert_no "$L/notes"
+}
+
+# finding 5: UTF-16 files are decoded and scanned; quoted credential keys with quoted values are secrets
+test_promote_scans_utf16_and_quoted_keys() {
+  setup; skill notes "Notes"; record > /dev/null; d="$P/.claude/skills/notes"
+  w16() { node -e 'const [f, s, bom] = process.argv.slice(1); require("fs").writeFileSync(f, Buffer.concat([Buffer.from(bom === "1" ? [0xff, 0xfe] : []), Buffer.from(s, "utf16le")]))' "$@"; }
+  printf '%s\n' '{"name": "notes", "max_tokens": 4}' > "$d/ok.json"
+  mem skills promote notes > /dev/null || { echo 'plain json refused'; exit 1; }
+  for c in 'bom' 'nobom'; do
+    w16 "$d/u.txt" "line one
+password: hunter2" "$([ $c = bom ] && echo 1)"
+    err=$(mem skills promote notes 2>&1); assert_eq "$?" 1 "utf16_$c"
+    printf '%s\n' "$err" | grep -qx '  u.txt:2' || { echo "$err"; exit 1; }
+    rm "$d/u.txt"
+  done
+  for j in '{"password": "short"}' "{'client_secret': 'abc'}" '{"db_password":"x1"}' '{"Access_Token" : "abc"}'; do
+    printf '%s\n' "$j" > "$d/c.json"
+    mem skills promote notes > /dev/null 2>&1; assert_eq "$?" 1 "json: $j"
+  done
+}
+
+# finding 6: the proposal covers the whole mode, and the copy keeps it
+test_promote_keeps_the_proposed_mode() {
+  skip_on_win "no unix modes" && return 0
+  setup; skill notes "Notes"; record > /dev/null; f="$P/.claude/skills/notes/SKILL.md"
+  chmod 644 "$f"; a=$(mem skills promote notes | sed -n 's/^proposal \(P[0-9a-f]*\): .*/\1/p')
+  chmod 640 "$f"; b=$(mem skills promote notes | sed -n 's/^proposal \(P[0-9a-f]*\): .*/\1/p')
+  [ "$a" != "$b" ] || { echo 'mode change kept the id'; exit 1; }
+  mem skills promote notes --apply > /dev/null || exit 1
+  assert_eq "$(node -e 'console.log((require("fs").statSync(process.argv[1]).mode & 0o777).toString(8))' "$L/notes/SKILL.md")" 640 mode
+}
+
+# finding 7: an end closes one route; rows with no seq pair one to one in order
+test_an_end_closes_one_route() {
+  setup; skill notes "Notes"; record > /dev/null
+  for i in 1 2 3; do printf '{"t":"route","ts":"2026-12-0%sT10:00:00Z","sid":"a","skill":"notes","slug":"%s","kinds":{"notes":"local"}}\n' "$i" "$S"; done > "$T/routes.jsonl"
+  printf '{"t":"end","ts":"2026-12-04T10:00:00Z","sid":"a","outcome":"done"}\n' >> "$T/routes.jsonl"
+  assert_eq "$(mem where --skills)" 'local_skill: notes .claude/skills/notes/SKILL.md [new 1/1] Notes' no_seq
+  mem skills stats | grep -q '^notes *local *3 *1 *0 *0 *0 *2 ' || { mem skills stats; exit 1; }
+  # a seq used again after its first route fell out of the lookback: the end closes the later route only
+  printf '%s\n' "{\"t\":\"route\",\"ts\":\"2026-12-05T10:00:00Z\",\"sid\":\"b\",\"seq\":5,\"skill\":\"notes\",\"slug\":\"$S\",\"kinds\":{\"notes\":\"local\"}}" \
+    "{\"t\":\"route\",\"ts\":\"2026-12-06T10:00:00Z\",\"sid\":\"b\",\"seq\":5,\"skill\":\"notes\",\"slug\":\"$S\",\"kinds\":{\"notes\":\"local\"}}" \
+    '{"t":"end","ts":"2026-12-06T11:00:00Z","sid":"b","seq":5,"outcome":"failed"}' > "$T/routes.jsonl"
+  mem skills stats | grep -q '^notes *local *2 *0 *0 *1 *0 *1 ' || { mem skills stats; exit 1; }
+}
+
+# finding 8: a record counts only tasks routed to that kind of skill; pillars load records the kind
+test_records_count_only_their_own_kind() {
+  setup; skill notes "Notes"; record > /dev/null
+  for o in failed failed failed; do ran notes "$o" "$S" store; done
+  assert_eq "$(mem where --skills)" 'local_skill: notes .claude/skills/notes/SKILL.md Notes' store_rows_ignored
+  mem skills stats | grep -q '^notes *store *3 ' || { mem skills stats; exit 1; }
+  mem pillars load --skill notes --task 'write the notes' --session s-1 --tier haiku > /dev/null 2>&1
+  grep '"t":"route"' "$T/routes.jsonl" | tail -n 1 | grep -q '"kinds":{"notes":"local"}' || { cat "$T/routes.jsonl"; exit 1; }
+  promoted notes || exit 1; repo other
+  mem pillars load --skill qa --chain notes --task 'check' --session s-2 --tier haiku > /dev/null 2>&1
+  grep '"t":"route"' "$T/routes.jsonl" | tail -n 1 | grep -q '"kinds":{"notes":"user"}' || { cat "$T/routes.jsonl"; exit 1; }
+}
+
+# finding 10: the promoted skills keep files the memory backup leaves out
+test_backup_keeps_every_promoted_file() {
+  setup; skill notes "Notes"; record > /dev/null; promoted notes || exit 1
+  : > "$L/notes/sample.42.tmp"; mkdir "$L/notes/.lock"; : > "$L/notes/.lock/x"; : > "$L/notes/.a.icloud"
+  b=$(mem backup | sed -n 's/^backup: //p'); [ -n "$b" ] || exit 1
+  for f in notes/sample.42.tmp notes/.lock/x notes/.a.icloud; do assert_file "$b/.local-skills/$f"; done
 }

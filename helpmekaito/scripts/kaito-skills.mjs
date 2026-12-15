@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Local and user skills: their routing domain, their record in the telemetry log, and promotion to every repo of this
 // user. Run it through kaito-mem.sh (where --skills, skills ...), which passes the project files in KM_* variables.
+//   kinds <name>[,<name>...]   "<name>=local|user,..." for the names a route would load from this repo or the user store
 //   list [<domain>]            the local_skill: and user_skill: lines, best record first
 //   merge                      "name<TAB>path<TAB>desc[<TAB>domain]" on stdin -> local_skill: lines, set domains kept
 //   undomained                 "needs_domain: <name>: <desc>" for each local skill with no domain
@@ -9,14 +10,17 @@
 //   usertag <name> <domain>    the same for a promoted skill
 //   stats repo|all [--skill <name>] [--json]
 //   promote <name> [--apply] | demote <name> [--apply]
-// A stored line is "local_skill: <name> <path> [domain=<d> ]<description>"; a line without domain= is an older one.
+// A stored line is "local_skill: <name> <path> <description>", with "<TAB>domain=<d>" at the end once a domain is set.
+// Older writers turned every tab into a space, so only a tab starts a domain: an old description is never read as one.
 // Promoted skills live in $KAITO_HOME/local-skills/<name>/, with .index.json beside them: {<name>: {domain, desc, from}}.
+// A route row's "kinds" ({<name>: local|user}) says which copy ran; a name it does not list ran as a store skill.
 // Exit codes: 0 ok, 1 refused or failed, 2 usage, 4 no such skill.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { redact, locked } from './kaito-ledger.mjs';
-import { jsonl, routesFile, proposals, getProposal, saveProposal, nowMs } from './kaito-telemetry.mjs';
+import { jsonl, routesFile, proposals, getProposal, saveProposal, proposalLock, nowMs } from './kaito-telemetry.mjs';
 
 const E = process.env;
 const K = E.KM_KHOME || '', M = E.KM_M || '', ROOT = E.KM_ROOT || '';
@@ -38,13 +42,13 @@ const exists = (f) => { try { return fs.lstatSync(f); } catch { return null; } }
 
 // ---- lines -------------------------------------------------------------------------------------------------------
 // parse: the repo's own skill paths first, so a name with a space still splits; then any name and path without one
-const LINE = [/^local_skill: (.+?) (\.(?:claude|agents)\/skills\/.*?\/SKILL\.md)(?: domain=([a-z-]+))?(?: (.*))?$/,
-  /^local_skill: (\S+) (\S+)(?: domain=([a-z-]+))?(?: (.*))?$/];
+const LINE = [/^local_skill: (.+?) (\.(?:claude|agents)\/skills\/.*?\/SKILL\.md)(?: (.*))?$/, /^local_skill: (\S+) (\S+)(?: (.*))?$/];
 function parse(raw) {
-  const m = LINE[0].exec(raw) || LINE[1].exec(raw);
-  return m ? { name: m[1], path: m[2], domain: DOMAINS.includes(m[3]) ? m[3] : '', desc: m[4] || '' } : { raw, name: '', domain: '', desc: '' };
+  const t = /\tdomain=([a-z-]*)$/.exec(raw), body = t ? raw.slice(0, t.index) : raw;
+  const m = LINE[0].exec(body) || LINE[1].exec(body);
+  return m ? { name: m[1], path: m[2], domain: t && DOMAINS.includes(t[1]) ? t[1] : '', desc: m[3] || '' } : { raw, name: '', domain: '', desc: '' };
 }
-const store = (s) => s.raw ?? `local_skill: ${s.name} ${s.path}${s.domain ? ` domain=${s.domain}` : ''}${s.desc ? ` ${s.desc}` : ''}`;
+const store = (s) => s.raw ?? `local_skill: ${s.name} ${s.path}${s.desc ? ` ${s.desc}` : ''}${s.domain ? `\tdomain=${s.domain}` : ''}`;
 const skillsIn = (f) => readText(f).split('\n').map((l) => l.replace(/\r$/, '')).filter((l) => l.startsWith('local_skill:')).map(parse);
 const locals = () => PROJECT.flatMap(skillsIn);
 function needDomain(d) { if (!DOMAINS.includes(d)) die(2, `kaito-mem: domain must be one of ${DOMAINS.join(', ')}`); }
@@ -61,23 +65,41 @@ function saveIndex(x) {
   fs.writeFileSync(tmp, JSON.stringify(x, null, 2) + '\n'); fs.renameSync(tmp, INDEX);
 }
 const entry = (x, name) => (Object.hasOwn(x, name) && x[name] && typeof x[name] === 'object' ? x[name] : null);
-const isUser = (x, name) => NAME.test(name) && !!entry(x, name) && fs.existsSync(path.join(USER, name, 'SKILL.md'));
+// onDisk: the folder names in local-skills as they are written, so NOTES never stands for notes on a case-blind disk
+function onDisk() { try { return new Set(fs.readdirSync(USER)); } catch { return new Set(); } }
+const isUser = (x, name, disk = onDisk()) => NAME.test(name) && !!entry(x, name) && disk.has(name) && fs.existsSync(path.join(USER, name, 'SKILL.md'));
 function users() {
-  const x = index();
-  return Object.keys(x).filter((n) => isUser(x, n)).sort().map((name) => ({ name, path: path.join(USER, name, 'SKILL.md'),
+  const x = index(), disk = onDisk();
+  return Object.keys(x).filter((n) => isUser(x, n, disk)).sort().map((name) => ({ name, path: path.join(USER, name, 'SKILL.md'),
     domain: DOMAINS.includes(x[name].domain) ? x[name].domain : '', desc: String(x[name].desc || '').replace(/\s+/g, ' ') }));
 }
 
 // ---- the record --------------------------------------------------------------------------------------------------
 // runs: one per route row that names a skill, with its end. Only the four real outcomes end a task: a missed, unknown
-// or absent one leaves it open. Rows of another shape are skipped.
+// or absent one leaves it open. Rows of another shape are skipped. In file order, an end closes at most one route of
+// its session and seq: the latest one still open (a seq used again after the writer lost sight of the first), or, for
+// rows with no seq, the first one still open, so they pair one to one in order.
 function runs() {
-  const events = jsonl(routesFile(K)), ends = new Map();
-  for (const e of events) if (e.t === 'end' && OUTCOMES.includes(e.outcome)) ends.set(`${e.sid}#${e.seq}`, e);
+  const out = [], open = new Map();
   const names = (r) => [...new Set([r.skill, ...(Array.isArray(r.chain) ? r.chain : [])].filter((s) => typeof s === 'string')
     .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean))];
-  return events.filter((e) => e.t === 'route' && e.sid).map((r) => ({ names: names(r), slug: typeof r.slug === 'string' ? r.slug : '',
-    ts: typeof r.ts === 'string' && !isNaN(new Date(r.ts)) ? new Date(r.ts).toISOString() : '', end: ends.get(`${r.sid}#${r.seq}`) || null }));
+  const key = (e) => (Number.isInteger(e.seq) ? `${e.sid}#${e.seq}` : `${e.sid}#?`);
+  for (const e of jsonl(routesFile(K))) {
+    if (typeof e.sid !== 'string' || !e.sid) continue;
+    if (e.t === 'route') {
+      const kinds = e.kinds && typeof e.kinds === 'object' && !Array.isArray(e.kinds) ? e.kinds : {};
+      const r = { names: names(e), slug: typeof e.slug === 'string' ? e.slug : '', end: null,
+        kind: (n) => (['local', 'user'].includes(kinds[n]) ? kinds[n] : 'store'),
+        ts: typeof e.ts === 'string' && !isNaN(new Date(e.ts)) ? new Date(e.ts).toISOString() : '' };
+      out.push(r);
+      (open.get(key(e)) || open.set(key(e), []).get(key(e))).push(r);
+    } else if (e.t === 'end' && OUTCOMES.includes(e.outcome)) {
+      const q = open.get(key(e));
+      const r = q && (Number.isInteger(e.seq) ? q.pop() : q.shift());
+      if (r) r.end = e;
+    }
+  }
+  return out;
 }
 const blank = () => ({ routed: 0, done: 0, partial: 0, failed: 0, abandoned: 0, open: 0, retries: 0, corrections: 0, last: '' });
 function add(t, r) {
@@ -89,7 +111,12 @@ function add(t, r) {
   } else t.open++;
   if (r.ts > t.last) t.last = r.ts;
 }
-function tally(rs, name, inRepo) { const t = blank(); for (const r of rs) if (r.names.includes(name) && inRepo(r.slug)) add(t, r); return t; }
+// tally: the tasks that ran this copy of the skill: its name, its kind, and for a local skill this repo
+function tally(rs, name, kind) {
+  const t = blank();
+  for (const r of rs) if (r.names.includes(name) && r.kind(name) === kind && (kind !== 'local' || SLUGS.includes(r.slug))) add(t, r);
+  return t;
+}
 const finished = (t) => OUTCOMES.reduce((a, o) => a + t[o], 0);
 // mark: "weak" needs WEAK_MIN finished tasks with under half of them done. Fewer finished tasks are "new", none is "".
 function mark(t) {
@@ -102,25 +129,14 @@ const group = (t) => ({ ok: 0, weak: 2 }[mark(t).split(' ')[0]] ?? 1);
 const share = (t) => (finished(t) ? t.done / finished(t) : 0.5);
 const byRecord = (a, b) => group(a.rec) - group(b.rec) || share(b.rec) - share(a.rec) || finished(b.rec) - finished(a.rec);
 
-// localNames: slug -> the names that repo lists as its own
-function localNames(all) {
-  const out = new Map(SLUGS.map((s) => [s, new Set(locals().map((x) => x.name))]));
-  if (!all) return out;
-  let fsl; try { fsl = fs.readdirSync(path.join(M, 'projects')); } catch { fsl = []; }
-  for (const f of fsl) if (f.endsWith('.md') && !out.has(f.slice(0, -3))) out.set(f.slice(0, -3), new Set(skillsIn(path.join(M, 'projects', f)).map((x) => x.name)));
-  return out;
-}
 
 function list(domain) {
   if (domain) needDomain(domain);
   const fits = (s) => !domain || !s.domain || s.domain === domain;
   const mine = locals(), own = new Set(mine.map((s) => s.name)), us = users().filter((s) => !own.has(s.name));
   const rs = runs();
-  for (const s of mine) s.rec = tally(rs, s.name, (slug) => SLUGS.includes(slug));
-  if (us.length) {  // a user skill is judged on every repo that has no skill of its own under that name
-    const ln = localNames(true);
-    for (const s of us) s.rec = tally(rs, s.name, (slug) => !ln.get(slug)?.has(s.name));
-  }
+  for (const s of mine) s.rec = tally(rs, s.name, 'local');
+  for (const s of us) s.rec = tally(rs, s.name, 'user');  // a user skill is judged on the tasks that ran it, in any repo
   const line = (key, s, unset) => s.raw ?? [`${key}:`, s.name, s.path, s.domain || unset, mark(s.rec) && `[${mark(s.rec)}]`, s.desc].filter(Boolean).join(' ');
   for (const s of mine.filter(fits).sort(byRecord)) say(line('local_skill', s, ''));
   const shown = us.filter(fits).sort(byRecord);
@@ -130,12 +146,12 @@ function list(domain) {
 
 function stats(argv) {
   const all = argv[0] === 'all', json = argv.includes('--json'), i = argv.indexOf('--skill'), only = i > 0 ? argv[i + 1] : '';
-  const ln = localNames(all), x = index(), rows = new Map();
+  const rows = new Map();
   for (const r of runs()) {
     if (!all && !SLUGS.includes(r.slug)) continue;
     for (const name of r.names) {
       if (only && name !== only) continue;
-      const kind = ln.get(r.slug)?.has(name) ? 'local' : isUser(x, name) ? 'user' : 'store';
+      const kind = r.kind(name);
       const repo = kind === 'local' ? (SLUGS.includes(r.slug) ? SLUGS[0] : r.slug) : '';  // two repos' local skills of one name are two skills
       const k = JSON.stringify([name, kind, repo]);
       if (!rows.has(k)) rows.set(k, { skill: name, kind, repo, ...blank() });
@@ -166,6 +182,12 @@ function undomained() {
   for (const s of need) say(`needs_domain: ${s.name}${s.desc ? `: ${s.desc}` : ''}`);
   if (need.length) say(`set each from its description: kaito-mem.sh skills domain <name> ${DOMAINS.join('|')}`);
 }
+// kinds: what a route to these names loads, local before user before store, as list orders them
+function kinds(csv) {
+  const own = new Set(locals().map((s) => s.name)), x = index(), disk = onDisk();
+  say(String(csv || '').split(',').map((n) => n.trim()).filter(Boolean)
+    .map((n) => (own.has(n) ? `${n}=local` : isUser(x, n, disk) ? `${n}=user` : '')).filter(Boolean).join(','));
+}
 function target(name, domain) {
   needDomain(domain);
   if (locals().some((s) => s.name === name)) return say('local');
@@ -174,7 +196,7 @@ function target(name, domain) {
 }
 function retag(name, domain) { for (const s of locals()) say(store(s.name === name ? { ...s, domain } : s)); }
 const userLock = (fn) => locked(path.join(K, '.local-skills.lock'), fn);
-function usertag(name, domain) { userLock(() => { const x = index(true); x[name] = { ...entry(x, name), domain }; saveIndex(x); }); }
+function usertag(name, domain) { userHome(); userLock(() => { const x = index(true); x[name] = { ...entry(x, name), domain }; saveIndex(x); }); }
 
 // ---- promote and demote ------------------------------------------------------------------------------------------
 // collect: every file under dir, read once, so what is scanned, hashed and copied are the same bytes
@@ -192,25 +214,46 @@ function collect(dir, links = false) {
   go('');
   return out;
 }
-const digest = (files) => sha(JSON.stringify(files.map((f) => [f.path, f.mode & 0o100, sha(f.buf)])));
-const binary = (f) => f.buf.includes(0);
+const digest = (files) => sha(JSON.stringify(files.map((f) => [f.path, f.mode, sha(f.buf)])));
+// text: a file as text, UTF-16 too (a byte order mark, or NULs in every other byte); null for other binary files
+function text(f) {
+  const b = f.buf;
+  if (b[0] === 0xff && b[1] === 0xfe) return b.subarray(2).toString('utf16le');
+  if (b[0] === 0xfe && b[1] === 0xff) return Buffer.from(b.subarray(2)).swap16().toString('utf16le');
+  if (!b.includes(0)) return b.toString('utf8');
+  const h = b.subarray(0, Math.min(b.length, 4096)) , n = h.length >> 1;
+  let even = 0, odd = 0;
+  for (let i = 0; i + 1 < h.length; i += 2) { if (h[i] === 0) even++; if (h[i + 1] === 0) odd++; }
+  if (n && odd >= n * 0.4 && even === 0) return b.subarray(0, b.length & ~1).toString('utf16le');
+  if (n && even >= n * 0.4 && odd === 0) return Buffer.from(b.subarray(0, b.length & ~1)).swap16().toString('utf16le');
+  return null;
+}
+const binary = (f) => text(f) === null;
+// QUOTED: a quoted credential key with a quoted value ("password": "x", 'client_secret': 'y'), on top of redact
+const QUOTED = /(["'])[A-Za-z0-9_.-]*(?:api[_-]?key|token|secret|passw(?:or)?d|pwd|private[_-]?key|credentials?|auth)\1\s*[:=]\s*(["'])[^"'\n]+\2/i;
 const total = (files) => files.reduce((a, f) => a + f.buf.length, 0);
 const count = (files) => `${files.length} file${files.length === 1 ? '' : 's'}, ${total(files)} bytes`;
 function noSecrets(files) {
   const hits = [];
-  for (const f of files) if (!binary(f)) f.buf.toString('utf8').split('\n').forEach((l, i) => { if (redact(l) !== l) hits.push(`  ${f.path}:${i + 1}`); });
+  for (const f of files) {
+    const t = text(f);
+    if (t !== null) t.split('\n').forEach((l, i) => { if (redact(l) !== l || QUOTED.test(l)) hits.push(`  ${f.path}:${i + 1}`); });
+  }
   if (hits.length) die(1, ['kaito-mem: refused: these lines look like they hold a secret; nothing was proposed or copied:', ...hits].join('\n'));
 }
-// userHome: local-skills is a real folder of its own, outside the store and any kaito-skills checkout
-function userHome() {
-  const st = exists(USER);
-  if (st && !st.isDirectory()) die(1, `kaito-mem: refused: ${USER} is a link or a file, not a folder. Nothing was changed`);
-  if (st === null && !fs.existsSync(K)) return;
-  for (let d = fs.realpathSync(st ? USER : K); ; d = path.dirname(d)) {
-    if (fs.existsSync(path.join(d, 'helpmekaito', 'SKILL.md'))) die(1, `kaito-mem: refused: ${USER} is inside the kaito-skills files at ${d}. Nothing was changed`);
-    if (d === path.dirname(d)) return;
+// userDirProblem <dir>: why nothing may be written or deleted in the promoted skills folder, or ''. It must be a real
+// folder of its own (not a link, not a file), outside the store and any kaito-skills checkout. kaito-backup.mjs uses it.
+export function userDirProblem(dir) {
+  const st = exists(dir);
+  if (st && (st.isSymbolicLink() || !st.isDirectory())) return `${dir} is a link or a file, not a folder`;
+  let d = path.resolve(dir);
+  while (!fs.existsSync(d) && d !== path.dirname(d)) d = path.dirname(d);
+  for (d = fs.realpathSync(d); ; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, 'helpmekaito', 'SKILL.md'))) return `${dir} is inside the kaito-skills files at ${d}`;
+    if (d === path.dirname(d)) return '';
   }
 }
+function userHome() { const why = userDirProblem(USER); if (why) die(1, `kaito-mem: refused: ${why}. Nothing was changed`); }
 function plan(name) {
   if (!NAME.test(name)) die(2, 'kaito-mem: a promoted skill needs a name of letters, digits, dots, dashes and underscores');
   const s = locals().find((x) => x.name === name && /^\.(claude|agents)\/skills\/[^/]+\/SKILL\.md$/.test(x.path) && fs.existsSync(path.join(ROOT, x.path)));
@@ -220,12 +263,14 @@ function plan(name) {
   if (!from.startsWith(root + path.sep)) die(1, `kaito-mem: refused: ${path.dirname(s.path)} links to a folder outside this repo. Nothing was changed`);
   const files = collect(from);
   noSecrets(files);
-  const to = path.join(USER, name), old = exists(to) ? collect(to, true) : null;
+  const clash = [...onDisk()].find((n) => n !== name && n.toLowerCase() === name.toLowerCase());
+  if (clash) die(1, `kaito-mem: refused: ${path.join(USER, clash)} differs from ${name} only in case. Nothing was changed`);
+  const to = path.join(USER, name), old = onDisk().has(name) ? collect(to, true) : null;
   // the id covers the files and what they would replace: a change in either needs a new proposal and a new yes
   const id = 'P' + sha(JSON.stringify(['promote', name, SLUGS[0], digest(files), old && digest(old)])).slice(0, 8);
   return { s, from, to, files, old, id };
 }
-function promote(name, apply) {
+function promote(name, apply, want) {
   const p = plan(name), now = new Date(nowMs()).toISOString();
   if (!apply) {
     say(`promote ${name}: ${count(p.files)}`);
@@ -239,8 +284,21 @@ function promote(name, apply) {
     say(`proposal ${p.id}: nothing was copied. After the user says yes: kaito-mem.sh skills promote ${name} --apply`);
     return;
   }
-  const q = getProposal(K, p.id);
-  if (q?.kind !== 'promote' || q.status !== 'open') die(1, `kaito-mem: no open proposal for ${name} as it is now; run kaito-mem.sh skills promote ${name}, show it to the user, then --apply. Nothing was copied`);
+  if (want && want !== p.id) die(1, `kaito-mem: proposal ${want} is not ${name} as it is now (that would be ${p.id}); propose again. Nothing was copied`);
+  // the proposal lock: a reject waits for this copy, or this copy sees the reject and stops
+  let q;
+  try { proposalLock(K, p.id, () => {
+    q = getProposal(K, p.id);
+    if (q?.kind !== 'promote' || q.target !== name || q.status !== 'open') die(1, `kaito-mem: no open proposal for ${name} as it is now; run kaito-mem.sh skills promote ${name}, show it to the user, then --apply. Nothing was copied`);
+    copy(p, name, now);
+    saveProposal(K, { ...q, status: 'applied', decided: now });
+  }); } catch (err) {
+    if (err instanceof Exit) throw err;
+    die(1, err.message === 'closeout state is busy' ? `kaito-mem: proposal ${p.id} is busy (a review apply or reject is running); nothing was copied` : `kaito-mem: ${err.message}; nothing was copied`);
+  }
+  say(`promoted ${name}: ${count(p.files)} in ${p.to}`);
+}
+function copy(p, name, now) {
   userLock(() => {
     fs.mkdirSync(USER, { recursive: true });
     const x = index(true), tmp = path.join(USER, `.${name}.${process.pid}.tmp`), aside = path.join(USER, `.${name}.old.${process.pid}.tmp`);
@@ -248,7 +306,7 @@ function promote(name, apply) {
     try {
       for (const f of p.files) {
         const d = path.join(tmp, f.path);
-        fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, f.buf); fs.chmodSync(d, f.mode | 0o600);
+        fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, f.buf); fs.chmodSync(d, f.mode);
       }
       if (exists(p.to)) { fs.renameSync(p.to, aside); moved = true; }
       fs.renameSync(tmp, p.to);
@@ -261,14 +319,13 @@ function promote(name, apply) {
     }
     fs.rmSync(aside, { recursive: true, force: true });
   });
-  saveProposal(K, { ...q, status: 'applied', decided: now });
-  say(`promoted ${name}: ${count(p.files)} in ${p.to}`);
 }
 function demote(name, apply) {
   if (!NAME.test(name)) die(2, 'kaito-mem: not a skill name');
   userHome();
   const dir = path.join(USER, name), st = exists(dir);
-  if (!st) die(4, `kaito-mem: ${name} is not promoted; there is no ${dir}`);
+  // only a folder this command made: an exact index entry and a folder of exactly that name
+  if (!entry(index(), name) || !onDisk().has(name)) die(4, `kaito-mem: ${name} is not a promoted skill; kaito-mem.sh where --skills lists them. Nothing was deleted`);
   if (!st.isDirectory()) die(1, `kaito-mem: refused: ${dir} is a link or a file, not a skill folder. Nothing was deleted`);
   const files = collect(dir, true);
   say(`demote ${name}: ${count(files)} in ${dir}`);
@@ -285,18 +342,22 @@ function demote(name, apply) {
 function main([cmd, ...a]) {
   switch (cmd) {
     case 'list': return list(a[0] || '');
+    case 'kinds': return kinds(a[0]);
     case 'merge': return merge();
     case 'undomained': return undomained();
     case 'target': return target(a[0], a[1]);
     case 'retag': return retag(a[0], a[1]);
     case 'usertag': return usertag(a[0], a[1]);
     case 'stats': return stats(a);
-    case 'promote': return promote(a[0] || '', a.includes('--apply'));
+    case 'promote': return promote(a[0] || '', a.includes('--apply'), a.includes('--id') ? a[a.indexOf('--id') + 1] || '-' : '');
     case 'demote': return demote(a[0] || '', a.includes('--apply'));
     default: return die(2, `kaito-skills: unknown command ${cmd || ''}`);
   }
 }
-try { main(process.argv.slice(2)); } catch (err) {
-  process.stderr.write(err instanceof Exit ? `${err.message}\n` : `kaito-mem: ${err.message}\n`);
-  process.exitCode = err instanceof Exit ? err.code : 1;
+const isMain = (() => { try { return fs.realpathSync(process.argv[1] || '') === fs.realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })();
+if (isMain) {
+  try { main(process.argv.slice(2)); } catch (err) {
+    process.stderr.write(err instanceof Exit ? `${err.message}\n` : `kaito-mem: ${err.message}\n`);
+    process.exitCode = err instanceof Exit ? err.code : 1;
+  }
 }

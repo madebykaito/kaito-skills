@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { userDirProblem } from './kaito-skills.mjs';
 
 const MANIFEST = 'kaito-backup.json', SKILLS = '.local-skills';
 class Exit extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -56,16 +57,17 @@ function free(dir, base) {
 
 // walk: every folder, file and link under root, sorted. The lock, temp files of a crashed write and Finder's .DS_Store
 // are left out. iCloud placeholders (.<name>.icloud: a file not downloaded) are collected so the caller can stop.
+// plain (the promoted skills): every entry is kept as it is, since a skill's own files may have any name.
 const SKIP = (name) => name === '.lock' || name === '.DS_Store' || /\.\d+\.tmp$/.test(name);
-function walk(root, top = true) {
+function walk(root, top = true, plain = false) {
   const out = { dirs: [], files: [], links: [], cloud: [] };
   const go = (rel) => {
     let names;
     try { names = fs.readdirSync(path.join(root, rel)); } catch (err) { die(1, `kaito-backup: could not read ${path.join(root, rel)}: ${err.code || err.message}`); }
     for (const n of names.sort()) {
-      if (SKIP(n) || (top && rel === '' && n === MANIFEST)) continue;
+      if (!plain && (SKIP(n) || (top && rel === '' && n === MANIFEST))) continue;
       const r = rel ? `${rel}/${n}` : n;
-      if (/^\..+\.icloud$/.test(n)) { out.cloud.push(rel ? `${rel}/${n.slice(1, -7)}` : n.slice(1, -7)); continue; }
+      if (!plain && /^\..+\.icloud$/.test(n)) { out.cloud.push(rel ? `${rel}/${n.slice(1, -7)}` : n.slice(1, -7)); continue; }
       const st = fs.lstatSync(path.join(root, r));
       if (st.isSymbolicLink()) out.links.push({ path: r, link: fs.readlinkSync(path.join(root, r)) });
       else if (st.isDirectory()) { out.dirs.push(r); go(r); } else if (st.isFile()) out.files.push(r);
@@ -81,8 +83,9 @@ function writeSynced(f, buf, mode) {
 }
 // copyTree: the dirs, files and links of a manifest from src to dst. Each file is checked against the manifest as it
 // is read, so a source that changed or a placeholder that came back empty stops the copy.
-function copyTree(src, dst, man) {
-  fs.mkdirSync(dst, { recursive: true });
+// fresh: dst must not exist yet (made here, never a link already there), so nothing is written through a link.
+function copyTree(src, dst, man, fresh = false) {
+  if (fresh) fs.mkdirSync(dst); else fs.mkdirSync(dst, { recursive: true });
   for (const d of man.dirs) fs.mkdirSync(path.join(dst, d), { recursive: true });
   for (const f of man.entries) {
     const from = path.join(src, f.path);
@@ -124,6 +127,10 @@ function readManifest(dir) {
 }
 function validManifest(man) {
   const safe = (p) => typeof p === 'string' && p && !path.isAbsolute(p) && !p.split(/[\\/]/).some((x) => x === '..' || x === '');
+  // the memory files never use the name the promoted skills are kept under
+  const mine = (p) => safe(p) && p.split(/[\\/]/)[0] !== SKILLS;
+  if (!man || !['entries', 'dirs', 'links'].every((k) => Array.isArray(man[k]))) return null;
+  if (!man.entries.every((f) => mine(f.path)) || !man.dirs.every(mine) || !man.links.every((l) => mine(l.path))) return null;
   if (!man || man.version !== 1 || !Array.isArray(man.entries) || !Array.isArray(man.dirs) || !Array.isArray(man.links)) return false;
   if (!Number.isInteger(man.files) || !Number.isInteger(man.bytes)) return false;
   if (!man.entries.every((f) => safe(f.path) && Number.isInteger(f.size) && /^[0-9a-f]{64}$/.test(f.sha256 || ''))) return false;
@@ -153,6 +160,9 @@ function backup(o) {
   const M = real(o.memory);
   if (!fs.existsSync(M) || !fs.statSync(M).isDirectory()) die(1, `kaito-backup: there is no memory folder at ${M}`);
   if (o.label !== undefined && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(o.label)) die(2, 'kaito-backup: --label takes up to 40 letters, digits, dots, dashes or underscores');
+  if (fs.existsSync(path.join(M, SKILLS)) || (() => { try { return fs.lstatSync(path.join(M, SKILLS)); } catch { return null; } })()) {
+    die(1, `kaito-backup: ${path.join(M, SKILLS)} is in the memory folder, but a backup keeps the promoted skills under that name; move it out, then run the backup again`);
+  }
   const t = walk(M);
   if (t.cloud.length) {
     die(1, [`kaito-backup: ${t.cloud.length} files are in iCloud but not downloaded to this Mac, so nothing was backed up:`,
@@ -163,10 +173,10 @@ function backup(o) {
   const tmp = `${dst}.partial`;
   const man = { version: 1, created: (isNaN(NOW) ? new Date() : NOW).toISOString(), source: M, ...survey(M, t) };
   const L = skillsOf(o, M);
-  if (L) man.local_skills = survey(L, walk(L, false));
+  if (L) man.local_skills = survey(L, walk(L, false, true));
   try {
     copyTree(M, tmp, man);
-    if (L) copyTree(L, path.join(tmp, SKILLS), man.local_skills);
+    if (L) copyTree(L, path.join(tmp, SKILLS), man.local_skills, true);
     writeSynced(path.join(tmp, MANIFEST), Buffer.from(JSON.stringify(man, null, 1) + '\n'), 0o644);
     const back = readManifest(tmp);
     const bad = back ? checkAll(tmp, back) : ['the manifest could not be read back'];
@@ -214,7 +224,9 @@ function restore(o) {
   if (bad.length) die(1, [`kaito-backup: restore refused: the backup does not match its manifest; nothing was changed`, ...bad.slice(0, 5).map((b) => `  ${b}`)].join('\n'));
   const has = fs.existsSync(M);
   const pre = free(path.dirname(M), `memory-pre-restore-${stamp()}`);
-  const sk = o['local-skills'] ? man.local_skills : undefined, L = sk ? real(o['local-skills']) : '';
+  const sk = o['local-skills'] ? man.local_skills : undefined, L = sk ? path.resolve(o['local-skills']) : '';
+  const why = sk ? userDirProblem(L) : '';
+  if (why) die(1, `kaito-backup: restore refused: ${why}; nothing was changed`);
   const hasL = !!L && fs.existsSync(L), preL = L && free(path.dirname(L), `local-skills-pre-restore-${stamp()}`);
   if (!o.yes) {
     say(`backup: ${src} verified, files=${man.files} bytes=${man.bytes}`);
@@ -229,7 +241,7 @@ function restore(o) {
   const drop = () => { for (const d of [tmp, tmpL]) if (d) fs.rmSync(d, { recursive: true, force: true }); };
   try {
     copyTree(src, tmp, man);
-    if (sk) copyTree(path.join(src, SKILLS), tmpL, sk);
+    if (sk) copyTree(path.join(src, SKILLS), tmpL, sk, true);
     const b2 = [...check(tmp, man), ...(sk ? check(tmpL, sk) : [])];
     if (b2.length) die(1, `kaito-backup: the restored copy does not match the manifest; nothing was changed: ${b2.slice(0, 3).join('; ')}`);
   } catch (err) {
