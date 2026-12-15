@@ -1,0 +1,14 @@
+{
+  "name": "anthropic",
+  "source": "[anthropics/skills](https://github.com/anthropics/skills) commit `c82f95bc9d46711013adb11f692bcd915f559ce0` (`skills/<name>`), Anthropic. `frontend-design` carries only the Anthropic attribution, with no pinned commit",
+  "license": "Apache-2.0, also in each skill's `LICENSE.txt`",
+  "skills": [
+    {"name": "frontend-design", "domain": "frontend", "use": "design new UI, or reshape existing UI, so it is distinctive rather than generic"},
+    {"name": "canvas-design", "domain": "visual-styles", "use": "create a single static poster, art piece or design as PNG or PDF, made in code"},
+    {"name": "algorithmic-art", "domain": "visual-styles", "use": "make generative art in p5.js with seeded randomness and interactive parameter controls"},
+    {"name": "mcp-builder", "domain": "engineering", "use": "build an MCP server and its evals, with well-designed tools for an LLM"},
+    {"name": "theme-factory", "domain": "visual-styles", "use": "apply a color and font theme to a finished artifact such as slides, a doc or a page"},
+    {"name": "internal-comms", "domain": "writing", "use": "write updates, status reports, newsletters, FAQs or incident reports for people inside a company"},
+    {"name": "slack-gif-creator", "domain": "media", "use": "make an animated GIF for Slack from shapes and text in Python"}
+  ]
+}

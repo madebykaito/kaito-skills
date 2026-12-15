@@ -1,0 +1,12 @@
+{
+  "name": "ops",
+  "source": "Kaito Junior",
+  "license": "MIT",
+  "skills": [
+    {"name": "business", "domain": "business", "use": "run owner-scoped business work for a company or brand, starting by picking whose brand the job is for"},
+    {"name": "money", "domain": "business", "use": "draft, check and issue INR quotes, GST invoices and credit notes, and chase payments"},
+    {"name": "email-send", "domain": "business", "use": "draft an owner email for approval, send an approved one, or manage unsubscribes"},
+    {"name": "support-inbox", "domain": "business", "use": "triage a support mailbox, rank messages and queue follow-ups for review"},
+    {"name": "social-publish", "domain": "business", "use": "publish or schedule an approved LinkedIn, X or YouTube post through Postiz"}
+  ]
+}

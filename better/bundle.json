@@ -1,16 +1,16 @@
 {
   "name": "better",
-  "source": "https://github.com/jakubkrehel/skills",
+  "source": "[jakubkrehel/skills](https://github.com/jakubkrehel/skills) commit `f8457b0f6c786ae1342d20ecd85ef8e332d652a2`, Jakub Krehel",
   "license": "MIT",
   "skills": [
-    "better-accessibility",
-    "better-colors",
-    "better-interface",
-    "better-layout",
-    "better-motion",
-    "better-typography",
-    "better-ui",
-    "better-writing",
-    "interface-review"
+    {"name": "better-accessibility", "domain": "interface-rules", "use": "review and fix keyboard, focus, ARIA, form, screen-reader and reduced-motion behavior against WCAG 2.2"},
+    {"name": "better-colors", "domain": "interface-rules", "use": "build or check a color system: palettes, semantic tokens, light and dark themes, and contrast"},
+    {"name": "better-interface", "domain": "interface-rules", "use": "get one ranked verdict on a whole screen, flow or feature across every interface discipline"},
+    {"name": "better-layout", "domain": "interface-rules", "use": "set grouping, alignment, reading order, breakpoints and RTL so a layout holds when resized or translated"},
+    {"name": "better-motion", "domain": "interface-rules", "use": "decide what should animate in an interface and set exact durations, easing, scale and distance"},
+    {"name": "better-typography", "domain": "interface-rules", "use": "set or review the type scale, measure, wrapping, truncation and heading hierarchy"},
+    {"name": "better-ui", "domain": "interface-rules", "use": "polish surfaces and icons with exact values for radius, optical alignment, shadows and icon states"},
+    {"name": "better-writing", "domain": "interface-rules", "use": "write or review interface copy such as button labels, errors, empty states and confirmations"},
+    {"name": "interface-review", "domain": "interface-rules", "use": "review a branch, pull request or uncommitted change for interface problems it introduced"}
   ]
 }

@@ -1,0 +1,24 @@
+{
+  "name": "research",
+  "source": "[leiverkus/research-superpowers](https://github.com/leiverkus/research-superpowers) v0.50.1, Patrick Leiverkus",
+  "license": "MIT",
+  "skills": [
+    {"name": "acquire-sources", "domain": "research", "use": "get open-access PDFs for graded sources, with a manual worklist for the rest"},
+    {"name": "add-to-library", "domain": "research", "use": "add one PDF to the shared library with metadata checked against Crossref"},
+    {"name": "brainstorming-research", "domain": "research", "use": "shape a research question, method and scope into an approved design doc before any work"},
+    {"name": "drafting-manuscript", "domain": "research", "use": "plan the argument and evidence, then draft a chapter, article section or grant text from the wiki"},
+    {"name": "drift-report", "domain": "research", "use": "check the library, wiki and registered projects for drift, on demand"},
+    {"name": "executing-research-plan", "domain": "research", "use": "run a ready research plan task by task, with a review after each task"},
+    {"name": "finishing-a-research-project", "domain": "research", "use": "run the final checklist before a research project is submitted, published or archived"},
+    {"name": "grant-finder", "domain": "research", "use": "find German and European funding programs for a research topic"},
+    {"name": "ingest-source", "domain": "research", "use": "add one scholarly source to the research wiki under a specific focus, with its entities and BibTeX"},
+    {"name": "literature-review", "domain": "research", "use": "run a systematic literature search that ends in a graded source guide and BibTeX"},
+    {"name": "requesting-peer-review", "domain": "research", "use": "run a two-stage constructive then adversarial peer review on a finished draft"},
+    {"name": "revising-manuscript", "domain": "research", "use": "revise an existing draft paragraph by paragraph, with a revision ledger kept on disk"},
+    {"name": "scaffold-research-project", "domain": "research", "use": "create a new research project folder from the template through a conversation"},
+    {"name": "semantic-wiki-review", "domain": "research", "use": "audit wiki content for contradictions, outdated claims and weak support"},
+    {"name": "wiki-graph", "domain": "research", "use": "map the wiki as a graph of hubs, bridges and gaps, and export it"},
+    {"name": "wiki-lint", "domain": "research", "use": "check the wiki's frontmatter, broken links and orphaned pages before drafting or finishing"},
+    {"name": "writing-research-plan", "domain": "research", "use": "turn an approved design doc into a pre-registered plan with a hypothesis and tasks"}
+  ]
+}

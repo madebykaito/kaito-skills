@@ -1,10 +1,10 @@
 {
   "name": "marketing",
-  "source": "https://github.com/madebykaito/kaito-skills",
+  "source": "Kaito Junior",
   "license": "MIT",
   "skills": [
-    "marketing-brief",
-    "marketing-retro",
-    "marketing-review"
+    {"name": "marketing-brief", "domain": "business", "use": "set the buyer, message, proof and target for an owner's campaign before drafting"},
+    {"name": "marketing-retro", "domain": "business", "use": "compare an owner's published marketing results with the agreed brief and record lessons"},
+    {"name": "marketing-review", "domain": "business", "use": "review an owner's marketing draft against its brief and evidence before approval"}
   ]
 }

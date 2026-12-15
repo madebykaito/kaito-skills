@@ -1,0 +1,12 @@
+{
+  "skills": [
+    {"name": "helpmekaito", "domain": "router", "use": "route a task to the right kaito skill, track tasks, or upgrade and report on kaito-skills"},
+    {"name": "gstack", "domain": "engineering", "use": "pick the right gstack skill for planning, review, QA, shipping, docs, security or design"},
+    {"name": "impeccable", "domain": "frontend", "use": "design, critique, audit or polish a frontend, from websites and dashboards to native mobile screens"},
+    {"name": "stageshow", "domain": "frontend", "use": "build faux product UI that looks like a real app, for a still or a product demo"},
+    {"name": "stop-slop", "domain": "writing", "use": "remove AI writing tells from prose, on-screen text or spoken scripts"},
+    {"name": "minimal-zine-poster", "domain": "visual-styles", "use": "turn a theme or sentence into a quiet zine-style editorial poster image"},
+    {"name": "banner-design", "domain": "visual-styles", "use": "design a social cover, ad, website hero or print banner with several art direction options"},
+    {"name": "app-store-screenshots", "domain": "frontend", "use": "build App Store or Google Play screenshot pages and exportable marketing screenshots for apps"}
+  ]
+}

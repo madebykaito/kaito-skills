@@ -41,6 +41,8 @@ jobs:
           echo "$out" | grep -qx 'routes ok'
       - name: Skill layout
         run: node tools/check-layout.mjs
+      - name: Generated catalog
+        run: node tools/build-catalog.mjs --check
 
   alpine:
     name: test (alpine)

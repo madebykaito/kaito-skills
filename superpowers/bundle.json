@@ -1,0 +1,10 @@
+{
+  "name": "superpowers",
+  "source": "[obra/superpowers](https://github.com/obra/superpowers) v7.1.0 commit `522986dabe61efd8bee711a6ffe30df679cf6195`, Jesse Vincent",
+  "license": "MIT",
+  "skills": [
+    {"name": "systematic-debugging", "domain": "engineering", "use": "find the root cause of a bug, failing test or odd behavior before proposing a fix"},
+    {"name": "test-driven-development", "domain": "engineering", "use": "build a feature or fix test-first, writing the test before the implementation"},
+    {"name": "using-git-worktrees", "domain": "engineering", "use": "start feature work in an isolated branch and folder before running an implementation plan"}
+  ]
+}
