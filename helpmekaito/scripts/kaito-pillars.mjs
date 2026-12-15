@@ -343,7 +343,7 @@ function migrate() {
   lock();
   const done = [];
   for (const n of NAMES) {
-    const t = read(fileOf(n)); if (t == null) continue;
+    const t = read(fileOf(n)); if (t == null || current(fileOf(n), n)) continue;
     const next = migrateDoc(n, t);
     if (next !== t) { put(fileOf(n), next); done.push(n); }
   }
@@ -362,9 +362,12 @@ function pillarArg(p) { if (!NAMES.includes(p)) die(2, `kaito-mem: no such pilla
 const oneLine = (s) => String(s).replace(/[\r\n]+/g, ' ').replace(/\s+$/, '');
 const sameText = (a, b) => a.replace(/\s*\(inferred\)\s*$/, '').replace(/^\s*[-*+]\s+/, '').trim().toLowerCase() ===
   b.replace(/\s*\(inferred\)\s*$/, '').replace(/^\s*[-*+]\s+/, '').trim().toLowerCase();
+// lineMatches: the lines that hold the match; when the match is the whole of one or more lines, those lines only.
 function lineMatches(doc, match, onlyInferred) {
   const q = match.toLowerCase();
-  return contentLines(doc).filter(({ l }) => l.toLowerCase().includes(q) && (!onlyInferred || /\(inferred\)\s*$/.test(l)));
+  const hits = contentLines(doc).filter(({ l }) => l.toLowerCase().includes(q) && (!onlyInferred || /\(inferred\)\s*$/.test(l)));
+  const whole = hits.filter(({ l }) => sameText(l, match));
+  return whole.length ? whole : hits;
 }
 function edit(name, fn) {
   lock();

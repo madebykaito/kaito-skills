@@ -15,9 +15,11 @@ mk_install() {
   V=${1:-1.4.0}
   echo "$V" > "$fixture/VERSION"
   O="$(mktemp -d)/origin.git"
-  git init -q --bare --initial-branch=main "$O" &&
+  # git commit and fetch start a detached maintenance run that repacks the object store under the next command, so a
+  # loaded machine can fail with "invalid object". Both test repos keep it off.
+  git init -q --bare --initial-branch=main "$O" && git -C "$O" config maintenance.auto false && git -C "$O" config gc.auto 0 &&
     origin_git add -A && origin_git commit -qm "$V" && origin_git tag "v$V" &&
-    git clone -q --no-local "$O" "$R" && g remote set-head origin -d || exit 1
+    git clone -q --no-local -c maintenance.auto=false -c gc.auto=0 "$O" "$R" && g remote set-head origin -d || exit 1
   KAITO_SELF_SETUP_ARGS="--no-gstack --no-codegraph"; export KAITO_SELF_SETUP_ARGS
   KAITO_SELF_FOREGROUND=1; export KAITO_SELF_FOREGROUND  # the upgrade runs inline, so a test can read its result
   "$R/setup" --yes --no-gstack --no-codegraph > "$HOME/out" 2>&1 || { cat "$HOME/out"; exit 1; }

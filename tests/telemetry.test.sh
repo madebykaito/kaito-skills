@@ -207,6 +207,8 @@ fake_mem() {
 
 test_review_propose_list_show_apply_reject() {
   setup
+  repo_state() { (cd "$REPO" && git status --porcelain && git diff | cksum); }
+  repo0=$(repo_state)  # the checkout may hold uncommitted work: compare, do not require a clean tree
   cat > "$HOME/p.json" <<'EOF'
 [{"kind":"pillar","target":"preferences","section":"Writing","new":"Keep replies to three lines.","evidence":"corrected 3 times"},
  {"kind":"routing","target":"landing page","new":"landing-page","evidence":"chosen by hand twice"},
@@ -251,8 +253,7 @@ EOF
   cmp "$KAITO_HOME/config.json" "$HOME/config.before" || exit 1
   assert_eq "$(mem review list)" 'review: no open proposals' none_open
   assert_eq "$(mem review list --all | cut -d' ' -f2 | sort | tr '\n' ,)" 'applied,applied,applied,rejected,' all
-  (cd "$REPO" && git status --porcelain) | grep -q 'references/' && { echo "the repo changed"; exit 1; }
-  return 0
+  assert_eq "$(repo_state)" "$repo0" 'the repo is untouched'
 }
 
 test_hook_session_start_order_and_quiet_when_current() {
@@ -314,6 +315,7 @@ EOF
 
 test_cursor_events_use_cursor_shapes() {
   setup
+  mem pillars init > /dev/null || exit 1  # current pillars: the context starts with the memory block
   printf '%s' 'use pnpm for every install here' | mem capture convention > /dev/null || exit 1
   out=$(ev sessionStart '{"conversation_id":"cu-1","workspace_roots":["'"$P"'"],"hook_event_name":"sessionStart"}') || exit 1
   printf '%s' "$out" | node -e 'const o = JSON.parse(require("fs").readFileSync(0, "utf8")); process.exit(/^kaito memory/.test(o.additional_context) && /use pnpm/.test(o.additional_context) ? 0 : 1)' || { echo "$out"; exit 1; }

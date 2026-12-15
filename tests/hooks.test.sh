@@ -76,6 +76,9 @@ test_closeout_shows_the_inbox() {
 test_session_start_prints_where_and_opens_the_session() {
   mk_home; proj app
   mem learn convention 'use pnpm for every install here, never npm' || exit 1
+  # a home with no pillars yet: the pillars line comes first, then the memory block
+  assert_eq "$(ev SessionStart "$(inp s-0)" | sed -n 1p)" 'pillars: new' no_pillars_yet
+  mem pillars init > /dev/null || exit 1
   out=$(ev SessionStart "$(inp s-1 ',"source":"startup"')") || exit 1
   printf '%s\n' "$out" | sed -n 1p | grep -q '^kaito memory (helpmekaito' || { echo "$out"; exit 1; }
   printf '%s\n' "$out" | grep -q '^learn: use pnpm for every install here, never npm \[L' || { echo "$out"; exit 1; }
@@ -270,7 +273,7 @@ test_session_start_kills_a_child_that_ignores_term() {
 # The SessionStart prefix stays small: the router needs only the session id and that where task already ran.
 test_session_start_prefix_is_short() {
   mk_home; proj app
-  mem learn convention 'use pnpm for every install here, never npm' || exit 1
+  mem pillars init > /dev/null && mem learn convention 'use pnpm for every install here, never npm' || exit 1
   head=$(ev SessionStart "$(inp s-1)" | sed -n 1p)
   assert_eq "$head" 'kaito memory (helpmekaito hook; where task is done; add --session s-1 to kaito-mem.sh calls):' prefix
   [ "${#head}" -le 100 ] || { echo "prefix is ${#head} bytes"; exit 1; }

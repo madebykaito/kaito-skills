@@ -23,8 +23,20 @@
 # files, holds the lock and renames what the engine wrote.
 set -eu
 here=$(dirname "$0")
-# pillars: its own options and no project lookup, so the session hook's status check stays cheap
-[ "${1:-}" != pillars ] || { shift; exec node "$here/kaito-pillars.mjs" "$@"; }
+# pillars: its own options and no project lookup, so the session hook's status check stays cheap. pillars load --skill
+# also runs where --skill: it marks the task as routed and prints the lessons scoped to that skill after the pillars.
+if [ "${1:-}" = pillars ]; then
+  shift
+  [ "${1:-}" = load ] || exec node "$here/kaito-pillars.mjs" "$@"
+  sk=""; sid=""; prev=""
+  for a in "$@"; do
+    case "$prev" in --skill) sk=$a; prev="" ;; --session) sid=$a; prev="" ;; --pillars|--task|--budget|--out|--file|--replace) prev="" ;; *) prev=$a ;; esac
+  done
+  [ -n "$sk" ] || exec node "$here/kaito-pillars.mjs" "$@"
+  prc=0; node "$here/kaito-pillars.mjs" "$@" || prc=$?
+  sh "$0" where --skill "$sk" ${sid:+--session "$sid"} < /dev/null || :
+  exit "$prc"
+fi
 K="${KAITO_HOME:-$HOME/.kaito}"
 # Telemetry, prompt capture and the review live in kaito-telemetry.mjs and take their own options.
 # capture <kind> stays the lesson command below; only capture on|off|status is prompt capture.
@@ -342,10 +354,10 @@ pillarops() {
   grep -q '^p\(set\|rm\)	' "$1" 2>/dev/null || return 0
   { [ -f "$M/handoff/preferences.md" ] && [ -f "$M/handoff/founder.md" ]; } || sh "$here/kaito-mem.sh" pillars init > /dev/null 2>&1 < /dev/null || :
   while IFS='	' read -r op a b c d; do
-    src=0
+    src=0; inf=""; case "$c" in *" (inferred)") inf=--inferred ;; esac  # pillars set takes the mark as an option
     case "$op" in
-      pset) if [ -n "$d" ]; then sh "$here/kaito-mem.sh" pillars set "$a" "$b" "$c" --replace "$d" < /dev/null > /dev/null || src=$?
-            else sh "$here/kaito-mem.sh" pillars set "$a" "$b" "$c" < /dev/null > /dev/null || src=$?; fi ;;
+      pset) if [ -n "$d" ]; then sh "$here/kaito-mem.sh" pillars set "$a" "$b" "$c" $inf --replace "$d" < /dev/null > /dev/null || src=$?
+            else sh "$here/kaito-mem.sh" pillars set "$a" "$b" "$c" $inf < /dev/null > /dev/null || src=$?; fi ;;
       prm) sh "$here/kaito-mem.sh" pillars rm "$a" "$b" < /dev/null > /dev/null || src=$? ;;
       *) continue ;;
     esac
@@ -557,6 +569,8 @@ case "${1:-}" in
         [ -n "${3:-}" ] || { echo "usage: kaito-mem.sh archive list | archive restore <id>" >&2; exit 2; }
         lockfor "$3" archive
         wr "$LD" "$LD" archive restore "$3"
+        # a pillar line is back in its pillar now: the second run drops the archived copy
+        case "$rc:$out" in "0:restored "*" to "*.md#*) r=$out; wr "$LD" "$LD" archive restore "$3"; [ "$rc" != 0 ] || out=$r ;; esac
         wdone full ;;
       *) echo "usage: kaito-mem.sh archive list | archive restore <id>" >&2; exit 2 ;;
     esac

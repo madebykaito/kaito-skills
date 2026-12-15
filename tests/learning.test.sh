@@ -825,10 +825,19 @@ test_sidecar_survives_a_vote_and_a_promote() {
   assert_eq "$(mem forget 'check the tracker before starting every task' | sed 's/ .*//')" retired forget
   ! grep -q 'check the tracker' "$KAITO_HOME/memory/handoff/preferences.md" || exit 1
   grep -q 'check the tracker before starting every task <!-- id=L' "$KAITO_HOME/memory/.archive/pillars.md" || exit 1
-  if [ "$FAKE_PILLARS" = 1 ]; then
-    assert_eq "$(cut -f1,2 "$KAITO_HOME/pillars.calls" | tr '\t' ' ' | paste -sd , -)" 'set preferences,set preferences,rm preferences' calls
-    grep -qx "set	preferences	Tickets	check the tracker before starting every task	--replace	$t" "$KAITO_HOME/pillars.calls" || { cat "$KAITO_HOME/pillars.calls"; exit 1; }
-  fi
+  # archive restore puts the line back in its section with its counts, and takes it out of the archive
+  t='check the tracker before starting every task'
+  id=$(mem archive list | sed -n "s/^\[\(L[0-9a-f]*\)\] .*why=retired.*: $t\$/\1/p"); [ -n "$id" ] || { mem archive list; exit 1; }
+  assert_eq "$(mem archive restore "$id")" "restored $id to preferences.md#Tickets" restored
+  pline preferences 'Tickets' "$t" || exit 1
+  assert_eq "$(side "$id")" '{"seen":1,"help":0,"harm":0,"confirmed":"2026-06-03","src":"correction"}' restored_counts
+  ! mem archive list | grep -q "^\[$id\]" || { mem archive list; exit 1; }
+  # a guess comes back as a guess
+  (cd "$P" && sh "$MEM" pillars set voice 'Core voice' 'Signs off with a first name only' --inferred) > /dev/null || exit 1
+  mem forget 'Signs off with a first name only' > /dev/null || exit 1
+  id=$(mem archive list | sed -n 's/^\[\(F[0-9a-f]*\)\] .*: Signs off with a first name only$/\1/p'); [ -n "$id" ] || { mem archive list; exit 1; }
+  assert_eq "$(mem archive restore "$id")" "restored $id to voice.md#Core voice" restored_guess
+  pline voice 'Core voice' 'Signs off with a first name only (inferred)' || exit 1
 }
 
 test_global_write_without_the_pillar_engine_does_nothing() {

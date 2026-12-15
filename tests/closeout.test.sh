@@ -477,6 +477,28 @@ test_hook_start_opens_a_session_not_a_routed_task() {
   assert_eq "$(cat "$state")" "2026-06-27 $(tag s-2) open" path_only_marks
 }
 
+test_pillars_load_routes_the_task_and_prints_scoped_lessons() {
+  mk_home; proj app
+  mem pillars init > /dev/null && mem pillars set founder Who 'Ira Das, illustrator in Kolkata' > /dev/null || exit 1
+  printf '%s' 'cards in this repo keep one shadow only' | mem capture convention --scope skill:better-ui > /dev/null || exit 1
+  mem where task --hook --session s-7 > /dev/null || exit 1
+  assert_eq "$(jget routed)" false not_routed
+  # any other load is the plain engine: nothing is routed
+  mem pillars load --task 'a task about --skill better-ui' --session s-7 > /dev/null || exit 1
+  assert_eq "$(jget routed)" false no_skill
+  out=$(mem pillars load --skill better-ui --task 'polish the card' --session s-7) || { echo "$out"; exit 1; }
+  assert_eq "$(jget routed)" true routed
+  assert_eq "$(jget sid)" s-7 session
+  # the pillars come first, then the lesson scoped to the skill, and it waits for a vote like any loaded lesson
+  printf '%s\n' "$out" | grep -q 'Ira Das' || { echo "$out"; exit 1; }
+  printf '%s\n' "$out" | tail -n 2 | sed -n 1p | grep -q '^loaded: founder#Who.* bytes=' || { echo "$out"; exit 1; }
+  printf '%s\n' "$out" | tail -n 1 | grep -q '^learn: cards in this repo keep one shadow only \[L' || { echo "$out"; exit 1; }
+  mem closeout status --session s-7 | grep -q '^unvoted=.*L' || { mem closeout status --session s-7; exit 1; }
+  # no scoped lesson: the load alone; a refused load keeps its exit code
+  assert_eq "$(mem pillars load --skill other-skill --session s-7 | tail -n 1 | cut -d: -f1)" loaded no_lessons
+  mem pillars load --skill better-ui --budget none --session s-7 > /dev/null 2>&1; assert_eq "$?" 2 load_status
+}
+
 test_learn_and_note_close_the_task() {
   mk_home; proj app
   on 2026-06-27 learn convention 'a lesson with no task open' && on 2026-06-27 note project 'a note with no task open' || exit 1

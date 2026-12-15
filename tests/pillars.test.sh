@@ -110,6 +110,10 @@ test_migrate_keeps_every_line_and_is_idempotent() {
   printf -- '- just a line\n' > "$H/voice.md"; pl migrate > /dev/null
   head -n 1 "$H/voice.md" | grep -qx '# Voice' || exit 1
   grep -Fxq -- '- just a line' "$H/voice.md" || exit 1
+  # a pillar already at the current layout is the user's own: migrate leaves it alone, whatever sections it has
+  printf '# Voice\n\n## Notes\n\n- Own sections only.\n\n<!-- kaito-pillar: voice v1 -->\n' > "$H/voice.md"; cp "$H/voice.md" "$HOME/voice.own"
+  assert_eq "$(pl migrate)" 'migrated: none' 'current layout'
+  cmp -s "$H/voice.md" "$HOME/voice.own" || { echo "  a current pillar was rewritten"; exit 1; }
 }
 
 test_set_adds_replaces_and_marks_inferred() {
@@ -143,6 +147,13 @@ test_rm_and_confirm() {
   ! grep -q 'Mira Sen' "$H/founder.md" || exit 1
   sed -n '/^## People/,/^## /p' "$H/founder.md" | grep -q '^_' || { echo "  emptied section has no hint"; exit 1; }
   pl rm founder 'Ira' 2>/dev/null; assert_eq "$?" 2 ambiguous
+  # a match that is one whole line picks that line, even when a longer line contains it
+  pl set preferences Writing 'Keep replies short' > /dev/null; pl set preferences Writing 'Keep replies short and plain' > /dev/null
+  assert_eq "$(pl set preferences Writing 'Keep every reply short' --replace 'Keep replies short')" 'replaced: preferences#Writing' 'whole line replaced'
+  grep -Fxq -- '- Keep replies short and plain' "$H/preferences.md" || exit 1
+  pl set preferences Writing 'Keep replies short' > /dev/null
+  assert_eq "$(pl rm preferences 'Keep replies short')" 'removed: preferences#Writing' 'whole line removed'
+  grep -Fxq -- '- Keep replies short and plain' "$H/preferences.md" || exit 1
   pl rm founder 'no such words' 2>/dev/null; assert_eq "$?" 4 'no match'
   out=$(pl confirm preferences); has "$out" 'inferred: preferences#Writing: - Sign emails with "Ira" only (inferred)'
   assert_eq "$(pl confirm preferences 'Sign emails')" 'confirmed: 1 in preferences.md' one
@@ -158,7 +169,7 @@ test_rm_and_confirm() {
 test_secret_gate_and_code_blocks() {
   filled; cp "$H/preferences.md" "$HOME/before"
   for t in 'api_key=abc123' 'my token: hunter' 'Password is swordfish' 'Bearer abcdefghijklmnop' \
-    'key ghp_abcdefghijklmnopqrstuvwxyz0123' 'sk-abcdefghijklmnop1234' 'aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3' '```js'; do
+    'key gh''p_abcdefghijklmnopqrstuvwxyz0123' 'sk-''abcdefghijklmnop1234' 'aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3aZ3' '```js'; do
     pl set preferences Writing "$t" 2>/dev/null; assert_eq "$?" 2 "$t"
   done
   pl set preferences Writing 'a line <!-- id=F123 -->' 2>/dev/null; assert_eq "$?" 2 metadata

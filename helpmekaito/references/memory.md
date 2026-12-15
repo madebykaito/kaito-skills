@@ -30,7 +30,7 @@ Use `global` only when the user says it applies in every project. Everything els
 
 `sh "$M" pillars load --skill <name> --task "<prompt>"` prints the pillars a task needs. `sh "$M" where` prints the project within a byte budget (`memory.where_bytes`, default 6000; the session hook's `where --hook` uses `memory.hook_bytes`, default 2400): the header (`slug=`, `project_file=`, `indexed=`, `closeout_missed:`, tracker and board lines, `codegraph:`, `local_skills:`, `conflicts:`, `curate_due:`, `global:`), then project and owner rules, up to ten learnings ranked by votes, times seen and last confirmation, then facts newest first, one per topic. Each entry ends with its `[id]`. The header is held to the budget too; what does not fit is counted in the last `more:` line. `sh "$M" show [--topic <t>] [--type fact|learn|rule]` lists every entry with its counters, pillar lines included.
 
-Entries scoped to a path, skill or tool print only with `where --path <file>`, `--skill <name>` or `--tool <name>`; run that before you edit such a file or hand work to that skill. A `rule:` is settled. A `learn:` yields to what the user says now.
+Entries scoped to a path, skill or tool print only with `where --path <file>`, `--skill <name>` or `--tool <name>`; run that before you edit such a file or use that tool. `pillars load --skill <name>` runs the skill one for you: it marks the task as routed and prints the skill's lessons after the pillars. A `rule:` is settled. A `learn:` yields to what the user says now.
 
 ## Capture
 

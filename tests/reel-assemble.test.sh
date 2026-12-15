@@ -175,7 +175,7 @@ test_reel_project_never_overwrites() {
   mk_home; need_ff || return 0
   fake_chrome "$HOME/bin/chrome"; CHROME="$HOME/bin/chrome"; export CHROME
   reel_project "$HOME/p"
-  python3 "$RA" --project "$HOME/p" --preset veryfast --no-grade >/dev/null 2>&1 || exit 1
+  python3 "$RA" --project "$HOME/p" --preset veryfast --no-grade > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
   cp "$HOME/p/out/final-1.mp4" "$HOME/first.mp4"
   python3 "$RA" --project "$HOME/p" --preset veryfast > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
   grep -q "^video=.*/p/out/final-2.mp4$" "$HOME/o.txt" || { cat "$HOME/o.txt"; exit 1; }
@@ -198,7 +198,7 @@ SH
   assert_no "$HOME/ffmpeg-ran"; assert_no "$HOME/p/out/final.mp4"
   # a draft cut is allowed when asked for
   unset FFMPEG_BIN; fake_chrome "$HOME/bin/chrome"; CHROME="$HOME/bin/chrome"; export CHROME
-  python3 "$RA" --project "$HOME/p" --allow-unapproved --preset veryfast --no-grade >/dev/null 2>&1 || exit 1
+  python3 "$RA" --project "$HOME/p" --allow-unapproved --preset veryfast --no-grade > "$HOME/o.txt" 2>&1 || { cat "$HOME/o.txt"; exit 1; }
   assert_file "$HOME/p/out/final.mp4"
 }
 

@@ -50,14 +50,14 @@ const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 // Facts "- <date> <text>", learnings "learn: <kind> <seen> <confirmed> <text>" and rules "rule: <text>" may end in
 // "<!-- id=... topic=... -->". Keyed lines (tracker:, board:, brief_fp:, ...) are kept as they are.
 const KEYED = /^(tracker|tracking|board|brief_fp|local_skill|codegraph):/;
-const ORDER = ['id', 'topic', 'scope', 'seen', 'help', 'harm', 'confirmed', 'src', 'status', 'enforced-by', 'supersedes', 'archived', 'why', 'by'];
+const ORDER = ['id', 'topic', 'scope', 'seen', 'help', 'harm', 'confirmed', 'src', 'status', 'enforced-by', 'supersedes', 'archived', 'why', 'by', 'section', 'inferred'];
 const PFX = { fact: 'F', learn: 'L', rule: 'R' };
 // Metadata is only the last comment, in the shape fmt writes: id= first, known keys, valid values. Anything else,
 // such as a comment the user wrote at the end of a lesson, is text.
 const META = /[ \t]*<!--[ \t]+(id=[^<>]*?)[ \t]+-->[ \t]*$/;
 const IDRE = /^[FLR][0-9a-f]{6,16}$/;
 const NUM = /^\d+$/, DAY = /^\d{4}-\d{2}-\d{2}$/;
-const VALID = { id: IDRE, supersedes: IDRE, by: IDRE, seen: NUM, help: NUM, harm: NUM, confirmed: DAY, archived: DAY, status: /^guarded$/, topic: /^[a-z0-9][a-z0-9-]*$/ };
+const VALID = { id: IDRE, supersedes: IDRE, by: IDRE, seen: NUM, help: NUM, harm: NUM, confirmed: DAY, archived: DAY, status: /^guarded$/, topic: /^[a-z0-9][a-z0-9-]*$/, section: /^[a-z0-9][a-z0-9-]*$/, inferred: /^yes$/ };
 function metaOf(line) {
   const m = line.match(META);
   if (!m) return null;
@@ -320,7 +320,7 @@ function archive(e, why, by) {
   // a retried write finds its record already archived: one copy is enough
   if (a.entries.some((x) => isEntry(x) && idOf(x) === idOf(e) && same(x, e))) return;
   const c = { ...e, doc: a, meta: { ...e.meta, id: idOf(e), archived: TODAY, why }, mod: true, gone: false, n: a.entries.length };
-  if (e.src === 'pillar') { c.src = 'global'; c.meta.src = `handoff-${e.doc.pillar}`; if (c.type === 'learn' && !c.date) c.date = CDAY; }
+  if (e.src === 'pillar') { c.src = 'global'; c.meta.src = `handoff-${e.doc.pillar}`; c.meta.section = slugOf(e.section); if (e.inferred) c.meta.inferred = 'yes'; if (c.type === 'learn' && !c.date) c.date = CDAY; }
   if (by) c.meta.by = by;
   a.entries.push(c); a.dirty = true; a.gain = true;
 }
@@ -828,6 +828,31 @@ function show(topic, type) {
   if (!topic) for (const e of tracked()) if (!type || e.type === type) say(describe(e));
   return 0;
 }
+const slugOf = (h) => (h || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// restorePillar: a forgotten pillar line goes back to its pillar and section through a pset step. The archive keeps its
+// copy until the line is in the pillar: kaito-mem.sh runs the restore a second time, which finds the line and drops it.
+function restorePillar(e) {
+  const id = idOf(e), pillar = PILLARS.find((p) => e.meta.src === `handoff-${p}`) || 'preferences';
+  const twin = pdoc(pillar).entries.find((x) => norm(x.text) === norm(e.text));
+  if (twin) {
+    e.gone = true; e.doc.dirty = true; e.doc.lose = true;
+    if (twin.seen === e.seen && help(twin) === help(e) && harm(twin) === harm(e) && conf(twin) === conf(e)) return done(`restored ${id}`);
+    twin.seen += e.seen;
+    if (help(e)) twin.meta.help = String(help(twin) + help(e));
+    if (harm(e)) twin.meta.harm = String(harm(twin) + harm(e));
+    touch(twin);
+    return done(`restored ${id} into ${idOf(twin)}`);
+  }
+  const heads = [...(readText(path.join(PDIR, `${pillar}.md`)) || '').matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1]);
+  const sec = heads.find((h) => slugOf(h) === e.meta.section) || (pillar === 'preferences' ? section(e.text) : heads[0]);
+  if (!sec) die(1, `kaito-mem: ${pillar}.md has no section to restore ${id} to`);
+  const d = sideDoc();
+  for (const p of ['R', 'L', 'F']) delete d.data[p + id.slice(1)];
+  d.data[id] = { seen: e.seen, help: help(e), harm: harm(e), confirmed: conf(e) || '', src: e.type === 'learn' ? e.kind : '' };
+  d.dirty = true; d.gain = true;
+  pset(pillar, sec, e.meta.inferred ? `${e.text} (inferred)` : e.text);
+  return done(`restored ${id} to ${pillar}.md#${sec}`);
+}
 function archiveCmd(sub, ref) {
   const kinds = FILES.owner ? ['owner', 'project', 'global'] : ['project', 'global', 'pillar'];  // pillar: forgotten pillar lines
   if (sub === 'list') {
@@ -836,8 +861,9 @@ function archiveCmd(sub, ref) {
   }
   if (sub !== 'restore' || !ref) die(2, 'usage: kaito-mem.sh archive list | archive restore <id>');
   STRICT = true;
-  const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : ['project', 'global'], null, true);
+  const e = find(ref, E.KM_DOMAIN === 'owner' ? ['owner'] : kinds, null, true);
   if (!e) die(4, `kaito-mem: no archived entry ${ref}; see kaito-mem.sh archive list`);
+  if (e.src === 'pillar') return restorePillar(e);
   const doc = load(e.src === 'old' ? 'project' : e.src);
   const back = { ...e, doc, mod: true, gone: false, n: doc.entries.length, meta: { ...e.meta } };
   for (const k of ['archived', 'why', 'by']) delete back.meta[k];
