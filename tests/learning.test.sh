@@ -396,6 +396,22 @@ test_replaces_updates_in_one_step() {
   assert_eq "$(grep -c '^learn:' "$f")" 1 one
 }
 
+test_correction_supersedes_contradicted_fact() {
+  mk_home; proj app
+  on 2026-06-01 note project 'the content calendar lives in the sheet Lumen Calendar Main' || exit 1
+  id=$(on 2026-06-01 where | sed -n 's/^- the content calendar.* \[\(F[0-9a-f]*\)\]$/\1/p')
+  [ -n "$id" ] || exit 1
+  out=$(cap 2026-06-02 'the content calendar lives in the sheet Lumen Calendar Q4, not Lumen Calendar Main which is archived' correction)
+  echo "$out" | grep -q "^superseded: $id" || { echo "$out"; exit 1; }
+  w=$(on 2026-06-02 where)
+  ! echo "$w" | grep -q "\[$id\]" || { echo "$w"; exit 1; }
+  echo "$w" | grep '^learn:' | head -n 1 | grep -q 'Lumen Calendar Q4' || { echo "$w"; exit 1; }
+  on 2026-06-02 archive list | grep -q "^\[$id\] .*why=superseded" || { on 2026-06-02 archive list; exit 1; }
+  # no negation word, or little overlap: nothing is superseded
+  assert_eq "$(cap 2026-06-03 'release notes are written in the changelog first' correction)" saved plain
+  assert_eq "$(cap 2026-06-03 'never run the migration on a weekend afternoon' correction)" saved unrelated
+}
+
 test_forget_a_fact_and_restore_it() {
   mk_home; proj app
   on 2026-06-01 note project 'the docs site builds with mkdocs' || exit 1

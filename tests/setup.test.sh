@@ -452,9 +452,9 @@ test_state_records_version_and_repo() {
 # --upgrade answers nothing: a yes in KAITO_ANSWERS turns nothing on, and what an earlier run turned on stays.
 test_upgrade_flag_changes_no_consent() {
   mk_home; mk_repo
-  KAITO_ANSWERS="nudge=y" run_setup
+  run_setup
   grep -q 'kaito:begin' "$HOME/.claude/CLAUDE.md" || exit 1
-  KAITO_ANSWERS="perms=y,ponytail=y,nudge=y" "$R/setup" --upgrade --no-gstack --no-codegraph > "$HOME/out" 2>&1 || { cat "$HOME/out"; exit 1; }
+  KAITO_ANSWERS="perms=y,ponytail=y" "$R/setup" --upgrade --no-gstack --no-codegraph > "$HOME/out" 2>&1 || { cat "$HOME/out"; exit 1; }
   grep -q 'kaito:begin' "$HOME/.claude/CLAUDE.md" || exit 1
   assert_eq "$(node "$J" get "$HOME/.claude/settings.json" permissions.allow)" "" perms_not_added
   assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks.SessionStart | grep -c ponytail)" 0 hook_not_added
@@ -818,11 +818,12 @@ test_setup_adds_learning_hooks_beside_the_users_own() {
   hk="$KAITO_HOME/store/helpmekaito/scripts/kaito-hook.mjs"
   assert_file "$hk"
   assert_eq "$(kaito_hooks "$HOME/.claude/settings.json" | sort)" "PreCompact node \"$hk\" PreCompact
+PreToolUse node \"$hk\" PreToolUse
 SessionEnd node \"$hk\" SessionEnd
 SessionStart node \"$hk\" SessionStart
 Stop node \"$hk\" Stop
 UserPromptSubmit node \"$hk\" UserPromptSubmit" installed
-  assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks.PreToolUse)" '[{"matcher":"Bash","hooks":[{"type":"command","command":"echo pre"}]}]' theirs
+  assert_eq "$(node -e 'console.log(JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).hooks.PreToolUse[0]))' "$HOME/.claude/settings.json")" '{"matcher":"Bash","hooks":[{"type":"command","command":"echo pre"}]}' theirs
   assert_eq "$(node "$J" get "$HOME/.claude/settings.json" hooks.Stop | grep -c 'echo mine')" 1 their_stop
   assert_eq "$(node "$J" get "$HOME/.claude/settings.json" env)" '{"A":"1"}' env
   cp "$HOME/.claude/settings.json" "$HOME/once"

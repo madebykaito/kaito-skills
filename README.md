@@ -1,10 +1,24 @@
 # Kaito Skills
 
-Agent skills for Claude Code and Codex. Design, motion, copy, SEO, video, and code review.
+One memory and one rule set for Claude Code, Codex, Cursor and Grok, in every folder. Plus 300+ agent skills for design, motion, copy, SEO, video, 3D and 2D renders, marketing and code review.
 
-Each skill is a folder with a `SKILL.md`. The agent reads the description and loads the skill when the task matches. Or you call it by name: `/better-ui`.
+**Before.** Memory said the content calendar lived in one sheet. You moved to a new sheet and said so in another chat. A week later, started from a folder that holds several repos, the agent loaded no project memory and wrote to the old, archived sheet.
 
-The work is the proof. Run it yourself.
+**After.** Your correction replaces the old fact instead of sitting beside it. Every session in every agent loads kaito memory first, in a repo or in a folder of repos. A write to a sheet, doc, mail or tracker whose name says archive, old, backup or "copy of", or that memory marks superseded, stops and asks you first.
+
+```bash
+git clone https://github.com/madebykaito/kaito-skills.git && cd kaito-skills && ./setup
+```
+
+What it does on your machine:
+
+- **Kaito comes first.** Setup puts a short block at the top of `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.grok/AGENTS.md`: kaito memory and rules win any conflict. Cursor gets the same block from its session hook.
+- **One memory.** Claude Code's own auto-memory is turned off and its notes are copied into kaito memory once. Facts, lessons and your seven [memory pillars](#memory-pillars) live in one folder you can sync or keep in Obsidian.
+- **Corrections win.** "Use the Q4 sheet, not Main, which is archived" retires the old fact. It stays in the archive and comes back with one command.
+- **States your intent first.** `helpmekaito` reads the request, writes one `Intent:` line, then picks the skills and the model for each part.
+- **The work is the proof.** 27 render kits were run end to end on an M5 Max; results are in [the 2.1.0 verification report](docs/verification-2.1.0.md). Run them yourself.
+
+Each skill is a folder with a `SKILL.md`. The agent reads the description and loads the skill when the task matches, or you call it by name: `/better-ui`.
 
 Works on macOS and Linux. Windows is untested. Docs: [install](docs/install.md), [using the skills](docs/using-skills.md), [how it works](docs/how-it-works.md), [troubleshooting](docs/troubleshooting.md).
 
@@ -79,10 +93,15 @@ It asks before each optional step. With no terminal, the default is used.
 | Install codegraph and connect it to Claude and Codex | yes |
 | Add `.codegraph` to your global git ignore | yes |
 | Allow rules for kaito scripts and `~/.kaito` in Claude settings | no |
-| One-line `helpmekaito` nudge in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` | no |
 | `ponytail` always-on SessionStart hook | no |
 | Let Codex write to `~/.kaito` | no |
 | Prompt capture for the weekly review (asked once) | no |
+
+It always does these, without asking:
+
+- Puts the kaito precedence block first in `~/.claude/CLAUDE.md`, in `~/.codex/AGENTS.md` when `~/.codex` exists and in `~/.grok/AGENTS.md` when `~/.grok` exists. An older one-line nudge is replaced. Your own lines stay below it.
+- Sets `autoMemoryEnabled` to `false` in `~/.claude/settings.json` and copies Claude Code's memory files into `imported/claude/` in your memory folder, once. Each is saved as a project fact when its project folder is known. `--uninstall` puts the setting back.
+- Prints what kaito cannot switch off: host permission checks, the sandbox and approval for sends, posts and shared-doc writes.
 
 It also adds the helpmekaito learning-loop hooks to Claude Code, to Codex when `~/.codex` exists and to Cursor when `~/.cursor` exists. `--no-hooks` leaves them out ([install](docs/install.md#learning-loop-hooks)).
 
@@ -100,7 +119,7 @@ Flags:
 | `--uninstall` | Remove our links, the store, and the settings and config edits setup made. Put back the skills and plugins setup replaced. |
 | `--purge` | `--uninstall`, and delete `~/.kaito` too. |
 
-`KAITO_ANSWERS="perms=y,nudge=n"` answers prompts by key (`codegraph`, `gitignore`, `perms`, `nudge`, `ponytail`, `codexwrite`, `capture`, `tasks_manager`, `tasks_memory`, `tasks_vault`, `tasks_boards`, `tasks_discover`, `tasks_change`). It beats `--yes`. Secrets are never taken from it.
+`KAITO_ANSWERS="perms=y,ponytail=n"` answers prompts by key (`codegraph`, `gitignore`, `perms`, `ponytail`, `codexwrite`, `capture`, `tasks_manager`, `tasks_memory`, `tasks_vault`, `tasks_boards`, `tasks_discover`, `tasks_change`). It beats `--yes`. Secrets are never taken from it.
 
 Upgrades are automatic. At the start of a task `helpmekaito` looks for a newer release, at most once a day, moves your clone to that release tag and runs `./setup --upgrade` in the background, so your task does not wait. A later task says what changed. It never asks. To be asked first or to turn it off: `sh ~/.kaito/store/helpmekaito/scripts/kaito-self.sh mode ask` or `mode off`. Or say "upgrade kaito" in chat. If you `git pull` by hand, run `./setup` again.
 
@@ -621,6 +640,10 @@ Generated by `node tools/build-catalog.mjs` from each `bundle.json`. Edit those 
 - Some research skills use optional MCP servers for citation checks. They run without them.
 - Research scripts need Python 3.10 or newer. `grant-finder`, `literature-review` and `requesting-peer-review` mention upstream `research-skills/` files that are not bundled; they fall back to live search.
 - Memory is read-only on Codex unless you allow `~/.kaito` as a writable root in setup.
+- Grok Build reads `AGENTS.md` from the project up to the repo root; whether it reads `~/.grok/AGENTS.md` is not verified, and kaito installs no Grok hooks yet.
+- Codex and Cursor keep no memory files, so there is nothing of theirs to import. Cursor has no global rules file; its session hook carries the precedence block.
+- The stale-target check runs in Claude Code only, on MCP write tools for Sheets, Drive, Docs, Gmail and Linear. It asks; it does not block. Long Google file ids are never stored in memory, so it matches by name.
+- In a folder of repos, memory loads for up to five repos that kaito knows, or the ones the task names. Project writes still need you to `cd` into one repo.
 - `helpmekaito` only delegates to models your machine can reach. Other vendors need their CLI (`codex`, `cursor-agent`, `opencode`, `gemini`) or an API key. Tiers come from a rule on the model family name; a model the rule cannot place (Grok, most open-weight ids) falls back to the host's model.
 - Ollama is a local runner for bulk drafts and translation (`kaito-ollama.mjs`). It needs a running Ollama server (`OLLAMA_HOST`) and at least one pulled model; the `ollama` CLI is not required. Small local models need a native read for Bengali or Hindi.
 - The usage report's prices are list-price estimates from a file refreshed at each release, not a bill. Cursor usage cannot be read, so Cursor token counts in the task log are estimates from the bytes loaded.

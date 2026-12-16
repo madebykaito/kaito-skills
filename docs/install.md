@@ -85,7 +85,7 @@ Setup asks before each optional step. With no terminal, or with `--yes`, it take
 | `--uninstall` | Remove the links, the store, and the settings edits setup made. Put back the skills and plugins setup replaced. |
 | `--purge` | `--uninstall`, and delete `~/.kaito` too. |
 
-`KAITO_HOME` moves the store and config (default `~/.kaito`). `KAITO_ANSWERS="perms=y,nudge=n"` answers prompts by key, which is handy for scripts. Prompt capture is off unless you say yes when asked or pass `--capture on`; see [prompt capture](../README.md#prompt-capture-telemetry-and-the-weekly-review).
+`KAITO_HOME` moves the store and config (default `~/.kaito`). `KAITO_ANSWERS="perms=y,ponytail=n"` answers prompts by key, which is handy for scripts. Prompt capture is off unless you say yes when asked or pass `--capture on`; see [prompt capture](../README.md#prompt-capture-telemetry-and-the-weekly-review).
 
 ## Learning-loop hooks
 

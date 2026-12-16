@@ -29,7 +29,7 @@ Trivial: answer directly. Else one skill or a chain. A skill the user names wins
 
 ## 2. Domain
 
-Read one `references/domains/<name>.md`, a second only if the request spans two. A chain: [recipes.md](references/recipes.md) first. A row linking `../bundles/<b>.md` is a bundle index: read it, pick the member, never a second per part.
+Read one `references/domains/<name>.md`, a second only if the request spans two. A chain: [recipes.md](references/recipes.md) first. A row linking `../bundles/<b>.md` is a bundle index: pick the member, never a second per part.
 
 - `writing`: marketing copy, headlines, prose edits, AI tone
 - `frontend`: building or polishing UI, React, Tailwind
@@ -53,11 +53,11 @@ Three skills or one recipe at most, six per task. Use the domain's overlap rules
 
 Before step 5; never read handoff files by hand: `sh $M pillars load --skill <skill> --after-hook --task "<prompt>" --session <sid> --tier <model> [--plan "<line>"] [--chain <a,b>] [--parallel <n>]`. Drop `--after-hook` if no hook printed `user rules` this session. Add `--pillars entities` for a named business or product, `voice` to draft in the user's name, `prompt-log` for a terse prompt. It records the route.
 
-Multi-part: a one or two line plan (skill, model per part, what runs in parallel); none for small tasks. Use the cheapest tier in `preferences` "Delegating to other agents" that does each part well; split only independent work ([models.md](references/models.md) to hand off). Ask only what is off record and costly to guess, in one batch; else name a default. Retry only once the cause is found; stop after two failed attempts and report.
+Multi-part: a one or two line plan (skill, model per part, what runs in parallel); none for small tasks. Use the cheapest tier in `preferences` "Delegating to other agents" that does each part well; split only independent work ([models.md](references/models.md) to hand off). Ask only what is costly to guess, in one batch; else name a default. Retry only once the cause is found; stop after two failed attempts and report.
 
 ## 5. Run
 
-`Route: <skill> then <skill>. Model: <this session | model via runner, why>.` Load each skill and follow it; its handoffs win.
+`Intent: <the user's goal, one line>. Route: <skill> then <skill>. Model: <this session | model via runner, why>.` Load each skill and follow it; its handoffs win.
 
 - Claude: the Skill tool by name (plugin skills too); refused or unknown: by path.
 - By path: `sh $K/kaito-path.sh <skill>` (other hosts add `--host codex`), read and follow it. Exit 1: missing, say `./setup`. 3: user-only. 4: needs Claude (hooks).
@@ -71,5 +71,5 @@ Then `sh $M closeout saved|nothing_to_save|skipped --session <sid>`, `vote <id> 
 ## Rules
 
 - Commits, PRs, releases: git user only, no AI `Co-Authored-By` or "Generated with" lines.
-- "What can you do": the domains, one line each, then ask.
+- "What can you do": the domains, one line each.
 - Adding or removing a skill: `scripts/check-routes.sh` must print `routes ok`.

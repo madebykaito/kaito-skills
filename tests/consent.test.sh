@@ -1,7 +1,7 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
 J="$REPO/helpmekaito/scripts/kaito-json.mjs"
-NUDGE='For design, motion, copy, SEO, video, media, research or code-quality work, load helpmekaito first.'
+NUDGE='# kaito comes first'
 
 mk_repo() {
   R="$(mktemp -d)/kaito-skills"
@@ -61,22 +61,53 @@ Read(~/.kaito/**)' left
 
 test_nudge_block_roundtrip() {
   mk_home; mk_repo
-  mkdir -p "$HOME/.claude"; printf '# mine\nkeep' > "$HOME/.claude/CLAUDE.md"
+  mkdir -p "$HOME/.claude" "$HOME/.codex"; printf '# mine\nkeep\n' > "$HOME/.claude/CLAUDE.md"
   cp "$HOME/.claude/CLAUDE.md" "$HOME/orig"
-  KAITO_ANSWERS=nudge=y run_setup; KAITO_ANSWERS=nudge=y run_setup
+  run_setup; run_setup
   for f in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md"; do
     assert_eq "$(grep -cxF '<!-- kaito:begin -->' "$f")" 1 begin
+    assert_eq "$(sed -n 1p "$f")" '<!-- kaito:begin -->' first
     grep -qxF "$NUDGE" "$f" || exit 1
   done
+  assert_eq "$(sed -n '$p' "$HOME/.claude/CLAUDE.md")" keep kept
   run_setup --uninstall
-  printf '\n' >> "$HOME/orig"
   cmp "$HOME/.claude/CLAUDE.md" "$HOME/orig" || { cat "$HOME/.claude/CLAUDE.md"; exit 1; }
-  ! grep -q kaito "$HOME/.codex/AGENTS.md" || exit 1
+  assert_no "$HOME/.codex/AGENTS.md"
 }
 
-test_nudge_default_no() {
+test_precedence_always_written() {
   mk_home; mk_repo; run_setup
-  assert_no "$HOME/.claude/CLAUDE.md"; assert_no "$HOME/.codex/AGENTS.md"
+  grep -qxF "$NUDGE" "$HOME/.claude/CLAUDE.md" || exit 1
+  grep -q 'win any conflict' "$HOME/.claude/CLAUDE.md" || exit 1
+  assert_no "$HOME/.codex/AGENTS.md"; assert_no "$HOME/.grok/AGENTS.md"
+  run_setup --uninstall
+  assert_no "$HOME/.claude/CLAUDE.md"
+}
+
+test_old_nudge_moves_to_the_top() {
+  mk_home; mk_repo; mkdir -p "$HOME/.claude"
+  printf '# mine\n<!-- kaito:begin -->\nFor design work, load helpmekaito first.\n<!-- kaito:end -->\n' > "$HOME/.claude/CLAUDE.md"
+  run_setup
+  f="$HOME/.claude/CLAUDE.md"
+  assert_eq "$(grep -cxF '<!-- kaito:begin -->' "$f")" 1 once
+  assert_eq "$(sed -n 1p "$f")" '<!-- kaito:begin -->' first
+  grep -qxF '# mine' "$f" || exit 1
+  ! grep -qxF 'For design work, load helpmekaito first.' "$f" || exit 1
+}
+
+test_grok_block_only_when_dir_exists() {
+  mk_home; mk_repo; mkdir -p "$HOME/.grok"; run_setup
+  grep -qxF "$NUDGE" "$HOME/.grok/AGENTS.md" || exit 1
+  run_setup --uninstall
+  assert_no "$HOME/.grok/AGENTS.md"
+}
+
+test_auto_memory_off_and_restored() {
+  mk_home; mk_repo; mkdir -p "$HOME/.claude"; echo '{"autoMemoryEnabled":true}' > "$(S)"
+  run_setup
+  assert_eq "$(node "$J" get "$(S)" autoMemoryEnabled)" false off
+  run_setup --uninstall
+  assert_eq "$(node "$J" get "$(S)" autoMemoryEnabled)" true restored
 }
 
 ss() { node "$J" get "$(S)" hooks.SessionStart; }
@@ -144,7 +175,7 @@ test_nudge_symlinked_file_survives() {
   mk_home; mk_repo
   mkdir -p "$HOME/.claude" "$HOME/dots"; echo mine > "$HOME/dots/c.md"; chmod 640 "$HOME/dots/c.md"
   ln -s "$HOME/dots/c.md" "$HOME/.claude/CLAUDE.md"
-  KAITO_ANSWERS=nudge=y run_setup
+  run_setup
   [ -L "$HOME/.claude/CLAUDE.md" ] && assert_eq "$(readlink "$HOME/.claude/CLAUDE.md")" "$HOME/dots/c.md" target
   grep -qxF "$NUDGE" "$HOME/dots/c.md" || exit 1
   run_setup --uninstall
@@ -158,7 +189,7 @@ test_inline_marker_mention_kept() {
   mkdir -p "$HOME/.claude"
   printf 'see <!-- kaito:begin --> in docs\nkeep me\n' > "$HOME/.claude/CLAUDE.md"
   cp "$HOME/.claude/CLAUDE.md" "$HOME/orig"
-  KAITO_ANSWERS=nudge=y run_setup
+  run_setup
   assert_eq "$(grep -cxF '<!-- kaito:begin -->' "$HOME/.claude/CLAUDE.md")" 1 added
   run_setup --uninstall
   cmp "$HOME/.claude/CLAUDE.md" "$HOME/orig" || { cat "$HOME/.claude/CLAUDE.md"; exit 1; }
