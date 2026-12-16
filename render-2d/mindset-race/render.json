@@ -1,4 +1,20 @@
 {
   "version": 1,
-  "use": "make a mindset race video"
+  "use": "make a four-lane stickman mindset race Short",
+  "engine": "canvas",
+  "needs": ["python3", "chrome", "ffmpeg"],
+  "accounts": [],
+  "setup": "python3 scripts/setup.py --install",
+  "story": "<story>/story.json (python3 scripts/new_story.py <story> --title \"WHO CROSSES THE ^ICE?^\", or copy examples/thin_ice/story.json)",
+  "render": "python3 scripts/plan.py {story} && python3 scripts/render.py {story} frames && python3 scripts/encode.py {story} && mkdir -p {out} && cp {story}/out/*.mp4 {out}/",
+  "draft": null,
+  "proof": {
+    "cmd": "mkdir -p \"$KIT_OUT/story\" && cp examples/thin_ice/story.json \"$KIT_OUT/story/\" && python3 scripts/plan.py \"$KIT_OUT/story\" && python3 scripts/render.py \"$KIT_OUT/story\" frames && python3 scripts/encode.py \"$KIT_OUT/story\" --crf 28",
+    "out": "story/out/thin_ice.mp4"
+  },
+  "voice": "none",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": ["story", "comedy", "loop", "motivation"],
+  "look": "Dark scenes, four stacked lanes of glowing white stick figures, typed one-line thoughts, red glow and light burst"
 }

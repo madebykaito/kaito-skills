@@ -156,3 +156,4 @@ Then check every picture for garbled text, broken hands, colour where there shou
 - **A straight line vanished in a drawing:** keep shapes inside `K.scene(...)`, which adds the ink filters with a fixed region.
 - **The voice is too slow or fast:** change `target_wpm` or `voice.speed`; `voice` re-reads it for free.
 - **Windows paths:** if `DARK_STORY_HOME` is long, setup asks for a short one (the voice package has deep folders).
+- **Setup fails with CERTIFICATE_VERIFY_FAILED** (python.org Python on a Mac): run `Install Certificates.command` from the Python folder in Applications, or set `SSL_CERT_FILE=/etc/ssl/cert.pem`, then run `setup.py` again.

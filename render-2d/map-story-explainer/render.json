@@ -1,4 +1,20 @@
 {
   "version": 1,
-  "use": "make a map story explainer video"
+  "use": "make a 40 second paper-map explainer about a true story",
+  "engine": "canvas",
+  "needs": ["python3", "chrome", "ffmpeg"],
+  "accounts": [],
+  "setup": "python3 scripts/setup.py --install --get-kokoro",
+  "story": "<story>/story.json (python3 scripts/new_story.py <story> --title \"The Louisiana Purchase\", or copy examples/berlin_wall/story.json)",
+  "render": "python3 scripts/voice.py {story} --engine kokoro --voice bm_george --line-gap 0.75 && python3 scripts/plan.py {story} && python3 scripts/render.py {story} frames && python3 scripts/sound.py {story} --no-music --no-sfx && python3 scripts/encode.py {story} && mkdir -p {out} && cp {story}/out/*.mp4 {out}/",
+  "draft": null,
+  "proof": {
+    "cmd": "mkdir -p \"$KIT_OUT/story\" && cp examples/berlin_wall/story.json \"$KIT_OUT/story/\" && python3 scripts/voice.py \"$KIT_OUT/story\" --engine silent && python3 scripts/plan.py \"$KIT_OUT/story\" && python3 scripts/render.py \"$KIT_OUT/story\" frames && python3 scripts/encode.py \"$KIT_OUT/story\" --silent --crf 28",
+    "out": "story/out/berlin_wall_16x9.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "python3 scripts/voice.py {story} --engine file --file voice/voice.wav --line-gap 0.75",
+  "aspect": "16:9",
+  "fits": ["explainer", "history", "geography", "story"],
+  "look": "Engraved map on old paper, yellow highlighted country, torn caption card, ransom-note numbers, paper stickers"
 }

@@ -72,6 +72,10 @@ def get(url, dest):
             os.replace(dest + ".part", dest)
             return "got"
         except Exception as e:
+            if "CERTIFICATE_VERIFY_FAILED" in str(e) and shutil.which("curl"):   # python.org builds on macOS ship no CA bundle
+                if subprocess.run(["curl", "-fsSL", "-o", dest + ".part", url]).returncode == 0:
+                    os.replace(dest + ".part", dest)
+                    return "got"
             print("  retry", attempt + 1, os.path.basename(dest), e)
             time.sleep(2 + 3 * attempt)
     return "FAILED"

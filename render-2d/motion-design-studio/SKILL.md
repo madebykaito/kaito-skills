@@ -7,9 +7,7 @@ description: Direct, animate, render and quality-check short product films, app 
 
 Deliver the playable movie when the user asks for a video. If they ask only for a storyboard, prompt, source file or critique, stay within that scope. Match their language and preserve approved choices through revisions.
 
-This file works on its own. The optional ZIP adds an editable ten-second example and a frame checker. If only this Markdown file is present, implement the process below in the project using the available renderer.
-
-To use it with a skill-aware agent, place the folder `motion-design-studio` in the agent's skills directory with `SKILL.md` at its root. With only this file, create that folder first. You can also attach the file to a coding session and ask the agent to follow it for a single project.
+This skill ships an editable ten-second example (`scripts/render.py`, `scripts/sculpture.py`, `example.json`) and a frame checker (`scripts/audit.py`). Use them as the renderer, or implement the process below with the project's own stack.
 
 ## Start with the change the viewer should see
 
@@ -85,7 +83,7 @@ Use the same timeline for all layouts. If the source is flattened and a clean re
 
 ## Optional working example
 
-The ZIP includes a fictional storefront, sample prices, a procedural 3D object, short contact sounds and an export checker. It works offline after setup. Run the following in a writable copy of the skill folder. The tested setup uses Python 3.12 with FFmpeg and ffprobe on PATH, including libx264 and AAC support. The example uses a locally installed sans serif. No GPU, account, model or paid service is required.
+The skill folder includes a fictional storefront, sample prices, a procedural 3D object, short contact sounds and an export checker. It works offline after setup. Run the following in a writable copy of the skill folder. The tested setup uses Python 3.12 with FFmpeg and ffprobe on PATH, including libx264 and AAC support. The example uses a locally installed sans serif. No GPU, account, model or paid service is required.
 
 ```sh
 python -m pip install -r requirements.txt
