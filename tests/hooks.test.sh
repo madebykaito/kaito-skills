@@ -188,6 +188,40 @@ test_cursor_session_start_carries_precedence() {
   echo "$out" | grep -q 'kaito comes first' || { echo "$out"; exit 1; }
 }
 
+# Grok Build: camelCase input, "grok" after the event. The Claude and Cursor copies Grok also runs stay silent.
+ginp() { printf '{"sessionId":"%s","cwd":"%s","workspaceRoot":"%s","hook_event_name":"%s"%s}' "$1" "$P" "$P" "$2" "${3:-}"; }
+gev() { (cd "$P" && printf '%s' "$2" | GROK_SESSION_ID=g-1 GROK_HOOK_EVENT=x node "$HOOK" "$1" grok); }
+test_grok_hooks() {
+  mk_home; proj app
+  out=$(gev SessionStart "$(ginp g-1 SessionStart)") || exit 1
+  assert_eq "$out" '' grok_session_start_prints_nothing
+  node -e 'const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.exit(s["g-1"] && s["g-1"].co ? 0 : 1)' "$KAITO_HOME/closeout/sessions.json" || { echo "session not bound"; exit 1; }
+  mem pillars load --skill qa --task 'check the page' --session g-1 --tier haiku > /dev/null 2>&1 || mem telemetry route --session g-1 --skill qa --tier haiku > /dev/null || exit 1
+  node --input-type=module -e "import { Ledger, sessionCo } from '$LEDGER'; const K = process.env.KAITO_HOME; new Ledger(sessionCo(K, 'g-1'), { config: K + '/config.json', khome: K }).route('qa', 'g-1');" || exit 1
+  # a compat copy (no grok word) under Grok does nothing, and does not use up the gate
+  out=$(cd "$P" && printf '%s' "$(ginp g-1 Stop)" | GROK_SESSION_ID=g-1 node "$HOOK" Stop) || exit 1
+  assert_eq "$out" '' compat_copy_silent
+  out=$(gev Stop "$(ginp g-1 Stop ',"reason":"session_end"')") || exit 1
+  assert_eq "$out" '' session_end_stop_skipped
+  out=$(gev Stop "$(ginp g-1 Stop ',"stopHookActive":true')") || exit 1
+  assert_eq "$out" '' stop_hook_active
+  out=$(gev Stop "$(ginp g-1 Stop ',"reason":"end_turn"')") || exit 1
+  printf '%s' "$out" | node -e 'const o = JSON.parse(require("fs").readFileSync(0, "utf8")); process.exit(o.decision === "block" && /--session g-1/.test(o.reason) ? 0 : 1)' || { echo "stop: $out"; exit 1; }
+  out=$(gev Stop "$(ginp g-1 Stop ',"subagentType":"explore"')") || exit 1
+  assert_eq "$out" '' subagent
+}
+
+test_grok_install_and_uninstall() {
+  mk_home
+  f="$HOME/.grok/hooks/kaito.json"
+  assert_eq "$(node "$HOOK" install "$f" grok /x/kaito-hook.mjs)" installed install
+  assert_eq "$(node "$HOOK" install "$f" grok /x/kaito-hook.mjs)" unchanged again
+  node -e 'const h = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).hooks; const ev = Object.keys(h).sort().join(","); const ok = ev === "SessionEnd,SessionStart,Stop,UserPromptSubmit" && Object.values(h).every((g) => g.length === 1 && / grok$/.test(g[0].hooks[0].command) && g[0].hooks[0].timeout > 0); process.exit(ok ? 0 : 1)' "$f" || { cat "$f"; exit 1; }
+  assert_eq "$(node "$HOOK" uninstall "$f" grok)" removed uninstall
+  grep -q 'kaito-hook' "$f" && { cat "$f"; exit 1; }
+  return 0
+}
+
 test_hooks_never_fail() {
   mk_home; proj app
   for e in SessionStart UserPromptSubmit Stop PreCompact SessionEnd PreToolUse Bogus; do

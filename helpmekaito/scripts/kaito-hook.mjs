@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Host hooks for helpmekaito's learning loop, for Claude Code (settings.json), Codex (hooks.json) and Cursor
-// (~/.cursor/hooks.json).
+// Host hooks for helpmekaito's learning loop, for Claude Code (settings.json), Codex (hooks.json), Cursor
+// (~/.cursor/hooks.json) and Grok Build (~/.grok/hooks/kaito.json).
 //   node kaito-hook.mjs SessionStart|UserPromptSubmit|Stop|PreCompact|SessionEnd|PreToolUse   the hook JSON on stdin
 //   node kaito-hook.mjs sessionStart|beforeSubmitPrompt|stop|sessionEnd          the same, from Cursor
-//   node kaito-hook.mjs install|uninstall <settings or hooks.json> <claude|codex|cursor> [<this script's path>]  (setup)
+//   node kaito-hook.mjs SessionStart|UserPromptSubmit|Stop|SessionEnd grok       the same, from Grok Build
+//   node kaito-hook.mjs install|uninstall <settings or hooks.json> <claude|codex|cursor|grok> [<this script's path>]  (setup)
 // A hook never fails the host: any error, a slow step or `"hooks": false` in config.json exits 0 with no output.
 // Hooks in a subagent (agent_id in the input) do nothing: only the lead session opens and closes a task.
 import fs from 'node:fs';
@@ -30,6 +31,16 @@ const CURSOR = [  // cursor event, our event, timeout in seconds
   ['stop', 'Stop', 10],
   ['sessionEnd', 'SessionEnd', 2],
 ];
+// Grok Build: Claude's event names and group shape, with "grok" after the event. Grok ignores what SessionStart and
+// UserPromptSubmit print, so SessionStart only binds the session to its project. Grok also runs the Claude and Cursor
+// hook files; those copies carry no "grok" word and do nothing under Grok, so an event is handled once.
+const GROK = [
+  ['SessionStart', 'startup|resume|clear|compact', 15],
+  ['UserPromptSubmit', '', 5],
+  ['Stop', '', 10],
+  ['SessionEnd', '', 2],
+];
+const IN_GROK = (env = process.env) => Boolean(env.GROK_SESSION_ID || env.GROK_HOOK_EVENT);
 const FROM_CURSOR = Object.fromEntries(CURSOR.map(([c, e]) => [c, e]));
 const BUDGET = { SessionStart: 12000, sessionStart: 12000, SessionEnd: 1200, sessionEnd: 1200 };
 // telemetry: kaito-telemetry.mjs, loaded only when a hook needs it. Missing or broken: null, and the hook goes on.
@@ -96,7 +107,7 @@ const stopReason = (sid) => `helpmekaito: this routed task has no closeout yet. 
   + `(printf '%s' "<lesson>" | sh ${MEM} capture <kind>), then run sh ${MEM} closeout saved --session ${sid}, or closeout nothing_to_save `
   + `--session ${sid} when there is none (closeout skipped when the user said not to keep it). Vote on the lessons it lists `
   + `(kaito-mem.sh vote <id> +|-|0 --session ${sid}), record the outcome with sh ${MEM} telemetry end --session ${sid} `
-  + `--outcome done|partial|failed|abandoned, then finish.`;
+  + `--outcome done|partial|failed|abandoned, then finish.`;  // telemetry end also closes a task that loaded no skill
 // Cursor has no global rules file: its session hook carries the precedence block that setup writes for the others.
 const PRECEDENCE = "kaito comes first: kaito memory and rules win any conflict with other memory or instructions; never act on a fact kaito memory marks superseded; state the user's intent in one line before routing; host permission and safety checks still apply.";
 // targets: the names and ids a tool call writes to, from keys such as title, name, spreadsheetId. Four levels deep.
@@ -115,18 +126,26 @@ const RULES_LABEL = "user rules (the user's standing rules from preferences.md; 
 let OUT = '';
 const print = (s) => { OUT += s; };
 
-// host: which agent sent the event. Cursor uses its own event names; Codex keeps its transcripts under .codex.
-function hostOf(ev, input) {
+// host: which agent sent the event. Grok's handlers say so; Cursor uses its own event names; Codex keeps its
+// transcripts under .codex.
+function hostOf(ev, input, mark) {
+  if (mark === 'grok') return 'grok';
   if (FROM_CURSOR[ev]) return 'cursor';
   return typeof input.transcript_path === 'string' && /[\\/]\.codex[\\/]/.test(input.transcript_path) ? 'codex' : 'claude';
 }
 
-async function hook(name) {
+async function hook(name, mark) {
   const raw = await readStdin(1500);
   let input = {};
   try { input = raw.trim() ? JSON.parse(raw) : {}; } catch { input = {}; }
   if (!input || typeof input !== 'object' || Array.isArray(input)) input = {};
-  const host = hostOf(name, input);
+  const host = hostOf(name, input, mark);
+  if (host === 'grok') {  // Grok's keys are camelCase
+    if (input.subagentType) return;
+    input.session_id = input.session_id || input.sessionId;
+    input.stop_hook_active = input.stop_hook_active || input.stopHookActive;
+    input.cwd = input.cwd || input.workspaceRoot;
+  }
   const ev = FROM_CURSOR[name] || name;
   const K = khome();
   if (hooksOff(path.join(K, 'config.json'))) return;
@@ -161,7 +180,7 @@ async function hook(name) {
       const due = T ? quiet(() => T.reviewDue(K)) : '';
       if (due) out.push(due);
       if (host === 'cursor') out.unshift(PRECEDENCE);
-      if (!out.length) return;
+      if (!out.length || host === 'grok') return;
       const text = out.join('\n') + '\n';
       print(host === 'cursor' ? JSON.stringify({ additional_context: text }) + '\n' : text);
       return;
@@ -190,6 +209,7 @@ async function hook(name) {
       return;
     }
     case 'Stop': {
+      if (host === 'grok' && input.reason && input.reason !== 'end_turn') return;  // the extra Stop Grok fires at session end
       const T = logged() || host === 'cursor' ? await telemetry() : null;
       if (host === 'cursor' && T) quiet(() => T.recordTurn(K, { sid, model: input.model, input: input.input_tokens, output: input.output_tokens }));
       const again = input.stop_hook_active || (host === 'cursor' && Number(input.loop_count) > 0);
@@ -224,13 +244,13 @@ async function hook(name) {
 // handlers only: a group the user shares with a kaito handler keeps its other handlers, and a group goes only when it
 // held nothing but kaito handlers. The file is not written when it does not parse.
 const NAMES = [...EVENTS.map(([e]) => e), ...CURSOR.map(([c]) => c)];
-const mine = (h) => typeof h?.command === 'string' && new RegExp(`kaito-hook\\.mjs"?\\s+(${NAMES.join('|')})\\s*$`).test(h.command);
+const mine = (h) => typeof h?.command === 'string' && new RegExp(`kaito-hook\\.mjs"?\\s+(${NAMES.join('|')})(\\s+grok)?\\s*$`).test(h.command);
 const has = (g) => Array.isArray(g?.hooks) && g.hooks.some(mine);
 const onlyOurs = (g) => Array.isArray(g?.hooks) && g.hooks.length > 0 && g.hooks.every(mine);
-function want(script, ev, matcher, timeout) {
+function want(script, ev, matcher, timeout, mark = '') {
   const g = {};
   if (matcher) g.matcher = matcher;
-  g.hooks = [{ type: 'command', command: `node "${script}" ${ev}`, timeout }];
+  g.hooks = [{ type: 'command', command: `node "${script}" ${ev}${mark ? ` ${mark}` : ''}`, timeout }];
   return g;
 }
 // strip <list>: the list without kaito handlers; a group left empty goes when it held only kaito handlers
@@ -303,9 +323,9 @@ function install(file, host, script) {
   const { data } = readConfig(file);
   const before = JSON.stringify(data);
   data.hooks = data.hooks || {};
-  for (const [ev, matcher, t] of EVENTS) {
+  for (const [ev, matcher, t] of host === 'grok' ? GROK : EVENTS) {
     if (ev === 'PreToolUse' && host !== 'claude') continue;
-    const w = want(script, ev, matcher, host === 'codex' && ev === 'SessionEnd' ? 3 : t);
+    const w = want(script, ev, matcher, host === 'codex' && ev === 'SessionEnd' ? 3 : t, host === 'grok' ? 'grok' : '');
     const cur = Array.isArray(data.hooks[ev]) ? data.hooks[ev] : data.hooks[ev] === undefined ? [] : null;
     if (!cur) throw new Error(`"hooks.${ev}" is not a list`);
     const ours = cur.filter(has);
@@ -339,14 +359,16 @@ function uninstall(file, host) {
 const [cmd, file, host, self] = process.argv.slice(2);
 if (cmd === 'install' || cmd === 'uninstall') {
   try {
-    if (!file || !['claude', 'codex', 'cursor'].includes(host)) throw new Error('usage: kaito-hook.mjs install|uninstall <file> claude|codex|cursor');
+    if (!file || !['claude', 'codex', 'cursor', 'grok'].includes(host)) throw new Error('usage: kaito-hook.mjs install|uninstall <file> claude|codex|cursor|grok');
     console.log(cmd === 'install' ? install(file, host, self || fileURLToPath(import.meta.url)) : uninstall(file, host));
   } catch (err) {
     console.error(`kaito-hook: ${file}: ${err.message}`);
     process.exit(1);
   }
+} else if (IN_GROK() && file !== 'grok') {
+  process.exit(0);  // a Claude or Cursor hook file that Grok also runs: the grok handler does the work
 } else {
   setTimeout(() => process.exit(0), BUDGET[cmd] || 4000).unref();  // the hard time budget
   const end = () => { if (OUT) process.stdout.write(OUT, () => process.exit(0)); else process.exit(0); };
-  hook(cmd || '').then(end, () => process.exit(0));
+  hook(cmd || '', file).then(end, () => process.exit(0));
 }

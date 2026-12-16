@@ -4,6 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- Grok Build hooks. `setup` writes `~/.grok/hooks/kaito.json` when `~/.grok` exists; `--no-hooks` and `--uninstall` remove it. `kaito-hook.mjs` reads Grok's camelCase payload. The Claude and Cursor hook files that Grok also runs do nothing under Grok, so an event is handled once.
+- The Grok precedence block in `~/.grok/AGENTS.md` tells the agent to load kaito memory with `kaito-mem.sh where task`, because Grok ignores session-start hook output.
+
+### Fixed
+
+- `telemetry end` no longer fails for a task that loaded no skill. It records a direct route (`helpmekaito`, tier `session`) and ends it. A session whose routes are all ended exits 0 and records nothing.
+- A correction no longer supersedes an entry that agrees with it. A negated entry counts as agreeing; plain facts and lessons it contradicts are still retired.
+- `capture correction --replaces <id>` can name a fact.
+
 ## [2.1.0] - 2026-12-16
 
 Kaito memory and rules now come first in every agent and folder, and the collection adds render kits, marketing skills and a go-to-market domain. Run `./setup` again after upgrading.

@@ -38,6 +38,10 @@ PRECEDENCE='# kaito comes first
 - For design, motion, copy, SEO, video, media, research or code-quality work, load helpmekaito first.
 - Host permission and safety checks still apply.'
 GROK_DIR="$HOME/.grok"
+# Grok Build reads ~/.grok/AGENTS.md as its global rules, but ignores what a SessionStart hook prints. Its block
+# carries one more line, so the agent loads kaito memory itself.
+GROK_PRECEDENCE="$PRECEDENCE
+- At the start of every session run \`sh $KAITO_HOME/store/helpmekaito/scripts/kaito-mem.sh where task\` and follow the rules and lessons it prints."
 J="$REPO/helpmekaito/scripts/kaito-json.mjs"
 SYNC="$REPO/helpmekaito/scripts/kaito-sync.mjs"
 
@@ -706,10 +710,12 @@ precedence_stage() {
   hosts="Claude Code"
   for f in "$HOME/.claude/CLAUDE.md" "$CODEX_DIR/AGENTS.md" "$GROK_DIR/AGENTS.md"; do
     case "$f" in "$CODEX_DIR"/*) [ -d "$CODEX_DIR" ] || continue; hosts="$hosts, Codex" ;; "$GROK_DIR"/*) [ -d "$GROK_DIR" ] || continue; hosts="$hosts, Grok" ;; esac
-    top_block "$f" "<!-- kaito:begin -->" "<!-- kaito:end -->" "$PRECEDENCE"
+    b=$PRECEDENCE; case "$f" in "$GROK_DIR"/*) b=$GROK_PRECEDENCE ;; esac
+    top_block "$f" "<!-- kaito:begin -->" "<!-- kaito:end -->" "$b"
   done
   [ ! -d "$CURSOR_DIR" ] || hosts="$hosts, Cursor (session hook)"
   echo "precedence: kaito memory and rules come first in $hosts."
+  [ ! -d "$GROK_DIR" ] || echo "grok: reads the block from $GROK_DIR/AGENTS.md. Grok ignores session-start hook output, so the block tells it to load kaito memory with kaito-mem.sh where task."
   echo "limits: kaito cannot switch off host permission checks or the sandbox; sends, posts and shared-doc writes still need your approval."
 }
 
@@ -764,8 +770,8 @@ hook_stage() {
   node "$J" add "$SETTINGS" hooks.SessionStart "$e"
 }
 
-# The learning-loop hooks (helpmekaito/scripts/kaito-hook.mjs): Claude Code settings.json, and Codex hooks.json when
-# Codex is here. On by default. --no-hooks, or "hooks": false in config.json, removes them. Groups are ours when their
+# The learning-loop hooks (helpmekaito/scripts/kaito-hook.mjs): Claude Code settings.json, Codex hooks.json when
+# Codex is here, and ~/.grok/hooks/kaito.json when Grok Build is here. On by default. --no-hooks, or "hooks": false in config.json, removes them. Groups are ours when their
 # command runs kaito-hook.mjs; the user's own hooks and settings are left as they are.
 learn_hooks_stage() {
   [ "$HOOKS" = 1 ] || node "$J" set "$CONFIG" hooks false
@@ -786,7 +792,13 @@ learn_hooks_stage() {
     ru=$(node "$hk" install "$CURSOR_DIR/hooks.json" cursor "$hk" 2>/dev/null) || ru=""
     [ "$ru" != installed ] || where="$where and Cursor"
   fi
-  if [ "$r" = installed ] || [ "$rc" = installed ] || [ "$ru" = installed ]; then echo "hooks: learning-loop hooks added for $where. Turn off: ./setup --no-hooks"; fi
+  # Grok Build: its own hook file. An older kaito-hook.mjs has no grok host, and that is not an error.
+  rg=""
+  if [ -d "$GROK_DIR" ]; then
+    rg=$(node "$hk" install "$GROK_DIR/hooks/kaito.json" grok "$hk" 2>/dev/null) || rg=""
+    [ "$rg" != installed ] || where="$where and Grok Build"
+  fi
+  if [ "$r" = installed ] || [ "$rc" = installed ] || [ "$ru" = installed ] || [ "$rg" = installed ]; then echo "hooks: learning-loop hooks added for $where. Turn off: ./setup --no-hooks"; fi
 }
 remove_learn_hooks() {
   hk="$REPO/helpmekaito/scripts/kaito-hook.mjs"
@@ -795,6 +807,11 @@ remove_learn_hooks() {
   node "$hk" uninstall "$SETTINGS" claude >/dev/null || echo "warning: could not remove the kaito hooks from $SETTINGS"
   if [ -f "$CODEX_DIR/hooks.json" ]; then
     node "$hk" uninstall "$CODEX_DIR/hooks.json" codex >/dev/null || echo "warning: could not remove the kaito hooks from $CODEX_DIR/hooks.json"
+  fi
+  if [ -f "$GROK_DIR/hooks/kaito.json" ]; then
+    node "$hk" uninstall "$GROK_DIR/hooks/kaito.json" grok >/dev/null 2>&1 || echo "warning: could not remove the kaito hooks from $GROK_DIR/hooks/kaito.json"
+    # the file is ours: once it holds nothing it goes
+    [ "$(tr -d ' \n' < "$GROK_DIR/hooks/kaito.json" 2>/dev/null)" != "{}" ] || rm -f "$GROK_DIR/hooks/kaito.json"
   fi
   # An older kaito-hook.mjs has no cursor host and so never installed there: its refusal is not an error.
   if [ -f "$CURSOR_DIR/hooks.json" ] && grep -q 'kaito-hook\.mjs' "$CURSOR_DIR/hooks.json"; then

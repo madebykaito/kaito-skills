@@ -43,11 +43,19 @@ test_outcome_retries_and_correction() {
   grep -q 'done|partial|failed|abandoned' "$HOME/err" || exit 1
   at 2026-12-10T10:01:00Z telemetry end --session s-1 --outcome done --retries two 2>/dev/null; assert_eq "$?" 2 bad_retries
   at 2026-12-10T10:01:00Z telemetry route --session 'bad id' --skill qa --tier haiku 2>/dev/null; assert_eq "$?" 2 bad_session
-  at 2026-12-10T10:01:00Z telemetry end --session s-9 --outcome done 2>/dev/null; assert_eq "$?" 1 no_route
   at 2026-12-10T10:02:00Z telemetry end --session s-1 --outcome failed --retries 2 --correction 'no, use pnpm; the token: abc123def456 is wrong' --models 'haiku=1/1' >/dev/null || exit 1
   assert_eq "$(js 'r[1].outcome + " " + r[1].retries')" 'failed 2' recorded
   assert_eq "$(js 'r[1].correction')" 'no, use pnpm; the token: [redacted] is wrong' correction
-  at 2026-12-10T10:03:00Z telemetry end --session s-1 --outcome done 2>/dev/null; assert_eq "$?" 1 already_ended
+  n=$(js 'r.length')
+  out=$(at 2026-12-10T10:03:00Z telemetry end --session s-1 --outcome done) || { echo "second end failed"; exit 1; }
+  assert_eq "$out" 'end: session s-1 has no open route; nothing recorded' already_ended
+  assert_eq "$(js 'r.length')" "$n" nothing_recorded
+  # a session that never routed: a direct route is recorded and ended
+  out=$(at 2026-12-10T10:01:00Z telemetry end --session s-9 --outcome done --models 'haiku=2/1') || { echo "unrouted end failed"; exit 1; }
+  echo "$out" | grep -q '^route: session s-9 seq 1 skill helpmekaito tier session (direct)$' || { echo "$out"; exit 1; }
+  echo "$out" | grep -q '^end: session s-9 seq 1 done' || { echo "$out"; exit 1; }
+  assert_eq "$(js 'r.filter((e) => e.sid === "s-9").map((e) => e.t + (e.direct ? "!" : "")).join(",")')" 'route!,end' direct_route
+  mem telemetry show | grep -q 'helpmekaito' || { mem telemetry show; exit 1; }
 }
 
 test_tokens_from_a_claude_log() {
