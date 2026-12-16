@@ -68,6 +68,8 @@ Better to have 100 great pages than 10,000 thin ones.
 - No duplicate content
 - Genuine utility for users
 
+Require each candidate URL to identify its audience, situation, distinct search task, and data or utility unique to that page. Check competing search results for the expected page type. For data selection and provenance, see [data tiers and patterns](references/data-tiers-and-patterns.md).
+
 ---
 
 ## The 12 Playbooks (Overview)
@@ -193,6 +195,8 @@ Check that the platform can hold the page count, refresh the data, render server
 - [ ] Crawlable
 - [ ] No conflicting noindex
 
+Check a representative set of siblings together before publication. Verify their examples, comparisons, and optional modules depend on the row data. Use a dedicated pilot sitemap to measure indexing and impressions by family before expanding. See [batch review and pruning](references/homogenization-and-pruning.md) for review tests and URL decisions.
+
 ### Post-Launch Monitoring
 
 Track: Indexation rate, Rankings, Traffic, Engagement, Conversion
@@ -241,5 +245,7 @@ Watch for: Thin content warnings, Ranking drops, Manual actions, Crawl errors
 
 - **seo-audit**: For auditing programmatic pages after launch
 - **schema**: For adding structured data
-- **site-architecture**: For page hierarchy, URL structure, and internal linking
+- **website-structure**, **url-structure**, and **internal-links** for hierarchy, paths, and linking
+- **keyword-research** and **keyword-mapping** for intent checks and target URLs
+- **xml-sitemap** for pilot sitemap segmentation
 - **competitors**: For comparison page frameworks

@@ -199,6 +199,8 @@ Create a single source of truth for each competitor with:
 
 ---
 
+Use **competitor-research** when the deliverable is a competitive landscape or search-gap report. For an alternatives page, turn the evidence into a buyer decision aid with a short list of real substitutes, who each serves, the criteria that distinguish them, and when the current option still fits.
+
 ## Research Process
 
 ### Deep Competitor Research
@@ -287,4 +289,4 @@ Claims checked per asset, status counts (current / changed / unverifiable / over
 - **copywriting**: For writing compelling comparison copy
 - **seo-audit**: For optimizing competitor pages
 - **schema**: For FAQ and comparison schema
-- **sales-enablement**: For battle cards and internal sales collateral, decks, and objection docs
+- **competitor-research** for landscape, keyword, content-gap, and backlink research

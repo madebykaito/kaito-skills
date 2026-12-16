@@ -1,0 +1,100 @@
+# Example PMF Skill Toolkit configuration (phased rollout).
+#
+# Demonstrates the phased segment model (schema 1.1+): segments bind to
+# ordered rollout `phases`, exactly one phase is `active` (the current
+# validation focus), and the primary segment lives in the active phase.
+# A product with no staged rollout can omit `phases` entirely — see
+# examples/acme-notes.yaml for the flat primary-wedge form.
+#
+# Run `pmf-skill generate --config examples/acme-tasks.yaml --output out/`
+# to render the corresponding skill package.
+
+schema_version: "1.1"
+
+product:
+  display_name: "Acme Tasks"
+  short_id: "acme-tasks"
+  value_prop: "Turn scattered to-dos into shared, trackable plans your whole team can run from."
+  category: "Team task management (not a generic notes app)"
+  context_doc: "PRODUCT_CONTEXT.md"
+  is_ai_product: false
+
+phases:
+  - id: "solo"
+    display_name: "Solo planning"
+    status: "active"
+    description: "Individuals organize their own tasks and projects (local, no account). Validate that solo capture -> daily use retains before any collaboration."
+  - id: "team"
+    display_name: "Team collaboration"
+    status: "next"
+    description: "Small teams share projects, assign tasks, and track progress together. Validate which team workflow pulls hardest."
+  - id: "marketplace"
+    display_name: "Template marketplace"
+    status: "later"
+    description: "Users publish and discover reusable project templates. Two-sided cold-start and curation become real product surfaces."
+
+segments:
+  - id: "solo-planners"
+    display_name: "Solo planners"
+    is_primary: true
+    phase: "solo"
+    description: "Individuals managing personal projects and side work who want one trusted place for their tasks."
+    locales: ["en", "de"]
+  - id: "small-teams"
+    display_name: "Small product teams"
+    is_primary: false
+    phase: "team"
+    description: "Cross-functional teams of 3-10 coordinating work without heavyweight project tooling."
+    locales: ["en", "de"]
+  - id: "agencies"
+    display_name: "Agencies and consultancies"
+    is_primary: false
+    phase: "team"
+    description: "Client-services teams running many parallel projects who need shared visibility and accountability."
+    locales: ["en", "fr"]
+  - id: "template-creators"
+    display_name: "Template creators"
+    is_primary: false
+    phase: "marketplace"
+    description: "Power users who package their workflows as reusable templates for others to adopt."
+    locales: ["en"]
+
+competitors:
+  - id: "todoist"
+    display_name: "Todoist"
+    url: "https://todoist.com"
+    notes: "Cross-platform personal task manager; strong solo capture, lighter on team project tracking."
+  - id: "things"
+    display_name: "Things"
+    url: "https://culturedcode.com/things/"
+    notes: "Polished Apple-only personal planner; no real-time collaboration."
+  - id: "asana"
+    display_name: "Asana"
+    url: "https://asana.com"
+    notes: "Team work-management platform; powerful but heavyweight for small teams and solo users."
+  - id: "trello"
+    display_name: "Trello"
+    url: "https://trello.com"
+    notes: "Board-based collaboration; simple but thin on structured planning and dependencies."
+
+regions: ["GLOBAL", "US", "GB", "DE", "FR"]
+
+source_seeds:
+  - id: "r-productivity"
+    source_type: "community"
+    url_or_locator: "https://www.reddit.com/r/productivity/"
+    notes: "Mainstream productivity community; solo-phase planners."
+  - id: "r-projectmanagement"
+    source_type: "community"
+    url_or_locator: "https://www.reddit.com/r/projectmanagement/"
+    notes: "Project-management community; team-phase segments."
+
+collectors:
+  - id: "communities"
+  - id: "competitors"
+  - id: "market-behavior"
+  - id: "search-trends"
+
+metadata:
+  author_name: "Acme Tasks Founder"
+  license: "MIT"

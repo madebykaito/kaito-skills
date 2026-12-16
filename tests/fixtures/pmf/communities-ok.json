@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "run": {
+    "run_id": "communities-2026-12-01",
+    "run_date": "2026-12-01",
+    "task": "communities",
+    "task_kind": "pmf_market_collector",
+    "target_segment_or_scope": "the-careful-home-drinker",
+    "decision_objective": "Find where careful home drinkers talk about loose leaf tea.",
+    "recency_scope": "last 12 months",
+    "locale_or_language_scope": "en",
+    "assumptions": []
+  },
+  "quality_summary": {
+    "overall_status": "accepted_finding",
+    "reason_codes": [],
+    "sources_checked": ["forum-thread-1"],
+    "summary": "One forum where buyers compare single-estate Darjeeling."
+  },
+  "sources": [
+    {
+      "id": "forum-thread-1",
+      "title": "Which first flush is worth the price?",
+      "url": "https://forum.example.org/t/first-flush-worth-it",
+      "source_type": "forum",
+      "observed_date": "2026-12-01",
+      "notes": "Read the whole thread."
+    }
+  ],
+  "communities": [
+    {
+      "id": "tea-forum",
+      "name": "Example tea forum",
+      "community_type": "forum",
+      "url_or_identifier": "https://forum.example.org",
+      "audience_fit": "Home drinkers who already buy loose leaf.",
+      "jobs_or_pains_observed": ["Telling a real first flush from a blend"],
+      "problem_frames": ["recurring_production"],
+      "community_norms": "No direct selling; answer questions.",
+      "entry_point": "Answer sourcing questions in threads.",
+      "message_angle": {
+        "origin": "user_originated",
+        "wording_or_angle": "\"I just want to know which garden it came from\"",
+        "funnel_stage": "solution_aware",
+        "channel_context": "Forum thread",
+        "proof_need": "Estate name and harvest date on the tin.",
+        "objection_addressed": "Blends sold as single estate.",
+        "confidence": "medium"
+      },
+      "outreach_risk": "medium",
+      "people_or_profiles_to_ask": [],
+      "evidence_signals": [
+        {"signal": "Buyers ask for the estate name before buying.", "source_ids": ["forum-thread-1"], "confidence": "medium"}
+      ],
+      "quality_gate": {"status": "accepted_finding", "reason_codes": [], "decision_usefulness": "medium", "notes": "One thread; check more."},
+      "source_ids": ["forum-thread-1"],
+      "recommended_action": {"action_type": "community_reply", "action": "Answer one sourcing thread.", "rationale": "Buyers ask this often.", "success_signal": "A reply asks where to buy."}
+    }
+  ],
+  "source_performance": [
+    {"source_id": "forum-thread-1", "usefulness": "medium", "novelty": "medium", "actionability": "medium", "noise_level": "low", "recommended_registry_action": "keep_active", "reason": "On topic."}
+  ],
+  "founder_actions": [
+    {"action_type": "interview", "action": "Ask two thread posters about how they choose.", "rationale": "Learn the buying trigger.", "success_signal": "Two calls booked."}
+  ]
+}

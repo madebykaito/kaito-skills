@@ -1,4 +1,27 @@
 {
   "version": 1,
-  "use": "make a explainer3d reel video"
+  "use": "make a 3D cutaway what-happens-if story reel",
+  "engine": "cloud",
+  "needs": [
+    "python3",
+    "ffmpeg"
+  ],
+  "accounts": [
+    "VIDLAB_API_KEY",
+    "ELEVENLABS_API_KEY"
+  ],
+  "setup": "python3 -m pip install pillow numpy",
+  "story": "script.txt and plan.json beside it (copy plan.example.json: style, cast, shots with say, image, motion); after the cast sheet, cut one ref per character with shots.py crop --box NAME=x1,y1,x2,y2",
+  "render": "D=\"$(dirname {story})\" && python3 scripts/voice.py --script \"$D/script.txt\" --out \"$D/vo\" && python3 scripts/shots.py cast {story} && python3 scripts/shots.py crop {story} --box NAME=x1,y1,x2,y2 && python3 scripts/shots.py images {story} --parallel 10 && python3 scripts/shots.py clips {story} --parallel 9 && python3 scripts/build.py {story} --out {out}/video.mp4",
+  "draft": "python3 scripts/build.py {story} --preview --out {out}/preview.mp4",
+  "proof": null,
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "explainer",
+    "science",
+    "story"
+  ],
+  "look": "Clean 3D cartoon cutaways, motion-blur whips on every cut, word-timed white captions, calm narrator"
 }

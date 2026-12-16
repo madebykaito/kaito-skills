@@ -5,6 +5,14 @@ description: Make the viral "watch this job install itself" reel for any trade o
 
 # Self-install reel
 
+## Accounts (set up before the first run)
+
+- `VIDLAB_API_KEY`: a VidLab account (vidlab.ai), used with `--backend vidlab`.
+- Or a Higgsfield account, used with `--backend hf`: sign in once with `higgsfield auth login` (the CLI keeps its own login, there is no environment variable), or connect the Higgsfield MCP to Claude.
+- One of the two is enough. Real job photos and the stitch step need no account.
+
+This kit is not part of the engine-only render flow: `render-flow` never runs it, and it cannot make a video without the accounts above. Nothing here has been rendered on this repo's test machine.
+
 The reference: an electrician's reel, "How to install / A bathroom fan" (Dec 1 2026, 405,704 likes, 4,071 comments).
 He took photos on the job (old switch, opened box, new box, new switch, attic run, ceiling hole, fan housing, finished fan),
 and an AI video model animated every pair of photos, so the switch pops out, the wire runs itself through the attic and the fan
@@ -223,8 +231,7 @@ the console top", "to the right of the white outlet and not touching it").
 
 `examples/tv-mount/`: mounting a 65 inch TV with an in-wall power kit. 8 step photos (1 generated, 7 edits, 2 of them through
 crop and paste), 7 clips on Wan 3.0 480p, 2 previews, 1 redo (the cord), 32.9 s. `plan.json` is the full plan with every prompt,
-`ledger.jsonl` and `cost.json` the receipt ($1.80 for the reel, $0.53 of one-time model tests), `photos_sheet.jpg` the steps,
-`reel_sheet.jpg` the finished reel at 3 frames a second.
+`ledger.jsonl` and `cost.json` the receipt ($1.80 for the reel, $0.53 of one-time model tests).
 
 ## Files
 

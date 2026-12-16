@@ -1,1 +1,15 @@
-{}
+{
+  "affiliate-marketing": "referrals",
+  "alternatives-page-generator": "competitors",
+  "analytics-tracking": "analytics",
+  "conversion-optimization": "cro",
+  "creator-program": "influencer-marketing",
+  "email-marketing": "emails",
+  "landing-page-generator": "landing-page",
+  "paid-ads-strategy": "ads",
+  "pricing-page-generator": "pricing-page",
+  "product-launch": "launch",
+  "referral-program": "referrals",
+  "retention-strategy": "churn-prevention",
+  "schema-markup": "schema"
+}

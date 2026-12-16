@@ -3,16 +3,12 @@
   "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
   "license": "MIT",
   "skills": [
-    {"name":"community-forum","domain":"seo-marketing","use":"plans authentic multi-forum launches and value-first technical engagement across Hacker News, Indie Hackers,"},
-    {"name":"directory-submission","domain":"seo-marketing","use":"plans and drafts tailored software, SaaS, and AI directory submissions with canonical consistency and UTM"},
-    {"name":"product-hunt-launch","domain":"seo-marketing","use":"plans and executes compliant Product Hunt launches, covering asset specs, maker comments, launch-day triage,"},
-    {"name":"distribution-channels","domain":"seo-marketing","use":"triages owned, earned, paid, and marketplace distribution channels by product ACV and buying cycle, and"},
-    {"name":"email-marketing","domain":"seo-marketing","use":"audits, designs, and implements lifecycle email, newsletters, deliverability (SPF/DKIM/DMARC), and cold-email"},
-    {"name":"employee-generated-content","domain":"seo-marketing","use":"plans and structures founder and employee-generated content (EGC) advocacy programs across LinkedIn and X,"},
-    {"name":"affiliate-marketing","domain":"seo-marketing","use":"designs SaaS and ecommerce affiliate programs, covering commissions, S2S tracking, brand-bidding guards,"},
-    {"name":"creator-program","domain":"seo-marketing","use":"plans and operates ongoing ambassador and UGC creator cohorts, including recruiting, tiered retainers vs"},
-    {"name":"education-program","domain":"seo-marketing","use":"designs student, educator, and campus growth programs covering eligibility verification, abuse controls,"},
-    {"name":"public-relations","domain":"seo-marketing","use":"plans digital PR, founder commentary, journalist pitches, embargoes, reactive quotes, and data studies for"},
-    {"name":"referral-program","domain":"seo-marketing","use":"designs two-sided customer referral loops, incentive unit economics, attribution links, and fraud guardrails"}
+    {"name":"community-forum","domain":"go-to-market","use":"plan Show HN and forum launches and community posts"},
+    {"name":"directory-submission","domain":"go-to-market","use":"submit a product to SaaS, AI and software directories"},
+    {"name":"product-hunt-launch","domain":"go-to-market","use":"plan and run a Product Hunt launch"},
+    {"name":"distribution-channels","domain":"go-to-market","use":"choose and sequence owned, earned and paid channels"},
+    {"name":"employee-generated-content","domain":"go-to-market","use":"run founder and employee LinkedIn or X advocacy"},
+    {"name":"education-program","domain":"go-to-market","use":"design a student and educator discount program"},
+    {"name":"public-relations","domain":"go-to-market","use":"plan digital PR, journalist pitches and press embargoes"}
   ]
 }

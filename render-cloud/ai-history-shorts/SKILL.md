@@ -5,6 +5,14 @@ description: Make an AI history Short (75 to 105 s, 9:16 painted 2D animation) f
 
 # AI History Shorts (ChatCut Workflow)
 
+## Accounts (set up before the first run)
+
+- A ChatCut account with credits. ChatCut Desktop is a free download from `https://chatcut.io/desktop`; sign in to the app before the first run. Frames, clips, voice and music use credits.
+- No environment variable: the kit drives ChatCut Desktop through the agent, and the agent must have ChatCut's tools connected (Step 0).
+- A 76 second Short cost about 52 credits (about $13).
+
+This kit is not part of the engine-only render flow: `render-flow` never runs it, and it cannot make a video without the accounts above. Nothing here has been rendered on this repo's test machine.
+
 Build a finished 75 to 105 second vertical (`1080x1920`, 9:16) painted 2D animated history Short from any true story, driven directly from chat through ChatCut Desktop.
 
 Works the same in Claude Code, Antigravity, Codex, Cursor, or Manus. Any true history story works; Wojtek the bear is included in `prompts/` as the worked example.

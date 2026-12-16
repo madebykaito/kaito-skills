@@ -29,8 +29,8 @@ Under kaito-skills, the user's pillars that helpmekaito loaded (founder, entitie
 | **Paid influencer** | A creator posts sponsored content for a fee | Cash (flat / hybrid) | Reach + a credibility borrow, fast | This skill |
 | **Affiliate creator** | A creator promotes for commission on sales | Performance (CPA/rev-share) | Conversion at scale, low upfront risk | This skill + **referrals** (payout mechanics) |
 | **Gifted / seeding** | Free product, no obligation to post | Product only | Physical DTC, nano/micro, volume | This skill |
-| **Brand ambassador program** | A cohort of ongoing advocates (paid, gifted, or perks) posting over months | Mixed / perks | Sustained presence, community depth | This skill (design below) + **community-marketing** |
-| **Organic advocate** | A customer who already recommends you unprompted | None | Authenticity, cheapest trust | **community-marketing** |
+| **Brand ambassador program** | A cohort of ongoing advocates (paid, gifted, or perks) posting over months | Mixed / perks | Sustained presence, community depth | This skill (design below) |
+| **Organic advocate** | A customer who already recommends you unprompted | None | Authenticity, cheapest trust | **community-forum** for forum engagement |
 
 The further right you go, the more it's about *relationship* than *transaction* — and the cheaper and more durable the trust, but the slower to scale. Most programs blend several (a few paid macro placements for reach + a gifted micro cohort + an affiliate tier for conversion).
 
@@ -65,6 +65,8 @@ For most brands, a portfolio of **micro + nano** partners out-converts one macro
 - **Sponsored-content track record** — do their *ads* still get engagement, or does their audience tune out promos? Ask for past campaign results.
 - **Brand safety** — scroll their last ~3 months. Controversy, competitor conflicts, or off-brand content that would attach to you.
 - **Authenticity of fit** — have they mentioned your category unprompted? A genuine user is worth several cold partners.
+
+Review a consistent sample of recent non-pinned posts for each finalist. Record audience geography and language, view consistency, substantive buyer comments, and disclosure on past sponsored posts. Mark missing audience data for confirmation before committing to a pilot.
 
 ## 2. Outreach
 
@@ -128,6 +130,8 @@ Do **not** script the creator word-for-word — they know their audience better 
 
 Ground the talking points in real proof (reviews, results) — same grounding discipline as **ad-creative**'s inputs. Never hand a creator a claim you can't back.
 
+Before launch, test each placement's UTM link or code and confirm the creator can grant the contracted paid usage in the platform. After publication, check the live post for visible disclosure before truncation, spoken and on-screen disclosure in video, the applicable native disclosure control, and a working authorization code or permission. See [creator approvals and paid usage](references/creator-approvals.md).
+
 ## 6. Measurement & ROI
 
 Influencer marketing suffers from attribution gaps — fix them upfront, before the campaign runs:
@@ -135,23 +139,23 @@ Influencer marketing suffers from attribution gaps — fix them upfront, before 
 - **Unique promo codes** (e.g., `CREATOR20`) — the easiest direct-conversion tracker, and essential for podcasts/video where links aren't clickable.
 - **UTM tracking links** — mandatory on every digital placement; one per creator per placement. Use the fixed pattern for each partner type (newsletter, creator, podcast, affiliate, community) in **analytics** (UTM Patterns by Partner Type), so every deal rolls up the same way.
 - **Vanity / dedicated landing pages** — `yourdomain.com/creatorname` with a personalized welcome; lifts conversion *and* attributes cleanly.
-- **Post-purchase survey** — "How did you hear about us?" catches the halo/branded-search effect that promo codes and last-click miss (much of influencer impact shows up later as branded search and direct — see **attribution** for the blind-spot framework; **ai-seo** when the discovery path was AI search).
+- **Post-purchase survey** asks how buyers heard about the product. Compare responses to promo-code, direct, and branded-search data in **analytics**.
 - **Whitelisting performance** — when you repurpose creator content as ads, that ad's own metrics are a clean read on the creative's real pull.
 
 Judge the program on **cost per qualified outcome and repeat/retained value**, not reach, likes, or "EMV" (earned media value is a vanity number). One nano creator driving 40 real buyers beats a macro placement with a million muted views.
 
 ## Ambassador Program Design
 
-When you want *sustained* presence rather than one-off posts, design a program (this is the structured, paid/perks version of community-marketing's advocate program):
+For sustained creator partnerships, define the term, contribution, and rewards.
 
 1. **Define the tier(s) and the ask** — e.g., 2 posts/month + 1 event; keep it light enough to sustain.
 2. **Build the benefits ladder** — perks that scale with contribution: early access, free/ongoing product, commission (via **referrals**), exclusive swag, revenue share, public recognition, a private channel. Meaningful beats "early access to features."
-3. **Recruit from evidence** — start with people already advocating unprompted (reviews, mentions, community — mine via **customer-research**); a personal 1:1 ask, never a form.
+3. **Recruit from evidence** — start with people already advocating unprompted (reviews, mentions, and community posts); a personal 1:1 ask, never a form.
 4. **Equip them** — referral/affiliate links, shareable assets, 2–3 talking points, the disclosure requirement, a private Slack/Discord.
 5. **Activate on a cadence** — give them something to post about monthly (launches, milestones, challenges); a program with nothing to do dies.
 6. **Track and iterate** — attributed traffic/signups per ambassador (codes + links), and double down on the top decile; graduate strong ambassadors to paid partnerships.
 
-For the community-led, unpaid advocate end of this (badges, recognition, community support), hand off to **community-marketing**; for the affiliate payout rails, **referrals**.
+For the community-led, unpaid advocate end of this (badges, recognition, community support), hand off to **community-forum** when the work concerns forum engagement; for the affiliate payout rails, **referrals**.
 
 ## Common Mistakes
 
@@ -196,17 +200,16 @@ For implementation, see the [tools registry](https://github.com/coreyhaines31/ma
 |------|----------|-------|
 | **SparkToro** | Audience intelligence — where your ICP actually pays attention, and vetting a creator's real audience | [sparktoro.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/sparktoro.md) |
 
-Dedicated creator-discovery/CRM platforms (e.g., Modash, GRIN, Aspire, Upfluence) and creator-sponsorship marketplaces (e.g., Passionfroot) are the category to reach for at scale; add the specific one to the registry when the user adopts it. For pulling a specific creator's recent posts to vet them, use `social-fetch`; for analyzing their content style, `watch-video`.
+Dedicated creator-discovery/CRM platforms (e.g., Modash, GRIN, Aspire, Upfluence) and creator-sponsorship marketplaces (e.g., Passionfroot) are the category to reach for at scale; add the specific one to the registry when the user adopts it. Use a recent sample of public posts and available performance evidence to compare candidates.
 
 For Telegram channels, the vetting options (the public preview with a manual reach check, the admin's built-in statistics, Telegram Ads, analytics catalogs, TGScope) are compared in [references/telegram-channels.md](references/telegram-channels.md#tools).
 
 ## Related Skills
 
 - **referrals** — affiliate/commission tracking and payout rails (the performance side of creator deals)
-- **community-marketing** — community-led advocacy and the unpaid advocate program
+- **employee-generated-content** for an internal founder or employee advocacy program
 - **ad-creative** — repurpose creator content into paid ads (whitelisting); creative review page for sign-off
 - **cold-email** — the creator outreach itself (personalization, deliverability, follow-up)
-- **customer-research** — find existing advocates and ground the talking points
-- **attribution** — reconciling promo-code / UTM / survey / platform numbers; branded-search and direct blind spots that hide influencer impact
-- **ai-seo** — when discovery happened in AI search (citations vs. recommendations)
+- **analytics** for reconciling links, promo codes, surveys, and platform numbers
+- **meta-ads** or **tiktok-ads** for paid amplification setup
 - **social** — organic content strategy the partnerships plug into

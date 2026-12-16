@@ -1,0 +1,9 @@
+{
+  "name": "mkt-strategies-structure",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"seo-strategy","domain":"go-to-market","use":"plan SEO strategy, priorities and roadmap"},
+    {"name":"website-structure","domain":"go-to-market","use":"decide which pages a site needs and their hierarchy"}
+  ]
+}

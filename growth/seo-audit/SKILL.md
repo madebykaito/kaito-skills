@@ -23,7 +23,7 @@ Load the matching reference before auditing that area or writing its findings. U
 | A local business: Google Business Profile, map pack, citations, reviews, location pages | [local-seo.md](references/local-seo.md) | Business Profiles, map pack diagnosis, citations, reviews, and location pages (with profile and page details in two companion files) |
 | Pages stuck in positions 8–20, weak click-through, or shipping a new page | [rankings-push.md](references/rankings-push.md) | Moving positions 8–20 onto page one, fixing weak click-through, and the checklist for shipping a new page |
 | Writing or reviewing copy for recommended fixes; checking content for AI writing patterns | [ai-writing-detection.md](references/ai-writing-detection.md) | Common AI writing patterns to avoid (em dashes, overused phrases, filler words) |
-| AI search optimization (AEO, GEO, LLMO, AI Overviews) | The **ai-seo** skill | Getting cited and recommended in AI answers |
+| AI search optimization (AEO, GEO, LLMO, AI Overviews) | **generative-engine-optimization** | Getting cited and recommended in AI answers |
 
 ## Initial Assessment
 
@@ -78,6 +78,8 @@ Reporting "no schema found" based solely on `web_fetch` or `curl` leads to false
 Once the foundations are sound, the fastest wins are usually pages already ranking in positions 8–20. See [rankings-push.md](references/rankings-push.md) for that workflow and the checklist for shipping new pages.
 
 ---
+
+For technical, on-page, content, and off-page follow-through, use the [audit handoff and recheck guide](references/audit-handoffs.md). Give each finding the affected URL or template, evidence, fix owner, and verification step.
 
 ## Technical SEO Audit
 
@@ -213,10 +215,10 @@ Same format as above
 
 ## Related Skills
 
-- **ai-seo**: For optimizing content for AI search engines (AEO, GEO, LLMO)
+- **generative-engine-optimization** for AI search visibility
 - **link-building**: For closing an authority gap with earned links and mentions
 - **programmatic-seo**: For building SEO pages at scale
-- **site-architecture**: For page hierarchy, navigation design, and URL structure
+- **website-structure** for site hierarchy and **url-structure** for URL conventions
 - **schema**: For implementing structured data
 - **cro**: For optimizing pages for conversion (not just ranking)
 - **analytics**: For measuring SEO performance

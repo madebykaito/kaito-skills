@@ -1,4 +1,26 @@
 {
   "version": 1,
-  "use": "make a self install reel video"
+  "use": "make a job-photos self-install reel for a trade business",
+  "engine": "cloud",
+  "needs": [
+    "python3",
+    "ffmpeg"
+  ],
+  "accounts": [
+    "VIDLAB_API_KEY, or a Higgsfield login (higgsfield auth login)"
+  ],
+  "setup": "python3 -m pip install pillow numpy",
+  "story": "plan.json (copy plan.example.json: job, hook, steps with photos or edits, clips with prompts)",
+  "render": "python3 scripts/gen.py photos {story} --backend vidlab && python3 scripts/gen.py clips {story} --backend vidlab && python3 scripts/stitch.py {story} --out {out}/reel.mp4",
+  "draft": "python3 scripts/gen.py clips {story} --backend vidlab --preview",
+  "proof": null,
+  "voice": "none",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "ad",
+    "product-demo",
+    "loop"
+  ],
+  "look": "Real job-site photos animated so the parts install themselves, black hook box on top, music only"
 }

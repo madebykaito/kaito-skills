@@ -1,4 +1,26 @@
 {
   "version": 1,
-  "use": "make a cinematic ai film video"
+  "use": "make a sad photoreal AI short film with a twist",
+  "engine": "cloud",
+  "needs": [
+    "python3",
+    "ffmpeg"
+  ],
+  "accounts": [
+    "VIDLAB_API_KEY",
+    "ELEVENLABS_API_KEY"
+  ],
+  "setup": "python3 -m pip install pillow numpy",
+  "story": "plan.json (copy plan.example.json: style, cast, voices, music, 12 to 16 shots)",
+  "render": "python3 scripts/voice.py {story} && python3 scripts/shots.py cast {story} && python3 scripts/shots.py images {story} --parallel 10 && python3 scripts/shots.py clips {story} --parallel 14 && python3 scripts/shots.py music {story} && python3 scripts/build.py {story} --out {out}/video.mp4",
+  "draft": "python3 scripts/build.py {story} --preview --out {out}/preview.mp4",
+  "proof": null,
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "story",
+    "ad"
+  ],
+  "look": "35mm photoreal film grade, soft blacks, warm halation, grain, small white serif subtitles, sad piano"
 }

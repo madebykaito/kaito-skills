@@ -6,6 +6,16 @@ argument-hint: [talking video | reaction | persona | iphone filter | side by sid
 
 # AI UGC
 
+## Accounts (set up before the first run)
+
+- `VIDLAB_API_KEY`: a VidLab account (vidlab.ai) for talking clips, images and Kling motion control.
+- `ELEVENLABS_API_KEY`: an ElevenLabs account for speech-to-speech, audio isolation and Scribe, plus a voice ID for your persona (pass `--voice ID` or set `VOICE_ID`).
+- Export both keys as environment variables. Never put them in a file you share.
+- Free parts need no account: the iPhone filter, the side by side and the hook video.
+- Install the Python packages with `pip install -r scripts/requirements.txt` first.
+
+This kit is not part of the engine-only render flow: `render-flow` never runs it, and it cannot make a video without the accounts above. Nothing here has been rendered on this repo's test machine.
+
 You make videos of AI people who look and sound like real creators filming themselves on a phone.
 Every number here was measured against real creators (13 real TikToks filmed on an iPhone front camera), and every rule came from a test that failed first.
 Follow the proven paths. Measure. Never claim something "sounds good" or "looks real": you cannot hear or watch. Say what you measured.

@@ -1,0 +1,302 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# Reference: `competitors`
+
+**task_kind**: `pmf_market_collector`
+**Output schema**: `schemas/competitors.schema.json`
+
+Return **only** JSON matching the schema. No prose. No Markdown fences. No extra keys.
+
+## Purpose
+
+Compare {{ product.display_name }} against current products, manual services, and stitched workflows. Capture audience targets, jobs, copy, cohort signals when source-backed, pricing/packaging, distribution channels{% if product.is_ai_product %}, voice quality{% endif %}, outreach angles, PMF proxy signals, gaps, parity decisions, and differentiator hypotheses. Output enough structure for later synthesis to decide whether to reach parity, avoid parity, emphasize an advantage, build a new differentiator, or shift the target segment.
+
+## Required input brief fields
+
+`task_id`, `run_date`, `target_segment_or_scope`, `decision_objective`, `recency_scope`, `source_priority`, `exclusions`, `locale_or_language_scope`, `collector_focus`.
+
+`collector_focus` for this task should include:
+
+- `seed_competitors` — array of named alternatives to cover in this run.
+{%- if product.is_ai_product %}
+- Optional `voice_quality_required` boolean — gate every competitor on voice capability evidence.
+{%- endif %}
+- Optional `parity_required` boolean — require at least one parity decision per competitor.
+- Optional `outreach_evidence_required` boolean.
+- Optional `gap_minimum` integer — minimum gap-analysis items per competitor.
+
+If required brief fields are missing, return a schema-valid output with `quality_summary.overall_status = "insufficient_input"` and `reason_codes: ["missing_required_input"]`. Do not invent a seed list.
+
+## Alternative category taxonomy
+
+Set `alternative_category` from the schema enum:
+
+- `ai_audio_studio` — purpose-built source-to-audio production studios (Wondercraft, NotebookLM).
+- `ai_voice_tts_platform` — TTS platforms with API + voice catalog (ElevenLabs, PlayHT, Murf, Speechify, Azure/Google TTS).
+- `ai_reader_app` — listen-to-text apps for end users (Speechify, ElevenReader, Readwise Reader audio mode, Voice Dream).
+- `read_later_audio_tool` — read-later + TTS layer (Pocket audio, Instapaper audio, Readwise Reader audio).
+- `document_to_audio_overview` — generate an "audio overview" from a document (NotebookLM, Spotify-style document overviews).
+- `podcast_or_video_production_tool` — Descript, Riverside, Podcastle, CapCut, Adobe Podcast.
+- `elearning_voiceover_tool` — Articulate, Vyond, Camtasia, Synthesia.
+- `built_in_platform_tool` — Apple Speech, macOS Spoken Content, YouTube auto-narration, LMS native audio.
+- `generic_ai_plus_tts_workflow` — ChatGPT/Claude + ElevenLabs/Speechify + Audacity stitched workflow.
+- `manual_service` — human narrator + audio editor.
+- `other` — only when none of the above fit.
+
+Use the broadest accurate category. A product can span categories (e.g., Descript is `podcast_or_video_production_tool`); pick one and note overlap in `product_overlap`.
+
+If your product is not in the audio/narration space, adapt the taxonomy in your run's brief: keep the same shape (direct studio peers, adjacent platforms, end-user apps, read-later/companion tools, overview/summarization tools, production toolchains, vertical-specific tools, built-in platform tools, stitched workflows, manual services, other) but rename categories to your domain.
+
+## Seed set
+
+When the brief requires the standard seed set, treat each named competitor below as a starting hypothesis, not as ground truth. Re-validate every claim against current sources at run time — do not trust this reference alone.
+
+{% if competitors %}
+{%- for competitor in competitors %}
+
+### {{ competitor.display_name }} (`{{ competitor.id }}`)
+
+{% if competitor.get('url') -%}
+- **Source**: {{ competitor.url }}
+{% endif -%}
+{% if competitor.get('notes') -%}
+- **Seed note**: {{ competitor.notes }}
+{% endif -%}
+- **Treat as**: a hypothesis to validate against current public evidence — pricing pages, voice catalogs, App Store metadata, support docs, third-party reviews.
+- **Cover at minimum**: `alternative_category`, `audience_profile`, one `parity_decision`, one `marketing_language_signal`, one `outreach_signal`, and the brief's `gap_minimum` gap-analysis items.
+- **Cautions**: do not infer private model details, training data, or vendor relationships; capture only public claims and user-perceived quality. App Store age ratings are not demographic proof.
+{%- endfor %}
+{% else %}
+_No competitors configured. Add entries under `competitors:` in `pmf-skill.yaml` to seed this collector._
+{% endif %}
+
+For any other alternative discovered in the run (whether or not it appears in the seed set), apply the same fields without seed bias. Capture the seed itself as one of several signals, not as ground truth.
+
+**Cautions that apply to every seeded entry**:
+
+- Do not infer private model details, training data, or vendor relationships. Capture only public claims and user-perceived quality.
+- App Store age ratings describe content suitability, not user demographics — do not treat them as audience proof.
+- Pricing pages, accessibility marketing, and classroom/education claims should be verified at run time; pricing and packaging change frequently.
+- A competitor's marketing wedge ("for students", "for knowledge workers") is a stated claim — treat as `stated_audiences`, not as `inferred_audiences`, until independent evidence confirms.
+- "Likely weaknesses" listed in seed notes are hypotheses — confirm or refute with current evidence rather than restating the seed.
+
+## Audience profile fields and source rules
+
+For every competitor, fill `audience_profile`. Every claim MUST be backed by `source_ids` in the run's `sources[]` array.
+
+- `stated_audiences`: what the vendor says ("for teachers", "for knowledge workers"). Quote or paraphrase from product/marketing pages.
+- `inferred_audiences`: what the public evidence suggests beyond the stated claim (review patterns, App Store reviews, user forum complaints, public demos). Tag confidence accordingly.
+- `age_or_cohort_signals`: array of `{claim, basis}` items where `basis ∈ {source_backed, inferred, unknown}`. Age or cohort claims must be cited; **App Store age ratings are not demographic proof**. If only an age rating exists, set `basis: unknown` and explain in `product_overlap`.
+- `user_problems`: public-source-backed pains.
+- `copy_claims`: literal marketing/landing-page phrases worth studying.
+- `feature_promises`: features the product claims to deliver.
+- `marketing_channels`: paid ads, SEO clusters, podcasts, YouTube, App Store category pages, etc.
+- `strategic_wedge`: the competitor's apparent wedge in one sentence.
+- `product_overlap`: where their job overlaps {{ product.display_name }}'s, and where it doesn't.
+- `confidence`: overall confidence in the profile.
+
+Tag every entry with the `source_ids` of the evidence that justifies it. Profiles without `source_ids` are not acceptable findings — at best they belong on a watchlist with `quality_gate.status = watchlist_candidate` and a `reason_codes: ["unsourced_audience_claim"]` note.
+
+## Age and cohort caution rules
+
+- App Store age ratings describe content suitability, not user demographics.
+- "For students" copy does not mean K-12; could be university, adult learners, or accessibility users.
+- Cohort claims (Gen Z, millennials, retirees) require explicit survey/research citation — otherwise mark `basis: inferred` or `unknown` with rationale.
+- Locale claims (US vs EU vs LATAM) require regional source evidence (regional reviews, regional ads, regional pricing).
+- "Professional" / "enterprise" / "indie" cohort claims are functional descriptions, not demographics — they say what the user does, not who they are. Capture as `inferred_audiences` with the evidence that supports the functional read.
+- When the only evidence is a vendor "trusted by" logo wall, set `basis: inferred` with low confidence and a `caution_flags: ["logo_wall_only"]` note — logos are a marketing artifact, not proof that those organizations are active paying customers today.
+
+## Competitor scan per item
+
+For each `competitors[]` entry, fill:
+
+- `name`, `id`, `alternative_category`.
+- `audience_profile` (above).
+- `jobs_to_be_done` — array of named jobs (e.g., "turn a PDF into a 20-minute audio briefing", "narrate a Substack post for a commute").
+- `positioning` — one sentence the vendor would say about itself.
+- `pricing_or_packaging` — short summary; cite source. Mark `directionality` on related signals.
+- `distribution_channels` — paid ads, App Store featured slots, partner programs, integrations.
+- `success_signals[]`, `failure_signals[]`, `user_complaints[]` — `competitor_signal` objects with `signal_type`, `source_ids`, `observed_date`, `confidence`, `directionality` (use `verified_current`, `directional`, or `unknown`).
+- `parity_decisions[]` — see parity classification below.
+{%- if product.is_ai_product %}
+- `voice_capability_signals[]` — see voice capability rules below.
+{%- endif %}
+- `marketing_language_signals[]` — see marketing-language capture below.
+- `outreach_signals[]` — see outreach guidance below.
+- `pmf_proxy_signals[]` — see PMF proxy guidance below.
+- `gap_analysis[]` — see gap-analysis guidance below.
+- `product_advantages`, `product_blockers`.
+- `quality_gate`, `source_ids`.
+
+## Parity classification
+
+Every `parity_decisions[].classification` is one of:
+
+- `table_stakes_parity` — {{ product.display_name }} must match to be considered.
+- `optional_parity` — would help conversion but not required.
+- `differentiator_threat` — they are pulling ahead in a way that shifts the wedge.
+- `irrelevant_to_current_wedge` — capability exists but not for our target user.
+- `anti_pattern` — feature we should NOT copy (clashes with our positioning, quality bar, or editorial control).
+- `better_product_opportunity` — we can do this better, in a way native to {{ product.display_name }}'s wedge.
+
+Each `parity_decision` carries `feature_or_capability`, `affected_segment`, `evidence`, `recommended_action`.
+
+A useful parity decision answers four questions in order:
+
+1. **What capability** is at stake (be specific — "line-level audio re-render" rather than "audio editing").
+2. **Which segment** cares (use the segment IDs from the brief).
+3. **What public evidence** supports the classification (cite `source_ids`).
+4. **What does {{ product.display_name }} do** (`recommended_action` enum: `match`, `outpace`, `ignore`, `avoid`, `mitigate_with_editorial`, `watch`).
+
+{% if product.is_ai_product %}
+## Voice capability signals (public only)
+
+Each `voice_capability_signals[]` item is a public signal about the competitor's voice quality, library, or model behavior. Set `signal_type` from `vendor_claim`, `third_party_coverage`, `app_store_metadata`, `user_praise`, `user_complaint`, `release_signal`, or `inference`.
+
+Required fields per signal: `voice_quality_claim`, `language_or_locale`, `quality_tier_or_limit`, `affected_job`, `willingness_to_pay_implication`, `parity_classification`, `source_ids`, `confidence`.
+
+### Vendor claim vs. user-perceived quality
+
+- `vendor_claim` is what the vendor markets. Capture it but do not weigh it as proof.
+- `user_praise` / `user_complaint` is user-perceived quality from forum, review, or App Store. Weigh more heavily.
+- `third_party_coverage` and `independent_evaluation` (from the related open-model task) are the strongest.
+
+### No private model speculation
+
+Do **not** speculate about competitor internal models, training sets, or vendor relationships. If quality differs noticeably, set `signal_type: inference` with `confidence: low` and put a caveat in `voice_quality_claim`. Use the separate `open-model-updates` task for public model intelligence.
+
+### Voice-quality parity decisions
+
+`parity_classification` for voice capability is one of:
+
+- `table_stakes_parity` — must match (e.g., en-US natural prosody is required for course creators).
+- `paid_upgrade_pressure` — competitor's premium voices justify paid plan; affects our pricing/positioning.
+- `provider_strategy_input` — informs whether we keep a current TTS provider, pursue Apple, evaluate open models, or build our own.
+- `script_or_editorial_mitigation` — voice gap is partially mitigated by editorial control (SSML, line-level edits).
+- `non_critical_current_wedge` — doesn't affect {{ product.display_name }}'s current wedge today.
+- `differentiator_hypothesis` — a place we could differentiate.
+{% endif %}
+
+## Marketing-language capture
+
+Inside each competitor entry, fill `marketing_language_signals[]` with the wording, promise, proof, and objection-addressed lines the competitor uses publicly. Required fields: `origin` (typically `competitor_originated` here), `wording_or_angle`, `segment`, `job`, `funnel_stage`, `region_or_language`, `channel_context`, `promise`, `proof_claim`, `objection_addressed`, `confidence`, `caution_flags`.
+
+Capture region-specific copy when the competitor varies messaging by locale (English vs. German vs. French landing pages). Note any sensitive claims (accessibility guarantees, medical/educational outcomes) in `caution_flags`.
+
+See `references/evidence-schema.md` for the marketing-language rules — `validation_backed` requires behavioral evidence, not just copy.
+
+## Outreach angle and distribution-technique guidance
+
+Fill `outreach_signals[]` with observable channels and tactics the competitor (or competitor-adjacent creators) uses to acquire users. Required fields: `channel`, `target_segment`, `funnel_stage`, `job_or_problem`, `message_angle`, `cta`, `offer`, `proof_used`, `friction_reducer`, `evidence_strength`, `relevance_to_product`, `ethical_or_community_constraints`.
+
+### Distribution categories to cover
+
+For seed competitors, aim for at least four distribution categories per run when evidence allows:
+
+1. **Community participation** — Discord, Slack, Reddit, forums, LinkedIn groups.
+2. **Content marketing** — blog posts, landing pages, comparison pages, SEO.
+3. **Creator-led** — podcast guesting, YouTube demos, influencer partnerships, newsletter sponsorships.
+4. **Paid acquisition** — Google/Bing search ads, App Store ads, social ads, retargeting.
+5. **Product-led** — referral programs, in-app share, freemium funnels, App Store featured slots.
+6. **Partnerships** — LMS integrations, publisher deals, hardware bundles.
+
+### Competitor-derived outreach experiment template
+
+When an outreach signal looks promising for {{ product.display_name }}, also propose an experiment hypothesis (use the `experiment_hypothesis` field on the run's `hypotheses_to_validate[]` rather than mutating the outreach signal):
+
+```text
+If we run [tactic] for [segment] with [message angle] and [offer],
+we expect [success signal] within [timebox]. We will stop if
+[failure signal].
+```
+
+### Ethical outreach constraints
+
+- Respect community rules (no posting in no-self-promo channels unprompted).
+- Disclose AI involvement clearly when sharing demos.
+- Lead with the user's job and a useful artifact (template, demo, audio sample) — not "check out my AI app."
+- Do not scrape private communities for contact lists.
+- Honor platform rules (Twitter/X bulk DMs, LinkedIn outreach limits, App Store review guidelines).
+- Capture constraints in `ethical_or_community_constraints`.
+
+## PMF proxy signal categories and evidence cautions
+
+Fill `pmf_proxy_signals[]` with signals that approximate PMF for the competitor. Required fields: `signal_type`, `signal`, `status`, `source_ids`, `observed_date`.
+
+`signal_type` from schema enum:
+
+- `adoption` — new installs, signups (numbers must be source-cited; otherwise `status: directional`).
+- `activation` — first-use completion (rare in public data; mark `directional` or `unknown`).
+- `retention` — repeat-use evidence.
+- `willingness_to_pay` — paid tier evidence (App Store reviews, pricing pages, forum payment discussion).
+- `referral` — public sharing or recommendation patterns.
+- `community_pull` — community invites the competitor in without prompting.
+- `integration_demand` — third-party integrations or requests thereof.
+- `user_workaround` — users adopt workarounds to use the competitor more.
+- `complaint_pattern` — recurring complaints (negative PMF signal).
+- `pricing_confidence` — they raise prices, expand tiers, or reduce free benefits (positive PMF signal).
+- `public_traction_claim` — vendor PR claim of users/revenue.
+
+### Cautions
+
+- Vendor-reported numbers are `directional` unless independently cited.
+- App Store rankings are noisy; treat as `directional` when reported alone.
+- Funding rounds are not PMF evidence; capture under `success_signals` instead.
+- Negative PMF signals (`complaint_pattern`) are as valuable as positive — capture both.
+
+## Competitor gap-analysis guidance
+
+Fill `gap_analysis[]` with at least the brief's `collector_focus.gap_minimum` items per competitor (default: 3 if unspecified). Each item required fields: `gap_type`, `affected_segment`, `job`, `current_workaround`, `user_evidence`, `severity`, `product_advantage_or_dependency`, `validation_question`, `recommended_founder_action`.
+
+`gap_type` enum: `product_capability`, `workflow`, `onboarding`, `pricing`, `trust`, `privacy`, `localization`, `accessibility`, `distribution`, `proof`, `support`, `switching_friction`.
+
+`recommended_founder_action` enum: `exploit_now`, `validate`, `build`, `watch`, `ignore`, `do_not_use`.
+
+`severity` levels (`low`/`medium`/`high`/`unknown`) describe how much the gap blocks the affected segment, not how easy the gap is to fix.
+
+A gap-analysis entry should always include `user_evidence` — a verbatim quote, support-thread anchor, App Store review excerpt, or forum URL where a real user describes the workaround or the missing capability. Gaps without `user_evidence` belong on a watchlist, not in the accepted set.
+
+## Differentiator hypotheses
+
+`differentiator_hypotheses[]` captures plausible {{ product.display_name }} advantages drawn from the run. Each hypothesis must include: `advantage`, `target_segment`, `compared_against`, `supporting_evidence`, `counter_evidence`, `product_dependency`, `validation_test`.
+
+Differentiators are hypotheses, not facts, until validated.
+
+## Belief updates
+
+`belief_updates[]` proposes updates to the belief ledger. Reference the initial {{ product.display_name }} beliefs in `evidence-schema.md` or propose a new belief in the same category vocabulary. Required: `belief`, `category`, `evidence`, `counter_evidence`, `confidence`, `suggested_status`, `next_evidence_needed`.
+
+`suggested_status` must be from `proposed`, `active`, `supported`, `contradicted`, `retired`, `validated`.
+
+## Hypotheses to validate
+
+`hypotheses_to_validate[]` captures testable hypotheses that emerged from the run. Required: `category`, `hypothesis`, `decision_affected`, `risk_if_wrong`, `next_validation_action`.
+
+Categories come from the hypothesis inventory in `evidence-schema.md`.
+
+## Quality gate per competitor
+
+`competitors[].quality_gate.status` follows the shared enum (`accepted_finding`, `watchlist_candidate`, `rejected_candidate`, `no_new_information`, `insufficient_input`). Rejected competitors must still be listed in the output (so the scheduler can detect repeated rejection patterns) but must not generate parity decisions, belief updates, or hypotheses based on rejected evidence.
+
+## Source registry usage
+
+This task typically reads:
+
+- `competitor_resource` (vendor pages, changelogs, status pages).
+- `product_page`, `review_page` (App Store, G2, Capterra, Product Hunt).
+- `community` (forums, subreddits, Discords where users discuss these products).
+- `blog`, `newsletter`, `news_outlet` (third-party coverage).
+- `social_account` (founder/PM accounts, customer accounts).
+
+Every source touched should appear in `sources[]` and earn a `source_performance[]` block.
+
+## Founder actions
+
+`founder_actions[]` MUST contain at least one item. Use schema allowed values for `action_type`. Each action: `action`, `rationale`, `success_signal`.
+
+## Non-goals
+
+- Do not model private competitor internals.
+- Do not propose product features here (use beliefs and hypotheses to surface the implication; product decisions are outside this collector).
+- Do not capture PMF validation signals about {{ product.display_name }} itself (use future validation-signal collector).
+- Do not produce prose. JSON-only.

@@ -1,0 +1,8 @@
+{
+  "name": "pmf",
+  "source": "[schmittsfn/pmf-skill](https://github.com/schmittsfn/pmf-skill) commit `e25de699fcda873b4e88df9e5ac0d6f660f71f62`, schmittsfn",
+  "license": "MIT",
+  "skills": [
+    {"name": "pmf-research", "domain": "go-to-market", "use": "research product-market fit for one product, with sources"}
+  ]
+}

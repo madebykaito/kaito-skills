@@ -5,6 +5,14 @@ description: Make the viral photoreal AI short film for TikTok/Reels (35mm look,
 
 # Cinematic AI short film
 
+## Accounts (set up before the first run)
+
+- `VIDLAB_API_KEY`: a VidLab account (vidlab.ai) for stills, clips and music. You can also point `VIDLAB_KEY_FILE` at a file that holds the key.
+- `ELEVENLABS_API_KEY`: an ElevenLabs account for the dialogue voices. The free plan is enough. Without it, run `voice.py --silent` for a subtitles-only film.
+- Export the keys as environment variables. Never write them into the run folder.
+
+This kit is not part of the engine-only render flow: `render-flow` never runs it, and it cannot make a video without the accounts above. Nothing here has been rendered on this repo's test machine.
+
 The format: a 35-65 second photoreal film with no intro. One place, 2-4 people, one small kindness or conflict, and a
 last line that flips it ("First one's free.", "Dad?"). Small white serif subtitles. A sad piano score. Hard cuts every
 2-4 seconds. `prompts/format.md` has the numbers: one account posted 38 of these in 58 days for 19.4M views (510K a
@@ -143,7 +151,7 @@ numbers rounded down and the real spend from the receipt.
 a cold out there. Come in." The barber closes the kid's hand over the coins: "First one's free." Photos in the mirror frame
 get older. Twenty-two years later the shop is closing, the old barber sits alone in his own chair, the kid walks in as a
 man, cuts the old man's hair, and when the shaking hand holds out three coins: "First one's free." 52.3 s, 16 shots,
-$1.40. `plan.json` has every setting, `prompts/` every prompt sent, `refs/` the cast, the sheets show each step,
+$1.40. `plan.json` has every setting, `prompts/` every prompt sent, `refs/` the cast,
 `ledger.jsonl` and `cost.json` the receipt.
 
 ## Files

@@ -1,0 +1,37 @@
+[
+  {
+    "_meta": {"generator": "pmf-skill", "version": "{{ toolkit_version }}", "do_not_edit": true},
+    "id": "seed-marker",
+    "source_type": "community",
+    "status": "candidate",
+    "name": "ownership marker (do not remove)",
+    "url_or_identifier": "internal://marker",
+    "applicable_tasks": ["communities"],
+    "audience_or_segment_fit": ["{{ primary_segment.id }}"],
+    "related_jobs_or_pains": ["sample placeholder"],
+    "owner_or_contact_context": null,
+    "access_constraints": "none",
+    "outreach_constraints": "none — marker entry",
+    "freshness": "fresh",
+    "confidence": "low",
+    "last_reviewed_date": "2026-05-12"
+  }
+{%- for seed in source_seeds %}
+  ,{
+    "id": "{{ seed.id }}",
+    "source_type": "{{ seed.source_type }}",
+    "status": "candidate",
+    "name": "{{ seed.id }}",
+    "url_or_identifier": "{{ seed.url_or_locator }}",
+    "applicable_tasks": ["communities"],
+    "audience_or_segment_fit": ["{{ primary_segment.id }}"],
+    "related_jobs_or_pains": ["sample placeholder"],
+    "owner_or_contact_context": null,
+    "access_constraints": "public",
+    "outreach_constraints": "{% if seed.notes %}follow community norms — {{ seed.notes }}{% else %}follow community norms{% endif %}",
+    "freshness": "fresh",
+    "confidence": "medium",
+    "last_reviewed_date": "2026-05-12"
+  }
+{%- endfor %}
+]

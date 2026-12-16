@@ -5,6 +5,7 @@ Source: Kaito Junior
 | Use when the user wants to | Skill |
 |---|---|
 | write the script and shot list for a Reel, Short or vertical ad, stage by stage | `video-script` |
+| make a video in stages with engines, no video model | `render-flow` |
 | make caption PNGs for a video, with correct shaping of Bengali and other Indic scripts | `captions` |
 | turn a script into a spoken voiceover for a Reel, Short, ad or explainer | `voiceover` |
 

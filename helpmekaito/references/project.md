@@ -39,7 +39,7 @@ The brief and the `local_skill:` lines belong to the repo, not the checkout. Che
 
 ### Domain
 
-The domain is one of the twelve in `SKILL.md` step 2. `record` takes it from `domain:` or `metadata.domain` in the skill's frontmatter, else keeps the one set before, else prints `needs_domain: <name>: <description>`. Choose it from the description and run `sh $M skills domain <name> <domain>`. A domain in the frontmatter wins again on the next `record`. The project file keeps it after a tab, `<TAB>domain=<d>`; a line without one fits every domain.
+The domain is one of the thirteen in `SKILL.md` step 2. `record` takes it from `domain:` or `metadata.domain` in the skill's frontmatter, else keeps the one set before, else prints `needs_domain: <name>: <description>`. Choose it from the description and run `sh $M skills domain <name> <domain>`. A domain in the frontmatter wins again on the next `record`. The project file keeps it after a tab, `<TAB>domain=<d>`; a line without one fits every domain.
 
 ### Record
 

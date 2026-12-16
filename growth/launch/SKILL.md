@@ -335,6 +335,8 @@ If you can read the product repo, generate the week's changelog, announcement dr
 
 ## Launch Checklist
 
+Assign an owner and backup to each launch channel, approval, and launch-day incident path. Capture the shared message, target audience, launch dependencies, measurement owner, and go or no-go date in the same checklist. Use **gtm-strategy** to decide market entry or sales motion and **pmf-strategy** to check evidence before committing to scale.
+
 ### Pre-Launch
 - [ ] Landing page with clear value proposition
 - [ ] Email capture / waitlist signup
@@ -382,9 +384,8 @@ If you can read the product repo, generate the week's changelog, announcement dr
 
 ## Related Skills
 
-- **marketing-ideas**: For additional launch tactics (#78 Product Hunt Launch, #79 Early-Access Referrals)
-- **emails**: For launch and onboarding email sequences
-- **cro**: For optimizing launch landing pages
-- **marketing-psychology**: For psychology behind waitlists and exclusivity
-- **programmatic-seo**: For comparison pages mentioned in post-launch
-- **sales-enablement**: For launch sales collateral and enablement materials
+- **product-hunt-launch** for the submission and day-of platform operations
+- **cold-start-strategy** to recruit the first users and **public-relations** for press outreach
+- **emails** for launch and onboarding sequences
+- **landing-page** to design a launch page and **cro** to improve a live one
+- **competitors** for comparison pages and **programmatic-seo** when they need to scale

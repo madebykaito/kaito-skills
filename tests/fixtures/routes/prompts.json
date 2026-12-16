@@ -1,120 +1,637 @@
 [
-  {"prompt": "Rewrite the homepage copy for our new meal-kit service, it sounds generic", "domain": "writing", "skill": "copywriting"},
-  {"prompt": "The about page copy is written already, tighten it and fix the typos before launch", "domain": "writing", "skill": "copy-editing"},
-  {"prompt": "We need a headline and positioning promise that makes the offer impossible to ignore", "domain": "writing", "skill": "ogilvy"},
-  {"prompt": "This blog post reads like a chatbot wrote it, take the tells out", "domain": "writing", "skill": "stop-slop"},
-  {"prompt": "Write this month's progress, plans and problems update for the leadership team", "domain": "writing", "skill": "internal-comms"},
-  {"prompt": "Build a settings screen for the app and keep it from looking generic", "domain": "frontend", "skill": "frontend-design"},
-  {"prompt": "The dashboard we shipped looks off, critique it, polish it and write a DESIGN.md", "domain": "frontend", "skill": "impeccable"},
-  {"prompt": "Try the table with 5000 rows and a customer name that is 300 characters long", "domain": "frontend", "skill": "break-ui"},
-  {"prompt": "On phones the page jumps because of 100vh and the browser zooms when I tap an input", "domain": "frontend", "skill": "mobile-native"},
-  {"prompt": "Our Next.js product page re-renders too often and the bundle is huge", "domain": "frontend", "skill": "vercel-react-best-practices"},
-  {"prompt": "Set up Tailwind v4 in this existing project", "domain": "frontend", "skill": "tailwind-v4"},
-  {"prompt": "Write a DESIGN.md that Google Stitch can use", "domain": "frontend", "skill": "stitch-design-taste"},
-  {"prompt": "Make design images of the site first, then code them", "domain": "frontend", "skill": "image-to-code"},
-  {"prompt": "Add a fade and slide entrance to this card on the web", "domain": "motion", "skill": "animate"},
-  {"prompt": "Animate the onboarding screens in our Expo app", "domain": "motion", "skill": "animate-expo"},
-  {"prompt": "The hero should stagger in on load and the views should swap together smoothly", "domain": "motion", "skill": "choreograph"},
-  {"prompt": "Build a bottom sheet the user can drag down to dismiss", "domain": "motion", "skill": "gestures"},
-  {"prompt": "Scrolling drops frames whenever the modal opens", "domain": "motion", "skill": "animation-performance"},
-  {"prompt": "The interface feels slow, there is too much animation everywhere", "domain": "motion", "skill": "remove-animations"},
-  {"prompt": "Audit all the motion in the app and give me a prioritized plan, no edits yet", "domain": "motion", "skill": "improve-animations"},
-  {"prompt": "Where in this app is motion missing? Just list the spots", "domain": "motion", "skill": "find-animation-opportunities"},
-  {"prompt": "What is the name of the effect where text slides up from behind a mask?", "domain": "motion", "skill": "animation-vocabulary"},
-  {"prompt": "Customize the Sonner toasts so they match our style", "domain": "motion", "skill": "ask-sonner"},
-  {"prompt": "The nested cards have mismatched corner radii and the shadows look muddy", "domain": "interface-rules", "skill": "better-ui"},
-  {"prompt": "Pick a type scale and stop the headings wrapping badly", "domain": "interface-rules", "skill": "better-typography"},
-  {"prompt": "Name the color tokens and build a dark theme with proper contrast", "domain": "interface-rules", "skill": "better-colors"},
-  {"prompt": "Make the signup form work with a keyboard and a screen reader", "domain": "interface-rules", "skill": "better-accessibility"},
-  {"prompt": "Spacing and alignment drift across breakpoints and the Arabic layout is broken", "domain": "interface-rules", "skill": "better-layout"},
-  {"prompt": "Rewrite the button labels, error messages and empty states", "domain": "interface-rules", "skill": "better-writing"},
-  {"prompt": "Review the whole checkout screen across every discipline and rank the problems", "domain": "interface-rules", "skill": "better-interface"},
-  {"prompt": "Review my uncommitted changes for interface quality", "domain": "interface-rules", "skill": "interface-review"},
-  {"prompt": "What should animate here and with what duration and easing?", "domain": "interface-rules", "skill": "better-motion"},
-  {"prompt": "I want a full style direction for the site but I have no idea where to start", "domain": "visual-styles", "skill": "visual-style-presets"},
-  {"prompt": "Give the cards soft layered neutral shadows in Tailwind", "domain": "visual-styles", "skill": "beautiful-shadows"},
-  {"prompt": "Cut the panel corners at a diagonal, chamfered", "domain": "visual-styles", "skill": "corner-diagonals"},
-  {"prompt": "Put a cursor ripple distortion over the hero image", "domain": "visual-styles", "skill": "shaders-cursor-ripples"},
-  {"prompt": "The pricing card needs an animated metallic border", "domain": "visual-styles", "skill": "liquid-metal-border"},
-  {"prompt": "Quiet gradient borders on the cards, nothing that moves", "domain": "visual-styles", "skill": "css-border-gradient"},
-  {"prompt": "Dark glassmorphism for the dashboard with readable contrast", "domain": "visual-styles", "skill": "glass-dark-ui"},
-  {"prompt": "Add vertical guide lines with little corner squares to the container", "domain": "visual-styles", "skill": "container-lines"},
-  {"prompt": "A framed grid with visible boundary lines and corner brackets as the whole layout", "domain": "visual-styles", "skill": "framed-grid-layout"},
-  {"prompt": "Reveal a second image under the cursor like a spotlight", "domain": "visual-styles", "skill": "reveal-hover-effect"},
-  {"prompt": "Make a minimal zine-style poster from the sentence 'slow mornings'", "domain": "visual-styles", "skill": "minimal-zine-poster"},
-  {"prompt": "A poster drawn in code as a PDF from a written design philosophy", "domain": "visual-styles", "skill": "canvas-design"},
-  {"prompt": "A social cover banner in three art directions", "domain": "visual-styles", "skill": "banner-design"},
-  {"prompt": "Generative flow field art in p5.js with a parameter panel", "domain": "visual-styles", "skill": "algorithmic-art"},
-  {"prompt": "Apply a color and font theme to the finished slide deck", "domain": "visual-styles", "skill": "theme-factory"},
-  {"prompt": "A landing page for our appointment scheduling app", "domain": "pages", "skill": "landing-page"},
-  {"prompt": "Pricing page with three plans, a value metric and an FAQ", "domain": "pages", "skill": "pricing-page"},
-  {"prompt": "A site for a small architecture studio, loud billboard type, black and white", "domain": "pages", "skill": "documentary-brutalist-agency"},
-  {"prompt": "A portfolio site where the project work leads, dark and quiet, in chapters", "domain": "pages", "skill": "editorial-portfolio-chapters"},
-  {"prompt": "A salon website with a real booking flow", "domain": "pages", "skill": "service-booking-flow"},
-  {"prompt": "Product page for an AI tool where a live workflow demo is the proof", "domain": "pages", "skill": "product-proof-saas"},
-  {"prompt": "A security page for an enterprise automation product, buyers ask about approvals, audit and rollback", "domain": "pages", "skill": "operational-enterprise-ai"},
-  {"prompt": "Why does our site not rank? Check the technical and on-page problems", "domain": "seo-marketing", "skill": "seo-audit"},
-  {"prompt": "Plan the blog with topics and clusters", "domain": "seo-marketing", "skill": "content-strategy"},
-  {"prompt": "The signup page gets visits but nobody converts", "domain": "seo-marketing", "skill": "cro"},
-  {"prompt": "Write cold emails to a list of named prospects", "domain": "seo-marketing", "skill": "cold-email"},
-  {"prompt": "Plan the posts for our channels this month", "domain": "seo-marketing", "skill": "social"},
-  {"prompt": "Which channels, targeting and budget should we use for paid ads?", "domain": "seo-marketing", "skill": "ads"},
-  {"prompt": "Add JSON-LD structured data to the product pages", "domain": "seo-marketing", "skill": "schema"},
-  {"prompt": "Generate 500 city pages from a template and a data sheet", "domain": "seo-marketing", "skill": "programmatic-seo"},
-  {"prompt": "Write the 'us vs them' and alternative-to pages", "domain": "seo-marketing", "skill": "competitors"},
-  {"prompt": "Set up GA4 events, GTM and UTMs", "domain": "seo-marketing", "skill": "analytics"},
-  {"prompt": "Plan the week our product launches", "domain": "seo-marketing", "skill": "launch"},
-  {"prompt": "Write a welcome and nurture email sequence for new subscribers", "domain": "seo-marketing", "skill": "emails"},
-  {"prompt": "People cancel after a month, fix the cancel flow and retention", "domain": "seo-marketing", "skill": "churn-prevention"},
-  {"prompt": "Design an A/B test for the headline", "domain": "seo-marketing", "skill": "ab-testing"},
-  {"prompt": "Set up a referral program for existing customers", "domain": "seo-marketing", "skill": "referrals"},
-  {"prompt": "Come up with ad concepts and variants for paid social", "domain": "seo-marketing", "skill": "ad-creative"},
-  {"prompt": "Make a video from HTML with scenes and transitions", "domain": "video", "skill": "hyperframes"},
-  {"prompt": "Turn our website URL into a promo video", "domain": "video", "skill": "website-to-hyperframes"},
-  {"prompt": "Check, preview and render the composition, and run doctor", "domain": "video", "skill": "hyperframes-cli"},
-  {"prompt": "Record a voiceover for this script, levelled with word timings", "domain": "video", "skill": "voiceover"},
-  {"prompt": "Make caption images for Bengali text from word times", "domain": "video", "skill": "captions"},
-  {"prompt": "Use GSAP for the timeline in the composition", "domain": "video", "skill": "gsap"},
-  {"prompt": "Put a Lottie animation in the composition", "domain": "video", "skill": "lottie"},
-  {"prompt": "Style the composition with Tailwind", "domain": "video", "skill": "tailwind"},
-  {"prompt": "Make a product photo set for the new candle line", "domain": "media", "skill": "higgsfield-product-photoshoot"},
-  {"prompt": "Generate one image with Higgsfield and edit an existing ad", "domain": "media", "skill": "higgsfield-generate"},
-  {"prompt": "Write the hooks, script and shot list for a vertical Reel", "domain": "media", "skill": "video-script"},
-  {"prompt": "Make local stills for each shot with a repeatable seed", "domain": "media", "skill": "keyframes"},
-  {"prompt": "Does this clip look like AI slop? Judge the takes", "domain": "media", "skill": "shot-judge"},
-  {"prompt": "Put the approved shots, voice, captions and music into the final Reel", "domain": "media", "skill": "reel-assemble"},
-  {"prompt": "A brand board as images to look at", "domain": "media", "skill": "brandkit"},
-  {"prompt": "Draw a Slack GIF from shapes and text", "domain": "media", "skill": "slack-gif-creator"},
-  {"prompt": "A finished narrated video from a topic, no footage of mine", "domain": "media", "skill": "higgsfield-faceless-video"},
-  {"prompt": "Make a YouTube thumbnail", "domain": "media", "skill": "higgsfield-youtube-thumbnail"},
-  {"prompt": "An instrumental music bed fitted to the cut", "domain": "media", "skill": "music"},
-  {"prompt": "Is this idea even worth building? Talk it through with me", "domain": "engineering", "skill": "office-hours"},
-  {"prompt": "Test our running site and fix what is broken", "domain": "engineering", "skill": "qa"},
-  {"prompt": "Check that this diff is safe to land", "domain": "engineering", "skill": "review"},
-  {"prompt": "A test fails and I do not know why", "domain": "engineering", "skill": "systematic-debugging"},
-  {"prompt": "Try to break this branch before we merge", "domain": "engineering", "skill": "adversarial-review"},
-  {"prompt": "Build this feature test-first", "domain": "engineering", "skill": "test-driven-development"},
-  {"prompt": "Build an MCP server with evals", "domain": "engineering", "skill": "mcp-builder"},
-  {"prompt": "What in this change can be cut? Keep the code lean", "domain": "engineering", "skill": "ponytail"},
-  {"prompt": "Design an app that feels instant: local-first sync and optimistic updates", "domain": "engineering", "skill": "linear-local-first-architecture"},
-  {"prompt": "I need this work on its own branch and folder", "domain": "engineering", "skill": "using-git-worktrees"},
-  {"prompt": "Shape the research question, method and scope before we start", "domain": "research", "skill": "brainstorming-research"},
-  {"prompt": "Run a systematic literature search and give me a graded source guide with BibTeX", "domain": "research", "skill": "literature-review"},
-  {"prompt": "Plan the argument and evidence before drafting the chapter", "domain": "research", "skill": "drafting-manuscript"},
-  {"prompt": "Get the PDFs for the graded sources", "domain": "research", "skill": "acquire-sources"},
-  {"prompt": "Check the project wiki for broken links, orphans and missing frontmatter", "domain": "research", "skill": "wiki-lint"},
-  {"prompt": "Audit the wiki for contradictions and outdated claims", "domain": "research", "skill": "semantic-wiki-review"},
-  {"prompt": "Check the library, wiki and registered projects for drift", "domain": "research", "skill": "drift-report"},
-  {"prompt": "Review the finished draft, constructive first and then adversarial", "domain": "research", "skill": "requesting-peer-review"},
-  {"prompt": "Find European funding programs for this research topic", "domain": "research", "skill": "grant-finder"},
-  {"prompt": "Create a new research project folder from the template", "domain": "research", "skill": "scaffold-research-project"},
-  {"prompt": "Write a cold email for Lumen Tea to this lead", "domain": "business", "skill": "business"},
-  {"prompt": "Draft an invoice for the client we just closed", "domain": "business", "skill": "business"},
-  {"prompt": "Send the approved email to the list", "domain": "business", "skill": "email-send"},
-  {"prompt": "Publish the scheduled Reel on Instagram", "domain": "business", "skill": "instagram-publish"},
-  {"prompt": "Issue a GST invoice and a credit note", "domain": "business", "skill": "money"},
-  {"prompt": "Triage the support mailbox and queue follow-ups", "domain": "business", "skill": "support-inbox"},
-  {"prompt": "Write the follow-up for a lead we already qualified", "domain": "business", "skill": "sales-outreach"},
-  {"prompt": "Set the buyer, message and proof before we draft the campaign", "domain": "business", "skill": "marketing-brief"},
-  {"prompt": "Publish the approved LinkedIn post through Postiz", "domain": "business", "skill": "social-publish"}
+  {
+    "prompt": "Rewrite the homepage copy for our new meal-kit service, it sounds generic",
+    "domain": "writing",
+    "skill": "copywriting"
+  },
+  {
+    "prompt": "The about page copy is written already, tighten it and fix the typos before launch",
+    "domain": "writing",
+    "skill": "copy-editing"
+  },
+  {
+    "prompt": "We need a headline and positioning promise that makes the offer impossible to ignore",
+    "domain": "writing",
+    "skill": "ogilvy"
+  },
+  {
+    "prompt": "This blog post reads like a chatbot wrote it, take the tells out",
+    "domain": "writing",
+    "skill": "stop-slop"
+  },
+  {
+    "prompt": "Write this month's progress, plans and problems update for the leadership team",
+    "domain": "writing",
+    "skill": "internal-comms"
+  },
+  {
+    "prompt": "Build a settings screen for the app and keep it from looking generic",
+    "domain": "frontend",
+    "skill": "frontend-design"
+  },
+  {
+    "prompt": "The dashboard we shipped looks off, critique it, polish it and write a DESIGN.md",
+    "domain": "frontend",
+    "skill": "impeccable"
+  },
+  {
+    "prompt": "Try the table with 5000 rows and a customer name that is 300 characters long",
+    "domain": "frontend",
+    "skill": "break-ui"
+  },
+  {
+    "prompt": "On phones the page jumps because of 100vh and the browser zooms when I tap an input",
+    "domain": "frontend",
+    "skill": "mobile-native"
+  },
+  {
+    "prompt": "Our Next.js product page re-renders too often and the bundle is huge",
+    "domain": "frontend",
+    "skill": "vercel-react-best-practices"
+  },
+  {
+    "prompt": "Set up Tailwind v4 in this existing project",
+    "domain": "frontend",
+    "skill": "tailwind-v4"
+  },
+  {
+    "prompt": "Write a DESIGN.md that Google Stitch can use",
+    "domain": "frontend",
+    "skill": "stitch-design-taste"
+  },
+  {
+    "prompt": "Make design images of the site first, then code them",
+    "domain": "frontend",
+    "skill": "image-to-code"
+  },
+  {
+    "prompt": "Add a fade and slide entrance to this card on the web",
+    "domain": "motion",
+    "skill": "animate"
+  },
+  {
+    "prompt": "Animate the onboarding screens in our Expo app",
+    "domain": "motion",
+    "skill": "animate-expo"
+  },
+  {
+    "prompt": "The hero should stagger in on load and the views should swap together smoothly",
+    "domain": "motion",
+    "skill": "choreograph"
+  },
+  {
+    "prompt": "Build a bottom sheet the user can drag down to dismiss",
+    "domain": "motion",
+    "skill": "gestures"
+  },
+  {
+    "prompt": "Scrolling drops frames whenever the modal opens",
+    "domain": "motion",
+    "skill": "animation-performance"
+  },
+  {
+    "prompt": "The interface feels slow, there is too much animation everywhere",
+    "domain": "motion",
+    "skill": "remove-animations"
+  },
+  {
+    "prompt": "Audit all the motion in the app and give me a prioritized plan, no edits yet",
+    "domain": "motion",
+    "skill": "improve-animations"
+  },
+  {
+    "prompt": "Where in this app is motion missing? Just list the spots",
+    "domain": "motion",
+    "skill": "find-animation-opportunities"
+  },
+  {
+    "prompt": "What is the name of the effect where text slides up from behind a mask?",
+    "domain": "motion",
+    "skill": "animation-vocabulary"
+  },
+  {
+    "prompt": "Customize the Sonner toasts so they match our style",
+    "domain": "motion",
+    "skill": "ask-sonner"
+  },
+  {
+    "prompt": "The nested cards have mismatched corner radii and the shadows look muddy",
+    "domain": "interface-rules",
+    "skill": "better-ui"
+  },
+  {
+    "prompt": "Pick a type scale and stop the headings wrapping badly",
+    "domain": "interface-rules",
+    "skill": "better-typography"
+  },
+  {
+    "prompt": "Name the color tokens and build a dark theme with proper contrast",
+    "domain": "interface-rules",
+    "skill": "better-colors"
+  },
+  {
+    "prompt": "Make the signup form work with a keyboard and a screen reader",
+    "domain": "interface-rules",
+    "skill": "better-accessibility"
+  },
+  {
+    "prompt": "Spacing and alignment drift across breakpoints and the Arabic layout is broken",
+    "domain": "interface-rules",
+    "skill": "better-layout"
+  },
+  {
+    "prompt": "Rewrite the button labels, error messages and empty states",
+    "domain": "interface-rules",
+    "skill": "better-writing"
+  },
+  {
+    "prompt": "Review the whole checkout screen across every discipline and rank the problems",
+    "domain": "interface-rules",
+    "skill": "better-interface"
+  },
+  {
+    "prompt": "Review my uncommitted changes for interface quality",
+    "domain": "interface-rules",
+    "skill": "interface-review"
+  },
+  {
+    "prompt": "What should animate here and with what duration and easing?",
+    "domain": "interface-rules",
+    "skill": "better-motion"
+  },
+  {
+    "prompt": "I want a full style direction for the site but I have no idea where to start",
+    "domain": "visual-styles",
+    "skill": "visual-style-presets"
+  },
+  {
+    "prompt": "Give the cards soft layered neutral shadows in Tailwind",
+    "domain": "visual-styles",
+    "skill": "beautiful-shadows"
+  },
+  {
+    "prompt": "Cut the panel corners at a diagonal, chamfered",
+    "domain": "visual-styles",
+    "skill": "corner-diagonals"
+  },
+  {
+    "prompt": "Put a cursor ripple distortion over the hero image",
+    "domain": "visual-styles",
+    "skill": "shaders-cursor-ripples"
+  },
+  {
+    "prompt": "The pricing card needs an animated metallic border",
+    "domain": "visual-styles",
+    "skill": "liquid-metal-border"
+  },
+  {
+    "prompt": "Quiet gradient borders on the cards, nothing that moves",
+    "domain": "visual-styles",
+    "skill": "css-border-gradient"
+  },
+  {
+    "prompt": "Dark glassmorphism for the dashboard with readable contrast",
+    "domain": "visual-styles",
+    "skill": "glass-dark-ui"
+  },
+  {
+    "prompt": "Add vertical guide lines with little corner squares to the container",
+    "domain": "visual-styles",
+    "skill": "container-lines"
+  },
+  {
+    "prompt": "A framed grid with visible boundary lines and corner brackets as the whole layout",
+    "domain": "visual-styles",
+    "skill": "framed-grid-layout"
+  },
+  {
+    "prompt": "Reveal a second image under the cursor like a spotlight",
+    "domain": "visual-styles",
+    "skill": "reveal-hover-effect"
+  },
+  {
+    "prompt": "Make a minimal zine-style poster from the sentence 'slow mornings'",
+    "domain": "visual-styles",
+    "skill": "minimal-zine-poster"
+  },
+  {
+    "prompt": "A poster drawn in code as a PDF from a written design philosophy",
+    "domain": "visual-styles",
+    "skill": "canvas-design"
+  },
+  {
+    "prompt": "A social cover banner in three art directions",
+    "domain": "visual-styles",
+    "skill": "banner-design"
+  },
+  {
+    "prompt": "Generative flow field art in p5.js with a parameter panel",
+    "domain": "visual-styles",
+    "skill": "algorithmic-art"
+  },
+  {
+    "prompt": "Apply a color and font theme to the finished slide deck",
+    "domain": "visual-styles",
+    "skill": "theme-factory"
+  },
+  {
+    "prompt": "A landing page for our appointment scheduling app",
+    "domain": "pages",
+    "skill": "landing-page"
+  },
+  {
+    "prompt": "Pricing page with three plans, a value metric and an FAQ",
+    "domain": "pages",
+    "skill": "pricing-page"
+  },
+  {
+    "prompt": "A site for a small architecture studio, loud billboard type, black and white",
+    "domain": "pages",
+    "skill": "documentary-brutalist-agency"
+  },
+  {
+    "prompt": "A portfolio site where the project work leads, dark and quiet, in chapters",
+    "domain": "pages",
+    "skill": "editorial-portfolio-chapters"
+  },
+  {
+    "prompt": "A salon website with a real booking flow",
+    "domain": "pages",
+    "skill": "service-booking-flow"
+  },
+  {
+    "prompt": "Product page for an AI tool where a live workflow demo is the proof",
+    "domain": "pages",
+    "skill": "product-proof-saas"
+  },
+  {
+    "prompt": "A security page for an enterprise automation product, buyers ask about approvals, audit and rollback",
+    "domain": "pages",
+    "skill": "operational-enterprise-ai"
+  },
+  {
+    "prompt": "Why does our site not rank? Check the technical and on-page problems",
+    "domain": "seo-marketing",
+    "skill": "seo-audit"
+  },
+  {
+    "prompt": "Plan the blog with topics and clusters",
+    "domain": "seo-marketing",
+    "skill": "content-strategy"
+  },
+  {
+    "prompt": "The signup page gets visits but nobody converts",
+    "domain": "seo-marketing",
+    "skill": "cro"
+  },
+  {
+    "prompt": "Write cold emails to a list of named prospects",
+    "domain": "seo-marketing",
+    "skill": "cold-email"
+  },
+  {
+    "prompt": "Plan the posts for our channels this month",
+    "domain": "seo-marketing",
+    "skill": "social"
+  },
+  {
+    "prompt": "Which channels, targeting and budget should we use for paid ads?",
+    "domain": "seo-marketing",
+    "skill": "ads"
+  },
+  {
+    "prompt": "Add JSON-LD structured data to the product pages",
+    "domain": "seo-marketing",
+    "skill": "schema"
+  },
+  {
+    "prompt": "Generate 500 city pages from a template and a data sheet",
+    "domain": "seo-marketing",
+    "skill": "programmatic-seo"
+  },
+  {
+    "prompt": "Write the 'us vs them' and alternative-to pages",
+    "domain": "seo-marketing",
+    "skill": "competitors"
+  },
+  {
+    "prompt": "Set up GA4 events, GTM and UTMs",
+    "domain": "seo-marketing",
+    "skill": "analytics"
+  },
+  {
+    "prompt": "Plan the week our product launches",
+    "domain": "seo-marketing",
+    "skill": "launch"
+  },
+  {
+    "prompt": "Write a welcome and nurture email sequence for new subscribers",
+    "domain": "seo-marketing",
+    "skill": "emails"
+  },
+  {
+    "prompt": "People cancel after a month, fix the cancel flow and retention",
+    "domain": "seo-marketing",
+    "skill": "churn-prevention"
+  },
+  {
+    "prompt": "Design an A/B test for the headline",
+    "domain": "seo-marketing",
+    "skill": "ab-testing"
+  },
+  {
+    "prompt": "Set up a referral program for existing customers",
+    "domain": "seo-marketing",
+    "skill": "referrals"
+  },
+  {
+    "prompt": "Come up with ad concepts and variants for paid social",
+    "domain": "seo-marketing",
+    "skill": "ad-creative"
+  },
+  {
+    "prompt": "Make a video from HTML with scenes and transitions",
+    "domain": "video",
+    "skill": "hyperframes"
+  },
+  {
+    "prompt": "Turn our website URL into a promo video",
+    "domain": "video",
+    "skill": "website-to-hyperframes"
+  },
+  {
+    "prompt": "Check, preview and render the composition, and run doctor",
+    "domain": "video",
+    "skill": "hyperframes-cli"
+  },
+  {
+    "prompt": "Record a voiceover for this script, levelled with word timings",
+    "domain": "video",
+    "skill": "voiceover"
+  },
+  {
+    "prompt": "Make caption images for Bengali text from word times",
+    "domain": "video",
+    "skill": "captions"
+  },
+  {
+    "prompt": "Use GSAP for the timeline in the composition",
+    "domain": "video",
+    "skill": "gsap"
+  },
+  {
+    "prompt": "Put a Lottie animation in the composition",
+    "domain": "video",
+    "skill": "lottie"
+  },
+  {
+    "prompt": "Style the composition with Tailwind",
+    "domain": "video",
+    "skill": "tailwind"
+  },
+  {
+    "prompt": "Make a product photo set for the new candle line",
+    "domain": "media",
+    "skill": "higgsfield-product-photoshoot"
+  },
+  {
+    "prompt": "Generate one image with Higgsfield and edit an existing ad",
+    "domain": "media",
+    "skill": "higgsfield-generate"
+  },
+  {
+    "prompt": "Write the hooks, script and shot list for a vertical Reel",
+    "domain": "media",
+    "skill": "video-script"
+  },
+  {
+    "prompt": "Make local stills for each shot with a repeatable seed",
+    "domain": "media",
+    "skill": "keyframes"
+  },
+  {
+    "prompt": "Does this clip look like AI slop? Judge the takes",
+    "domain": "media",
+    "skill": "shot-judge"
+  },
+  {
+    "prompt": "Put the approved shots, voice, captions and music into the final Reel",
+    "domain": "media",
+    "skill": "reel-assemble"
+  },
+  {
+    "prompt": "A brand board as images to look at",
+    "domain": "media",
+    "skill": "brandkit"
+  },
+  {
+    "prompt": "Draw a Slack GIF from shapes and text",
+    "domain": "media",
+    "skill": "slack-gif-creator"
+  },
+  {
+    "prompt": "A finished narrated video from a topic, no footage of mine",
+    "domain": "media",
+    "skill": "higgsfield-faceless-video"
+  },
+  {
+    "prompt": "Make a YouTube thumbnail",
+    "domain": "media",
+    "skill": "higgsfield-youtube-thumbnail"
+  },
+  {
+    "prompt": "An instrumental music bed fitted to the cut",
+    "domain": "media",
+    "skill": "music"
+  },
+  {
+    "prompt": "Is this idea even worth building? Talk it through with me",
+    "domain": "engineering",
+    "skill": "office-hours"
+  },
+  {
+    "prompt": "Test our running site and fix what is broken",
+    "domain": "engineering",
+    "skill": "qa"
+  },
+  {
+    "prompt": "Check that this diff is safe to land",
+    "domain": "engineering",
+    "skill": "review"
+  },
+  {
+    "prompt": "A test fails and I do not know why",
+    "domain": "engineering",
+    "skill": "systematic-debugging"
+  },
+  {
+    "prompt": "Try to break this branch before we merge",
+    "domain": "engineering",
+    "skill": "adversarial-review"
+  },
+  {
+    "prompt": "Build this feature test-first",
+    "domain": "engineering",
+    "skill": "test-driven-development"
+  },
+  {
+    "prompt": "Build an MCP server with evals",
+    "domain": "engineering",
+    "skill": "mcp-builder"
+  },
+  {
+    "prompt": "What in this change can be cut? Keep the code lean",
+    "domain": "engineering",
+    "skill": "ponytail"
+  },
+  {
+    "prompt": "Design an app that feels instant: local-first sync and optimistic updates",
+    "domain": "engineering",
+    "skill": "linear-local-first-architecture"
+  },
+  {
+    "prompt": "I need this work on its own branch and folder",
+    "domain": "engineering",
+    "skill": "using-git-worktrees"
+  },
+  {
+    "prompt": "Shape the research question, method and scope before we start",
+    "domain": "research",
+    "skill": "brainstorming-research"
+  },
+  {
+    "prompt": "Run a systematic literature search and give me a graded source guide with BibTeX",
+    "domain": "research",
+    "skill": "literature-review"
+  },
+  {
+    "prompt": "Plan the argument and evidence before drafting the chapter",
+    "domain": "research",
+    "skill": "drafting-manuscript"
+  },
+  {
+    "prompt": "Get the PDFs for the graded sources",
+    "domain": "research",
+    "skill": "acquire-sources"
+  },
+  {
+    "prompt": "Check the project wiki for broken links, orphans and missing frontmatter",
+    "domain": "research",
+    "skill": "wiki-lint"
+  },
+  {
+    "prompt": "Audit the wiki for contradictions and outdated claims",
+    "domain": "research",
+    "skill": "semantic-wiki-review"
+  },
+  {
+    "prompt": "Check the library, wiki and registered projects for drift",
+    "domain": "research",
+    "skill": "drift-report"
+  },
+  {
+    "prompt": "Review the finished draft, constructive first and then adversarial",
+    "domain": "research",
+    "skill": "requesting-peer-review"
+  },
+  {
+    "prompt": "Find European funding programs for this research topic",
+    "domain": "research",
+    "skill": "grant-finder"
+  },
+  {
+    "prompt": "Create a new research project folder from the template",
+    "domain": "research",
+    "skill": "scaffold-research-project"
+  },
+  {
+    "prompt": "Write a cold email for Lumen Tea to this lead",
+    "domain": "business",
+    "skill": "business"
+  },
+  {
+    "prompt": "Draft an invoice for the client we just closed",
+    "domain": "business",
+    "skill": "business"
+  },
+  {
+    "prompt": "Send the approved email to the list",
+    "domain": "business",
+    "skill": "email-send"
+  },
+  {
+    "prompt": "Publish the scheduled Reel on Instagram",
+    "domain": "business",
+    "skill": "instagram-publish"
+  },
+  {
+    "prompt": "Issue a GST invoice and a credit note",
+    "domain": "business",
+    "skill": "money"
+  },
+  {
+    "prompt": "Triage the support mailbox and queue follow-ups",
+    "domain": "business",
+    "skill": "support-inbox"
+  },
+  {
+    "prompt": "Write the follow-up for a lead we already qualified",
+    "domain": "business",
+    "skill": "sales-outreach"
+  },
+  {
+    "prompt": "Set the buyer, message and proof before we draft the campaign",
+    "domain": "business",
+    "skill": "marketing-brief"
+  },
+  {
+    "prompt": "Publish the approved LinkedIn post through Postiz",
+    "domain": "business",
+    "skill": "social-publish"
+  },
+  {
+    "prompt": "We launch our budgeting app next month, run the whole launch from research to posts",
+    "domain": "go-to-market",
+    "skill": "campaign"
+  },
+  {
+    "prompt": "Find out whether there is product-market fit for our tea subscription and where buyers hang out",
+    "domain": "go-to-market",
+    "skill": "pmf-research"
+  },
+  {
+    "prompt": "Cluster these 400 keywords into topics for the blog",
+    "domain": "go-to-market",
+    "skill": "keyword-clustering"
+  },
+  {
+    "prompt": "Set up a LinkedIn ads campaign for our B2B payroll tool",
+    "domain": "go-to-market",
+    "skill": "linkedin-ads"
+  },
+  {
+    "prompt": "Our title tags are truncated in Google, fix how we write them",
+    "domain": "go-to-market",
+    "skill": "title-tag"
+  },
+  {
+    "prompt": "What is trending on Reels right now for skincare brands, with sources",
+    "domain": "go-to-market",
+    "skill": "trend-scan"
+  },
+  {
+    "prompt": "Plan how we enter the German market with our invoicing product",
+    "domain": "go-to-market",
+    "skill": "gtm-strategy"
+  },
+  {
+    "prompt": "Make a stickman what-if explainer about living on Mars",
+    "domain": "video",
+    "skill": "stickman-whatif-studio"
+  },
+  {
+    "prompt": "Turn this brief into a short video on a rendering engine, no AI video model",
+    "domain": "video",
+    "skill": "render-flow"
+  }
 ]

@@ -7,6 +7,14 @@ Write HTML, render video. These are for HyperFrames compositions, not product UI
 | Composition | `hyperframes` (any composition: scenes, captions, voiceover, transitions) | `website-to-hyperframes` (a URL into a video), `remotion-to-hyperframes` (only when asked to port Remotion) |
 | Tooling | `hyperframes-cli` (init, check, preview, render, doctor) | `hyperframes-media` (source media, TTS, transcripts, background removal), `hyperframes-registry` (`hyperframes add` blocks), `contribute-catalog` (only to contribute a block upstream) |
 
+Drawn by a rendering engine, no video model:
+
+| Skill | Use when |
+|---|---|
+| `render-flow` | A video made in stages on an engine kit: script, storyboard, build, render, judge, finish. |
+| [render-2d](../bundles/render-2d.md), [render-3d](../bundles/render-3d.md) | One named look. 2D: canvas explainers, maps, loops, riddles. 3D: Blender and Three.js stickman, what-if, history, story. |
+| [render-cloud](../bundles/render-cloud.md) | A kit that needs a paid model account. Say so. |
+
 Voice and captions, local first:
 
 | Skill | Use when |
@@ -32,3 +40,4 @@ Rules:
 - `tailwind` here is for compositions; a project uses `tailwind-v4`. GSAP in product UI is `animate` ([motion.md](motion.md)).
 - A product demo video usually needs faux UI first: `stageshow`, then `hyperframes`.
 - In a Reel project, `voiceover` and `captions` run after `video-script lines` and before `reel-assemble`.
+- Which kit fits a post: `format-pick` ([go-to-market.md](go-to-market.md)).

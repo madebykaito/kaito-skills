@@ -5,6 +5,14 @@ description: Make the viral Zack D Films style 3D story reel ("If you dig a hole
 
 # 3D explainer reel (Zack D Films style)
 
+## Accounts (set up before the first run)
+
+- `VIDLAB_API_KEY`: a VidLab account (vidlab.ai) for the stills and clips. You can also point `VIDLAB_KEY_FILE` at a file that holds the key.
+- `ELEVENLABS_API_KEY`: an ElevenLabs account for the narration and word timings (or `ELEVENLABS_KEY_FILE`). The free plan covers about 9 test videos. Posting for an app needs a paid plan.
+- Export the keys as environment variables. Never write them into the run folder.
+
+This kit is not part of the engine-only render flow: `render-flow` never runs it, and it cannot make a video without the accounts above. Nothing here has been rendered on this repo's test machine.
+
 The format: a calm narrator tells a short "what happens if..." story over clean 3D cartoon scenes, most of them
 cutaways (the ground sliced like a cake, a house cut open, a pipe in cross-section). White captions, 2-5 words at a
 time. A fast blurry camera whip on every cut. A neighbor who laughs at the plan. A real fact near the end ("That's why
@@ -175,7 +183,7 @@ The roof sags in the first rain (a container is only strong at its four corners,
 walls, then the whole box floats up out of the lawn (a beach ball in a pool), strapped to a slab ("That's why the fuel
 tanks under every gas station are strapped to concrete"), and the neighbor who called it a dumpster bangs on the hatch
 in the tornado. 59.8 s, 19 shots, $2.61. `plan.json` has every setting, `script.txt` the story, `prompts/` every prompt
-sent, `refs/` the cast, `stills_sheet.jpg`, `clips_sheet.jpg`, `video_sheet.jpg` what it looked like at each step,
+sent, `refs/` the cast,
 `ledger.jsonl` and `cost.json` the receipt.
 
 ## Files

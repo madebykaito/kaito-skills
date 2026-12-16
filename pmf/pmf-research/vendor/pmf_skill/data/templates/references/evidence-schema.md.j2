@@ -1,0 +1,387 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# Evidence Schema (Quality, Decisions, Beliefs, Hypotheses)
+
+Support reference. Do not produce standalone scheduler output from
+this file. Read when a collector needs to classify evidence, persist
+findings, or surface beliefs/hypotheses to validate.
+
+## Recommended Storage
+
+Persist structured task outputs and normalized findings outside the
+skill:
+
+```text
+Docs/PMF/
+├── raw/
+│   ├── YYYY-MM-DD-<task>-<topic>.json   (one per scheduler run)
+│   └── ...
+├── findings.jsonl                       (normalized PMF findings)
+├── source-registry.jsonl                (source intelligence)
+├── beliefs.jsonl                        (belief ledger)
+└── hypotheses.jsonl                     (hypothesis inventory)
+```
+
+Raw JSON files preserve each deterministic task output. The JSONL
+files are append-only streams for later synthesis. If a directory or
+file does not exist on first write, the runner may create it.
+
+## Quality Status Enum
+
+Every collector output and every per-item `quality_gate.status` MUST
+be one of:
+
+| Status                | Use when                                                              |
+|-----------------------|------------------------------------------------------------------------|
+| `accepted_finding`    | Source-backed, decision-useful, novel, in-scope, passes quality gate.  |
+| `watchlist_candidate` | Weak alone but worth watching for repeated signal.                     |
+| `rejected_candidate`  | Garbage, vendor-only, off-segment, generic, or unsourced. Do not persist as finding. |
+| `no_new_information`  | Sources checked, nothing new since last run; record cadence health.    |
+| `insufficient_input`  | Brief was missing required fields or scope; produce a structured failure, not a guess. |
+
+Rejected candidates MUST NOT appear in `Docs/PMF/findings.jsonl`.
+
+## Quality Reason Codes
+
+`quality_summary.reason_codes` and `quality_gate.reason_codes` use a
+shared vocabulary. Multiple codes may apply per finding.
+
+- `duplicate` — already captured in a prior run.
+- `stale` — observation older than `run.recency_scope`.
+- `irrelevant` — not related to the product's core job or
+  {{ product.display_name }} fit.
+- `generic` — generic category complaint with no specificity.
+- `unsourced` — no public source link or interview citation.
+- `too_weak` — single anecdote, no recurrence, no quantification.
+- `promotional` — paid promo, affiliate post, or vendor astroturf.
+- `vendor_only` — only the vendor or vendor blog makes the claim.
+- `not_actionable` — interesting but no founder decision attached.
+- `outside_target_segment` — about a segment we explicitly
+  excluded.
+- `already_captured` — same evidence already on the findings
+  stream.
+- `missing_required_input` — brief missing required fields.
+- `low_product_fit` — solves a different category job.
+
+## Decision Classifications
+
+Every accepted finding maps to at least one founder decision lens.
+Use the `gap_type` enum on `behavior_signals[]` and the
+`recommended_action_type` enum on the normalized finding to make the
+decision explicit.
+
+- **Opportunity**: a job we can serve today; ship a template/demo or
+  outreach experiment.
+- **Product gap**: a missing capability blocking a real segment.
+- **Trust gap**: privacy, AI disclosure, rights, licensing, App
+  Store, or data handling concerns.
+- **Quality gap**: output quality, accuracy, stability, faithfulness
+  to source.
+- **Pricing gap**: willingness-to-pay or packaging mismatch.
+- **Channel mismatch**: right job, wrong distribution surface.
+- **Retention gap**: users activate but do not return.
+- **Pivot candidate**: persistent non-fit pattern that suggests a
+  different category.
+
+Each accepted finding's `recommended_action_type` must match one of
+the schema-allowed values: `product_change`, `article`,
+`social_post`, `community_reply`, `direct_contact`, `interview`,
+`template_demo`, `comparison_page`, `landing_page`,
+`outreach_experiment`, `message_test`, `ignore`, or `more_research`.
+
+## Unvalidated Opportunity Guidance
+
+A public opportunity (forum complaint, search query, competitor
+gap, niche request) is **not** PMF validation by itself. Mark it:
+
+- `quality_status: accepted_finding` is allowed when source-backed,
+  but
+- the linked normalized finding's `confidence` must be `low` or
+  `medium` until at least one behavioral validation signal exists
+  (use, payment, repeat, referral, integration request, or
+  documented interview).
+
+Never set `confidence: high` based only on opportunity evidence. Do
+not phrase opportunity language as "users will" — phrase it as
+"users say" or "users do X today."
+
+## Validation-Signal Categories
+
+These are the behavioral signals later synthesis must distinguish
+from opportunity evidence. Capture them when present, but do not
+fabricate them.
+
+- **Activation**: user imports own material, completes one export.
+- **Retention**: user returns with second project/series.
+- **Willingness to pay**: user upgrades after a successful export
+  (not before).
+- **Referral**: user shares output or recommends to peer.
+- **Integration demand**: user asks for ecosystem integrations
+  (LMS, podcast hosting, CMS, etc.).
+- **Community pull**: founder/operator invites
+  {{ product.display_name }} into community without prompt.
+- **Workaround**: user already stitches multiple tools together for
+  the same job.
+- **Complaint pattern**: same friction reported across multiple
+  users.
+- **Pricing confidence**: user discusses cost vs. value out loud.
+- **Public traction claim**: competitor or vendor publicly cites
+  numbers (treat as directional).
+
+A normalized finding without a validation signal stays at
+`confidence: low` and earns at most `quality_status:
+watchlist_candidate` until one is added.
+
+## Marketing Decision Lens Checklist
+
+Every required schema field should serve at least one lens. Use
+this checklist when reviewing or extending a schema:
+
+- **Segment lens**: does this field help focus, challenge, pause,
+  ignore, or replace the primary segment hypothesis?
+- **Jobs-to-be-Done lens**: does it name the job, trigger, and
+  desired output?
+- **Funnel-stage lens**: does it map to unaware / problem-aware /
+  solution-aware / product-aware / activation / retention /
+  willingness-to-pay?
+- **Positioning lens**: does it inform what category we want to be
+  compared on?
+- **Channel-message-fit lens**: does it tell us where to say it and
+  how to say it?
+- **Switching-cost lens**: does it tell us what blocks a user from
+  leaving their current alternative?
+- **Pricing lens**: does it tell us about willingness to pay or
+  packaging objection?
+- **Outreach lens**: does it suggest an ethical experiment we can
+  run this week?
+- **Coverage-gap lens**: does it tell us what we still don't know?
+
+Fields that fail every lens should be optional, not required.
+
+## Field-To-Decision Traceability
+
+For every output schema, the maintainer must be able to answer, for
+each required field: "Which founder decision does this field
+support, and how would the answer change if the field flipped?" If
+no decision changes, the field belongs in an optional block or in a
+support reference, not in the contract.
+
+## Coverage-Gap Review Process
+
+After each collector run, check whether the collector set produces
+enough data for the founder's open decisions. Use these checks:
+
+1. **Decision list**: list the open decisions (segment focus,
+   pricing, provider choice, distribution channel, next feature,
+   regional launch, etc.).
+2. **Data-need map**: for each decision, name the data category
+   required (e.g., "willingness to pay for a specific job in a
+   specific segment").
+3. **Collector match**: identify which collector(s) currently
+   produce that category.
+4. **Gap classification**: if no collector produces it, classify the
+   gap as `not_collected`, `requires_validation_signal`,
+   `requires_new_collector`, or `outside_scheduler_scope`.
+5. **Action**: route to scheduler-prompts (`coverage-gap` prompt),
+   add a hypothesis to the inventory, or note in `next_experiment`.
+
+Coverage gaps appear as items in `normalized-finding.jsonl` only
+when a missing-intelligence classification is added (see schema).
+
+### Future Validation-Signal Collector Boundary
+
+Validation signals (activation, retention, willingness to pay,
+referral, integration demand) come from product usage and direct
+user interaction. They are **out of scope** for current public-data
+collectors. Until a separate validation-signal collector exists,
+mark these gaps as `requires_validation_signal` rather than forcing
+the public-data collectors to fabricate them.
+
+## Rejected-Candidate Persistence Limits
+
+Rejected candidates must not be written to `findings.jsonl`. They
+may be summarized inside the run output's `quality_summary.summary`
+field (one sentence describing what was rejected and why) so the
+scheduler can detect noisy sources, but the rejected items
+themselves are discarded after the run.
+
+## Watchlist And No-New-Information Handling
+
+- **Watchlist items** persist to `findings.jsonl` with
+  `quality_status: watchlist_candidate`. Later synthesis may
+  promote them to `accepted_finding` if a second independent
+  source appears.
+- **No-new-information runs** still produce a valid output
+  document. The collector lists `sources_checked` and sets
+  `overall_status: no_new_information`. This keeps cadence health
+  visible without polluting findings.
+- **Insufficient-input runs** produce a valid output document with
+  `overall_status: insufficient_input` and `reason_codes` of
+  `missing_required_input`. The collector lists the missing brief
+  fields in `summary`.
+
+## Marketing Language Intelligence Rules
+
+Marketing language signals (`marketing_language_signal` blocks in
+collector outputs) follow these rules:
+
+1. Every wording/angle MUST carry `origin` from the enum
+   (`competitor_originated`, `user_originated`, `search_originated`,
+   `founder_originated`, `validation_backed`).
+2. `validation_backed` may only be used when a behavioral signal
+   above is attached.
+3. `competitor_originated` is evidence, not endorsement — capture
+   it, do not copy without testing.
+4. `region_or_language` MUST be filled when the signal is
+   locale-specific.
+5. Sensitive claims (medical, legal, financial, accessibility
+   guarantees) require `caution_flags` populated when applicable.
+6. Phrases used to position {{ product.display_name }} in public
+   copy must survive a public legal copy boundary review (see your
+   project's `AGENTS.md` or equivalent guidance).
+
+## Belief Ledger (Synthesis Input)
+
+Beliefs are decision-relevant assumptions about
+{{ product.display_name }}'s product, market, segments, competitors,
+positioning, pricing, channels, or workflow. They are derived
+objects — collectors produce evidence, later synthesis updates
+beliefs. The `competitors` schema lets a single run propose
+`belief_updates` when competitor evidence supports/contradicts a
+belief.
+
+Belief categories: `product`, `market`, `segment`, `competitor`,
+`positioning`, `pricing`, `channel`, `workflow`.
+
+Belief lifecycle states: `proposed -> active -> supported |
+contradicted -> validated | retired`.
+
+### Worked Example: Initial Beliefs
+
+Seed the ledger with a small starter set so collectors have
+something to update. Confidence levels are illustrative; they
+change as evidence arrives.
+
+1. **Segment**: "{{ primary_segment.display_name }} are the
+   strongest first wedge for {{ product.display_name }}."
+   (proposed)
+2. **Positioning**: "{{ product.value_prop }} converts better than a
+   generic category description." (proposed)
+
+Replace these with your own beliefs for {{ product.display_name }};
+the methodology is generic, the content is product-specific. Each
+`belief_update` block in a `competitors` output must reference one
+of your seeded beliefs (or propose a new one), include
+evidence/counter evidence, and propose the next state.
+
+## Hypothesis Inventory
+
+Hypotheses are testable statements distinct from raw findings and
+beliefs. They name the next thing we should validate to unblock a
+decision. The `competitors` schema includes a
+`hypotheses_to_validate[]` block; other tasks may surface
+hypotheses via `next_experiment`.
+
+### Hypothesis Categories
+
+`problem_urgency`, `target_segment`, `job_frequency`,
+`workflow_frequency`, `activation`, `retention`,
+`willingness_to_pay`, `pricing_packaging`, `channel`, `positioning`,
+`trust_privacy`, `product_complexity`, `competitor_wedge`,
+`differentiator`, `discovery_triggered_behavior`.
+
+### Prioritization Rules
+
+Score each hypothesis by:
+
+- **Decision impact**: high if a No answer would change the next
+  six weeks of work.
+- **Risk if wrong**: high if continuing to assume the wrong answer
+  would waste weeks or burn trust.
+- **Validation cost**: low if a one-week experiment, demo, or 5
+  interviews would answer it.
+- **Reversibility**: high reversibility = lower priority.
+
+Prioritize: high impact × high risk × low validation cost.
+
+### Missing-Hypothesis Detection
+
+After each `competitors`, `market-behavior`, or coverage-gap run,
+check whether any open belief lacks a tracked hypothesis. If a
+decision-relevant belief has no testable hypothesis, emit a new
+hypothesis entry in the next applicable output. Synthesis should
+flag any decision whose blocking hypothesis is `proposed` or
+`active` without a `next_validation_action`.
+
+### Worked Example: Initial High-Risk Hypotheses
+
+1. **Target segment**: "{{ primary_segment.display_name }} are the
+   strongest first wedge for {{ product.display_name }} versus the
+   alternative segments listed in product context."
+2. **Activation**: "Users who complete one full end-to-end run
+   within their first session retain at materially higher rates than
+   users who only complete partial steps."
+
+Replace these with your own hypotheses for
+{{ product.display_name }}; the methodology is generic, the content
+is product-specific.
+
+## Persistence Rules
+
+- Do not invent source URLs.
+- Mark thin evidence `confidence: low`.
+- Document inferences in `evidence_summary`.
+- One problem/opportunity per JSON finding (atomic).
+- Append new findings; do not rewrite history.
+- Later jobs must not mutate past raw runs unless explicitly
+  asked.
+
+## Schema Validation Commands
+
+Run these whenever a schema or sample changes:
+
+```sh
+# Validate the design contracts and the skill schemas.
+jq empty .agents/skills/{{ skill_dir_name }}/schemas/*.json
+
+# Validate samples produced for the skill.
+jq empty .agents/skills/{{ skill_dir_name }}/samples/*.json
+```
+
+If a JSON Schema validator is installed (e.g., `ajv`, `check-jsonschema`),
+also validate each sample against its matching schema before
+considering an implementation change accepted:
+
+```sh
+check-jsonschema \
+  --schemafile .agents/skills/{{ skill_dir_name }}/schemas/communities.schema.json \
+  .agents/skills/{{ skill_dir_name }}/samples/communities.sample.json
+```
+
+## Example Normalized Finding
+
+```json
+{
+  "id": "pmf-20260511-001",
+  "date": "2026-05-11",
+  "task_id": "market-behavior",
+  "segment": "{{ primary_segment.id }}",
+  "job_to_be_done": "Turn existing source material into the desired output for {{ product.display_name }}.",
+  "problem_frame": "existing_material",
+  "trigger_moment": "Recurring production cycle inside the primary segment workflow.",
+  "source_material_type": "Written source artifact",
+  "desired_output": "Structured, decision-ready output the segment can use today",
+  "evidence_summary": "Multiple independent threads inside {{ primary_segment.display_name }} describe stitching multiple tools for the same job and complain about workflow time and revision cost.",
+  "source_ids": ["src-2026-05-11-community-001", "src-2026-05-11-community-002"],
+  "current_alternative": "A stack of generic point tools the segment uses today",
+  "product_fit": "solves_now",
+  "gap_type": "workflow",
+  "funnel_stage": "solution_aware",
+  "confidence": "medium",
+  "quality_status": "accepted_finding",
+  "quality_reason_codes": [],
+  "recommended_action_type": "template_demo",
+  "recommended_action": "Publish a {{ product.display_name }} template demo for the {{ primary_segment.display_name }} workflow in under three minutes.",
+  "next_experiment": "Pitch the template demo to two {{ primary_segment.display_name }} communities and measure replies + import sessions inside seven days."
+}
+```
