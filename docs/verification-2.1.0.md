@@ -1,8 +1,8 @@
 # Verification for 2.1.0
 
-Render checks for the render bundles and the render-flow run. All runs were on a 24 GB M4 Pro. The 48 GB M5 Max rerun is one command, at the end.
+Render checks for the render bundles and the render-flow run. The first runs were on a 24 GB M4 Pro. The 48 GB M5 Max rerun is in its own section below.
 
-Engine kits rendered: 27 of 27. Cloud kits are not rendered because they need paid accounts.
+Engine kits rendered: 27 of 27 on the M4 Pro and 27 of 27 on the M5 Max. Cloud kits are not rendered because they need paid accounts.
 
 ## Engine kits
 
@@ -122,7 +122,7 @@ A brief went through script, voice, storyboard, scene build, render, judge and f
 | status | ok | 0.091 |  |
 | human-gate | pending | 0 | Pending review. No approval recorded or publishing performed. |
 
-## Rerun on the M5 Max
+## Rerunning the proofs
 
 Install Blender, ffmpeg, Node and Python, run each kit's `setup` from its `render.json`, then:
 
@@ -135,3 +135,92 @@ It runs every kit that has a proof command, checks each output with ffprobe and 
 ## Second runs
 
 The table above holds the first run of each kit, by the agent that prepared it, on a machine busy with other renders. These kits were run a second time with `node tools/render-kits.mjs proof` and passed the ffprobe check: armor-test-studio (7 s), doodle-love-story (19 s), mindset-race (40 s), motion-design-studio (7 s). The render-flow final video was also checked a second time with ffprobe. The other kits have one run each. Several Blender proofs are short drafts (30 frames) and popup-book-studio renders 3 s, because a full film takes too long for a check.
+
+## M5 Max run
+
+Rerun on the 48 GB M5 Max (20-core CPU, 40-core GPU) on 2026-12-16, 10:43 to 13:12 IST, from a clean `git archive` of `chore/m5-verification` in `/tmp/kaito-src`, so kit setup files (venvs, `node_modules`, `kit/env.json`, downloaded assets) stayed out of the repo. Outputs are under `/tmp/kaito-proof`, `/tmp/kaito-proof-rerun` and `/tmp/kaito-full` and are not in git.
+
+- Blender 5.3.1 (hash 6dba84d904e6) from Homebrew, headless `blender -b`. Cycles devices seen: Apple M5 Max (CPU) and Apple M5 Max (GPU, 40 cores, Metal). The EEVEE kits render on the Metal GPU. fake-game-ad-blender uses Cycles and sets no device, so it renders on the CPU.
+- ffmpeg and ffprobe 9.1, Node 26.13.1, Python 3.12.16 (Homebrew) in one venv for every kit (`PY` set to it), Chrome for Testing 160.0.8195.19 from the Playwright cache, put on PATH as `chromium` and `google-chrome`. `WHATIF_ROOT` and `ROCKETBOX` were set outside the repo.
+- Steps: each kit's `setup` from its `render.json` (all 23 passed, 10:19 to 10:43 IST), then `node tools/render-kits.mjs sync --check` (render kits ok, 32), then `node tools/render-kits.mjs proof --out /tmp/kaito-proof`.
+
+Result: 27 of 27 engine kits pass. The first pass gave 22 ok and 5 failed:
+
+- 3d-science-shorts, elsewhere-shorts, history-i-guess, popup-book-studio: the video was rendered, but `proof` looked for a path with a literal `$KIT_OUT` in it. `tools/render-kits.mjs` now expands `$KIT_OUT`, `${KIT_OUT}` and `${KIT_OUT:-default}` in `proof.out`, with a test. The four kits then passed with the fixed tool.
+- science-shorts-studio: headless Chrome dropped its DevTools connection after 1584 of 1676 frames (`websockets ConnectionClosedError: no close frame received or sent`). A rerun with no change passed. Logged as a flaky first run, not fixed.
+
+stickfit-reel took 602 s on the first pass and 19 s on the rerun. The first pass was the first EEVEE launch on this machine, so the time was most likely spent compiling Metal shaders. The table shows the rerun.
+
+| Kit | Bundle | Engine and version | Command | Size | Frames | Wall s | Output | Result |
+|---|---|---|---|---|---|---|---|---|
+| 3d-science-shorts | render-3d | Three.js r160 (vendored) in headless Chrome for Testing 160, Python 3.12.16, Kokoro | `rm -rf "$KIT_OUT/turtle" && python scripts/new_story.py "$KIT_OUT/turtle" && python scripts/voice.py "$KIT_OUT/turtle" && python scripts/render.py "$KIT_OUT/turtle" frames && python scripts/encode.py "$KIT_OUT/turtle"` | 1080x1920 | 907 | 66 | kaito-proof-rerun/3d-science-shorts/turtle/out/short.mp4 | pass (first run: rendered, but the tool did not expand $KIT_OUT in proof.out; fixed, rerun) |
+| anime-anatomy | render-2d | canvas, playwright-core 1.66.0, Chrome for Testing 160, Node 26.13.1 | `mkdir -p "$KIT_OUT" && node scripts/render.mjs --plan examples/shoulders.json --width 640 --silent --limit 6 --out "$KIT_OUT/anime-anatomy-proof.mp4"` | 640x360 | 180 | 13 | kaito-proof/anime-anatomy/anime-anatomy-proof.mp4 | pass |
+| armor-test-studio | render-3d | Blender 5.3.1 (EEVEE), Python 3.12.16 | `sh kit/proof.sh` | 1080x1920 | 30 | 20 | kaito-proof/armor-test-studio/proof.mp4 | pass |
+| couple-story | render-3d | three 0.180.0 + puppeteer-core 24.25.0, Chrome for Testing 160, Node 26.13.1, macOS say | `node scripts/make.mjs --plan examples/vacuum.json --width 540 --fps 15 --limit 6 --out "$KIT_OUT/couple-story-proof.mp4"` | 540x960 | 90 | 8 | kaito-proof/couple-story/couple-story-proof.mp4 | pass |
+| dark-story-reels | render-2d | SVG in headless Chrome for Testing 160, Python 3.12.16, Kokoro | `sh scripts/proof.sh` | 1080x1920 | 355 | 29 | kaito-proof/dark-story-reels/story/out/smile_proof_9x16.mp4 | pass |
+| doodle-love-story | render-2d | canvas in headless Chrome for Testing 160 over CDP, Python 3.12.16 | `mkdir -p "$KIT_OUT/story" && cp examples/wrens-copier/story.json "$KIT_OUT/story/" && python3 scripts/plan.py "$KIT_OUT/story" && python3 scripts/render.py "$KIT_OUT/story" frames && python3 scripts/encode.py "$KIT_OUT/story" --crf 28` | 1080x1920 | 834 | 9 | kaito-proof/doodle-love-story/story/out/wrens_copier.mp4 | pass |
+| elsewhere-shorts | render-3d | Three.js r170 (vendored) via playwright-core 1.66.0, Chrome for Testing 160, Node 26.13.1 | `mkdir -p "$KIT_OUT/pool" && cp projects/pool/shotlist.json "$KIT_OUT/pool/" && node engine/render.mjs "$KIT_OUT/pool/shotlist.json" --workers 2` | 1080x1920 | 360 | 24 | kaito-proof-rerun/elsewhere-shorts/pool/out/final.mp4 | pass (first run: rendered, but the tool did not expand $KIT_OUT in proof.out; fixed, rerun) |
+| explainer-reel-studio | render-2d | HTML + GSAP in Playwright Chromium, Node 26.13.1, Python 3.12.16, Kokoro | `sh scripts/proof.sh` | 1080x1920 | 1570 | 297 | kaito-proof/explainer-reel-studio/claude_skills.mp4 | pass |
+| fake-game-ad-blender | render-3d | Blender 5.3.1 (Cycles, CPU), Playwright 1.66.0 Chromium, Python 3.12.16 | `bash scripts/make.sh "${KIT_OUT:-out}/work" draft` | 1080x1920 | 810 | 229 | kaito-proof/fake-game-ad-blender/work/ad.mp4 | pass |
+| history-i-guess | render-3d | Three.js (vendored, minified) in headless Chrome for Testing 160, Python 3.12.16, Kokoro | `rm -rf "$KIT_OUT/coffee" && $PY scripts/new_video.py "$KIT_OUT/coffee" --topic coffee && cp examples/coffee/script.json examples/coffee/sounds.json examples/coffee/scenes.js examples/coffee/sources.md "$KIT_OUT/coffee/" && $PY scripts/textures.py crop redsea 2 36 24 52 && $PY scripts/narrate.py "$KIT_OUT/coffee" && $PY renderer/render.py "$KIT_OUT/coffee" frames --workers 4 && $PY scripts/sound.py "$KIT_OUT/coffee" && $PY scripts/encode.py "$KIT_OUT/coffee"` | 1080x1920 | 618 | 89 | kaito-proof-rerun/history-i-guess/coffee/out/coffee_9x16.mp4 | pass (first run: rendered, but the tool did not expand $KIT_OUT in proof.out; fixed, rerun) |
+| in-this-town | render-3d | three 0.180.0 + puppeteer-core 24.25.0, Chrome for Testing 160, Node 26.13.1, macOS say | `node scripts/make.mjs --plan examples/payday.json --width 540 --fps 15 --limit 6 --out "$KIT_OUT/in-this-town-proof.mp4"` | 540x960 | 90 | 5 | kaito-proof/in-this-town/in-this-town-proof.mp4 | pass |
+| map-story-explainer | render-2d | canvas in headless Chrome for Testing 160 over CDP, Python 3.12.16, silent voice | `mkdir -p "$KIT_OUT/story" && cp examples/berlin_wall/story.json "$KIT_OUT/story/" && python3 scripts/voice.py "$KIT_OUT/story" --engine silent && python3 scripts/plan.py "$KIT_OUT/story" && python3 scripts/render.py "$KIT_OUT/story" frames && python3 scripts/encode.py "$KIT_OUT/story" --silent --crf 28` | 1920x1080 | 1744 | 73 | kaito-proof/map-story-explainer/story/out/berlin_wall_16x9.mp4 | pass |
+| military-history-explainers | render-3d | Blender 5.3.1 (EEVEE), Python 3.12.16, Kokoro (model present from setup, so not macOS say as on the M4 Pro) | `python3 kit/setup.py --no-kokoro && S="${KIT_OUT:-out}/propeller_gun" && rm -rf "$S" && mkdir -p "$S" && cp -R examples/propeller_gun/. "$S" && python3 kit/voice.py "$S" && python3 kit/render.py "$S" --preview && python3 kit/finish.py "$S"` | 1080x1920 | 2062 | 239 | kaito-proof/military-history-explainers/propeller_gun/final.mp4 | pass |
+| mindset-race | render-2d | canvas in headless Chrome for Testing 160 over CDP, Python 3.12.16 | `mkdir -p "$KIT_OUT/story" && cp examples/thin_ice/story.json "$KIT_OUT/story/" && python3 scripts/plan.py "$KIT_OUT/story" && python3 scripts/render.py "$KIT_OUT/story" frames && python3 scripts/encode.py "$KIT_OUT/story" --crf 28` | 1080x1920 | 972 | 15 | kaito-proof/mindset-race/story/out/thin_ice.mp4 | pass |
+| moment-reel | render-2d | canvas in headless Chrome for Testing 160, Python 3.12.16, Kokoro, faster-whisper 1.2.1 | `sh scripts/proof.sh` | 1080x1920 | 1405 | 204 | kaito-proof/moment-reel/hand_of_god/out/hand_of_god_9x16.mp4 | pass |
+| motion-design-studio | render-2d | skia-python 144.1, Python 3.12.16 | `python3 scripts/render.py --size 360 --fps 30 --out "${KIT_OUT:-out}/proof.mp4"` | 640x360 | 300 | 1 | kaito-proof/motion-design-studio/proof.mp4 | pass |
+| perfect-loop | render-2d | canvas in Playwright 1.66.0 Chromium, Python 3.12.16 | `PY=${PY:-python3}; W="${KIT_OUT:-out}/blob"; rm -rf "$W" && mkdir -p "$W" && cp -R examples/blob/. "$W" && "$PY" scripts/make.py --folder "$W" && "$PY" scripts/seam_check.py --folder "$W"` | 1080x1920 | 210 | 9 | kaito-proof/perfect-loop/blob/out/loop.mp4 | pass |
+| popup-book-studio | render-3d | Three.js r187 (vendored) in Chrome for Testing 160 via Playwright 1.66.0, Python 3.12.16 | `rm -rf "$KIT_OUT/book" && $PY scripts/new_book.py "$KIT_OUT/book" --starter && cd "$KIT_OUT/book" && $PY engine/make.py render --fmt 9x16 --frames 0-89 --workers 2 && $PY engine/make.py sound && $PY engine/make.py encode --fmt 9x16 && ffmpeg -y -loglevel error -i out/7_wonders_9x16.mp4 -t 3 -c copy out/proof.mp4` | 1080x1920 | 90 | 36 | kaito-proof-rerun/popup-book-studio/book/out/proof.mp4 | pass (first run: rendered, but the tool did not expand $KIT_OUT in proof.out; fixed, rerun) |
+| riddle-studio | render-2d | canvas in headless Chrome for Testing 160, Python 3.12.16, Kokoro, faster-whisper 1.2.1 | `sh scripts/proof.sh` | 1080x1920 | 1206 | 170 | kaito-proof/riddle-studio/moon_gem/out/moon_gem_9x16.mp4 | pass |
+| rule-world-studio | render-3d | Blender 5.3.1 (EEVEE), Python 3.12.16 | `sh kit/proof.sh` | 1080x1920 | 30 | 29 | kaito-proof/rule-world-studio/proof.mp4 | pass |
+| science-shorts-studio | render-2d | SVG in headless Chrome for Testing 160, Python 3.12.16, Kokoro, faster-whisper 1.2.1 | `sh scripts/proof.sh` | 1080x1920 | 1676 | 231 | kaito-proof-rerun/science-shorts-studio/cloud_weight/out/cloud_weight_9x16.mp4 | pass (first run failed: recv \|     raise self.close_exc \| websockets.exceptions.ConnectionClosedError: no close frame received or sent; rerun passed with no change) |
+| stickfit-reel | render-3d | Blender 5.3.1 (EEVEE), Python 3.12.16 | `R="${KIT_OUT:-out}/light-vs-heavy" && rm -rf "$R" && mkdir -p "$R" && cp examples/light-vs-heavy/plan.json "$R/plan.json" && python3 scripts/make.py "$R/plan.json" --preview` | 540x960 | 480 | 19 | kaito-proof-rerun/stickfit-reel/light-vs-heavy/video_preview.mp4 | pass (first run 602 s; rerun 19 s) |
+| stickman-advanced | render-3d | Blender 5.3.1 (EEVEE), Python 3.12.16, Kokoro | `sh kit/proof.sh` | 1080x1920 | 30 | 459 | kaito-proof/stickman-advanced/proof.mp4 | pass |
+| stickman-whatif-studio | render-3d | Blender 5.3.1 (EEVEE), Python 3.12.16, Kokoro | `sh kit/proof.sh` | 1080x1920 | 140 | 28 | kaito-proof/stickman-whatif-studio/proof.mp4 | pass |
+| story-video-studio | render-3d | three.js 0.160.0 in Playwright 1.66.0 Chromium, Python 3.12.16 | `P="${KIT_OUT:-out}/proof" && mkdir -p "$P/part1" && cp examples/proof/lines.json examples/proof/film.html examples/proof/sfx.json "$P/part1/" && TAIL=2.0 bash scripts/make.sh "$P/part1" "$P/out"` | 1080x1920 | 206 | 77 | kaito-proof/story-video-studio/proof/out/video.mp4 | pass |
+| street-scam | render-3d | Blender 5.3.1 (EEVEE), Python 3.12.16 | `O="${KIT_OUT:-out}" && mkdir -p "$O" && python3 fetch_avatars.py Male_Adult_14 Female_Adult_05 && "${BLENDER:-blender}" -b --factory-startup -P example/build_bracelet.py -- --save "$O/bracelet.blend" && "${BLENDER:-blender}" -b "$O/bracelet.blend" -P blender/render_shots.py -- --out "$O/shots" --percent 25 --samples 8 && cp example/edit.json example/words.json "$O/" && python3 cut.py build "$O/edit.json" --out "$O/bracelet.mp4"` | 1080x1920 | 384 | 209 | kaito-proof/street-scam/bracelet.mp4 | pass |
+| whatif-3d-studio | render-3d | Blender 5.3.1 (EEVEE), Python 3.12.16, Kokoro | `sh kit/proof.sh` | 1080x1920 | 139 | 119 | kaito-proof/whatif-3d-studio/proof.mp4 | pass |
+
+### Full renders of the M4 Pro drafts
+
+On the M4 Pro these four only rendered drafts. Here each ran its full render, one at a time, at full size. Started 11:48 IST, done 13:12 IST.
+
+| Kit | Command | Size | Frames | Length s | Wall s | Output | Result |
+|---|---|---|---|---|---|---|---|
+| armor-test-studio | `python3 kit/render.py S --scene examples/pink_studio_armor/scene.py && python3 kit/finish.py S --out final.mp4` (S = copy of examples/pink_studio_armor) | 1080x1920 | 592 | 19.7 | 206 | kaito-full/armor-test-studio/final.mp4 | pass, silent as shipped |
+| rule-world-studio | `python3 kit/render.py S && python3 kit/finish.py S --out final.mp4` (S = copy of examples/sound_town with kit/ linked in) | 1080x1920 | 2580 | 86.0 | 507 | kaito-full/rule-world-studio/final.mp4 | pass, captions from the shipped words.json, silent |
+| stickman-advanced | the manifest `render`: chars.py, chars_art2.py, voice.py, `render.py --v3b`, `render.py --v3b --handles`, finish.py on a copy of examples/shoemaker | 1080x1920 | 1880 | 62.7 | 3785 | kaito-full/stickman-advanced/final.mp4 | pass, Kokoro voice, 23 of 23 dissolves, 184 handle frames in 7.9 min |
+| popup-book-studio | `new_book.py --starter`, then `engine/make.py all` | 1080x1920 and 1008x1152 | 1080 each | 36.0 | 516 | kaito-full/popup-book-studio/out/7_wonders_9x16.mp4, 7_wonders_x_7x8.mp4 | pass, both formats, check.py 0 failed, -14.0 LUFS |
+
+Every output above was checked with ffprobe for size, frame count, length and audio by the agent that ran it.
+
+### render-flow run on the M5 Max
+
+The same fictional Lumen Tea gift card brief, 10 s, English, kit motion-design-studio, run through render-flow steps 1 to 6 (text stages at 10:44 IST, voice to final judge from 13:12 to 13:27 IST). Gates were skipped for this machine test.
+
+- Final: out/final.mp4, 1080x1920, 60 fps, 10.000 s, h264 + aac, -13.7 LUFS, true peak -1.8 dBTP, sha256 f72e6dc9338ed57e577828d76aa1a2e69662ec1ec1755c9b5a8d432ca12779e4. Not in git.
+- Voice: Svara (svara-tts-v1 through mlx-audio), not macOS say. Music: ACE-Step 1.5 turbo through ComfyUI, not the composed bed.
+- Judges: draft clip 76 ship, full clip 82 ship (VID-3, VID-5 frozen end hold 8.87 to 10 s, VID-14 card against logo), final 92 ship (EDT-8: the brief lists a packshot and the kit draws its own card; EDT-9 skipped: no per-shot judging). Human gate pending.
+- Timed commands: about 632 s, including 301 s lost to the failed `music --start`.
+
+| Stage | Result | Wall s | Note |
+|---|---|---|---|
+| brief, research, hooks, script, shots, lines | ok | under 1 | validate ok, lint 100 ship. 15 hooks judged in both orders; chosen "Whose week was rough?" |
+| voiceover (svara) | redo | 184.3 | Came out 10.98 s, 9.8% over, SCR-1 critical. Pauses cut to 0.1 s |
+| voiceover (svara, --redo) | ok | 74.0 | 9.996 s. retime and lint ok |
+| pick, storyboard check | ok | 0.1 | |
+| render --draft | ok | 1.4 | |
+| shot-judge clip, take 1 | ok | 14.9 | 76 ship |
+| render | ok | 5.4 | |
+| shot-judge clip, take 2 | ok | 18.9 | 82 ship |
+| music --start | fail | 301.3 | Comfy Desktop opened to its dashboard but started no server. ComfyUI was then started directly on port 8188 |
+| music, 2 takes | ok | 22.9 | Take 2 was silent (-70 LUFS), so take 1 (-19.8 LUFS) is the bed. Picked by loudness, not by ear |
+| captions render | ok | 3.0 | Captions sit over the bottom of the card in lines 1 and 2 |
+| finish | ok | 2.7 | |
+| shot-judge final | ok | 2.3 | 92 ship |
+
+Open items from this run:
+
+- motion-design-studio hardcodes the labels Form, Grid, Presets and Patterns in scripts/render.py; they are not config keys. This run used a copy of the kit outside the repo (through `RENDER_KITS_ROOT`) with only those labels changed. The kit in the repo is unchanged.
+- `music --start` waits for a server that Comfy Desktop did not start here.
+- The headline type is clipped while it animates in, at about 0 to 1 s and 8 to 9 s.

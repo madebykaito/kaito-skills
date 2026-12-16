@@ -44,3 +44,14 @@ test_manifest_rules() {
     if (checkManifest({ version: 1, use: "not described yet" }, "kit").length < 5) throw new Error("an empty manifest passed");
   ' "file://$RK" || exit 1
 }
+
+test_proof_out_expands_kit_out() {
+  node --input-type=module -e '
+    const { expandKitOut } = await import(process.argv[1]);
+    for (const [given, want] of [["$KIT_OUT/a/b.mp4", "/o/a/b.mp4"], ["${KIT_OUT}/b.mp4", "/o/b.mp4"],
+      ["${KIT_OUT:-out}/work/ad.mp4", "/o/work/ad.mp4"], ["story/out/x.mp4", "story/out/x.mp4"]]) {
+      const got = expandKitOut(given, "/o");
+      if (got !== want) throw new Error(given + " gave " + got);
+    }
+  ' "file://$RK" || exit 1
+}
