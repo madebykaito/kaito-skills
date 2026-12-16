@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-16
+
+Patch for 2.1.0: Grok Build hooks, a telemetry closeout fix and a memory fix. Run `./setup` again after upgrading.
+
 ### Added
 
 - Grok Build hooks. `setup` writes `~/.grok/hooks/kaito.json` when `~/.grok` exists; `--no-hooks` and `--uninstall` remove it. `kaito-hook.mjs` reads Grok's camelCase payload. The Claude and Cursor hook files that Grok also runs do nothing under Grok, so an event is handled once.
@@ -392,7 +396,8 @@ A local Reel pipeline. One project folder, shared by every Reel skill, follows `
 
 First release.
 
-[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/madebykaito/kaito-skills/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/madebykaito/kaito-skills/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/madebykaito/kaito-skills/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/madebykaito/kaito-skills/compare/v1.8.1...v2.0.0
