@@ -1,0 +1,13 @@
+{
+  "name": "mkt-research",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"competitor-research","domain":"seo-marketing","use":"analyzes competitors and substitutes across positioning, keywords, content gaps, backlinks, and pricing"},
+    {"name":"keyword-clustering","domain":"seo-marketing","use":"groups candidate keywords by user task and tests whether one page can satisfy them"},
+    {"name":"keyword-discovery","domain":"seo-marketing","use":"finds long-tail search expressions from a seed, competitor sites, search suggestions and customer language"},
+    {"name":"keyword-mapping","domain":"seo-marketing","use":"maps keyword clusters to existing website assets and recommends reuse, improvement, consolidation review or a"},
+    {"name":"keyword-opportunity","domain":"seo-marketing","use":"prioritizes keyword clusters for a stated business goal using demand evidence, product fit, competition and"},
+    {"name":"keyword-research","domain":"seo-marketing","use":"coordinates keyword research from a seed or existing keyword data through discovery, intent clustering,"}
+  ]
+}

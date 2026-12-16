@@ -1,0 +1,18 @@
+{
+  "name": "render-2d",
+  "source": "Creator video kits (canvas and Python drawing kits); author and license per kit in render-2d/AUTHORS.md",
+  "license": "Per kit, see AUTHORS.md",
+  "skills": [
+    {"name":"anime-anatomy","domain":"video","use":"make a anime anatomy video"},
+    {"name":"dark-story-reels","domain":"video","use":"make a dark story reels video"},
+    {"name":"doodle-love-story","domain":"video","use":"make a doodle love story video"},
+    {"name":"explainer-reel-studio","domain":"video","use":"make a explainer reel studio video"},
+    {"name":"map-story-explainer","domain":"video","use":"make a map story explainer video"},
+    {"name":"mindset-race","domain":"video","use":"make a mindset race video"},
+    {"name":"moment-reel","domain":"video","use":"make a moment reel video"},
+    {"name":"motion-design-studio","domain":"video","use":"make a motion design studio video"},
+    {"name":"perfect-loop","domain":"video","use":"make a perfect loop video"},
+    {"name":"riddle-studio","domain":"video","use":"make a riddle studio video"},
+    {"name":"science-shorts-studio","domain":"video","use":"make a science shorts studio video"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "brand": "Loopkit",
+  "headline": ["Make it.", "Sell it."],
+  "product": "Motion",
+  "category": "Template pack",
+  "button": "Buy now",
+  "price": "$49.00",
+  "receipt": "Sale receipt",
+  "result": "Sold.",
+  "stamp": "PAID",
+  "tagline": "Made to move.",
+  "accent": "FF501B",
+  "seed": 17
+}

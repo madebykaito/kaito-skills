@@ -1,0 +1,16 @@
+{
+  "name": "mkt-seo-technical",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"canonical-tag","domain":"seo-marketing","use":"audits and fixes duplicate-page canonicalization across HTTP/HTTPS, www/apex host, slash, extension, case,"},
+    {"name":"core-web-vitals","domain":"seo-marketing","use":"audits and optimizes Core Web Vitals (LCP, INP, CLS) using CrUX field data and lab diagnostics to improve"},
+    {"name":"site-crawlability","domain":"seo-marketing","use":"audits crawlability, redirects, HTTP status codes, pagination, faceted navigation, orphan pages, and crawl"},
+    {"name":"indexing","domain":"seo-marketing","use":"troubleshoots search indexing status, noindex and X-Robots-Tag directives, soft-404 errors, page removals,"},
+    {"name":"indexnow","domain":"seo-marketing","use":"configures IndexNow URL notifications for Bing, Yandex, Naver, and Seznam via /{key}.txt verification and"},
+    {"name":"mobile-friendly","domain":"seo-marketing","use":"audits mobile-first indexing parity, responsive viewport setup, tap/readability hygiene, and intrusive"},
+    {"name":"rendering-strategies","domain":"seo-marketing","use":"audits and selects web rendering strategies (SSG, SSR, ISR, RSC, CSR) for search engine and AI crawler"},
+    {"name":"robots-txt","domain":"seo-marketing","use":"audits, designs, and implements robots.txt for search engine and AI crawler access control"},
+    {"name":"xml-sitemap","domain":"seo-marketing","use":"audits, designs, and implements XML sitemaps and sitemap indexes for search engine URL discovery"}
+  ]
+}

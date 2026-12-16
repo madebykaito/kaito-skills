@@ -1,0 +1,21 @@
+{
+  "title": "Cactus Sneeze",
+  "seconds": 7.0,
+  "fps": 30,
+  "sounds": [
+    {
+      "kind": "tick",
+      "at": 1.0
+    },
+    {
+      "kind": "pop",
+      "at": 3.5
+    },
+    {
+      "kind": "whoosh",
+      "from": 5.25,
+      "to": 6.5
+    }
+  ],
+  "cover_at": 2.4
+}

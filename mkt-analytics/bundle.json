@@ -1,0 +1,12 @@
+{
+  "name": "mkt-analytics",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"google-search-console","domain":"seo-marketing","use":"compatibility pointer for Search Console performance and indexing analysis"},
+    {"name":"seo-monitoring","domain":"seo-marketing","use":"compatibility pointer for recurring SEO monitoring"},
+    {"name":"ai-traffic-tracking","domain":"seo-marketing","use":"compatibility pointer for AI assistant referrals and generative search visibility"},
+    {"name":"traffic-analysis","domain":"seo-marketing","use":"compatibility pointer for source, UTM and direct-traffic analysis"},
+    {"name":"analytics-tracking","domain":"seo-marketing","use":"compatibility pointer for GA4 event, key-event and User-ID tracking"}
+  ]
+}

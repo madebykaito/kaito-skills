@@ -1,0 +1,18 @@
+{
+  "name": "mkt-paid-ads",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"app-ads","domain":"seo-marketing","use":"plans, structures, and audits mobile app campaigns across Apple Ads, Google App Campaigns (ACi/ACe/ACpre),"},
+    {"name":"ctv-ads","domain":"seo-marketing","use":"plans and verifies Connected TV (CTV) campaigns across YouTube CTV and DSPs when targeting streaming TV"},
+    {"name":"directory-listing-ads","domain":"seo-marketing","use":"plans and audits paid placements on software marketplaces (G2, Capterra, Shopify App Store, Product Hunt),"},
+    {"name":"display-ads","domain":"seo-marketing","use":"guides Google Display Network and Demand Gen execution, covering responsive display specs, placement/app/MFA"},
+    {"name":"native-ads","domain":"seo-marketing","use":"plans and optimizes native ad campaigns on content-recommendation networks like Taboola and Outbrain"},
+    {"name":"google-ads","domain":"seo-marketing","use":"audits, structures, and optimizes Google Ads across Search, Performance Max, Display, and YouTube"},
+    {"name":"linkedin-ads","domain":"seo-marketing","use":"plans, audits, and optimizes LinkedIn Ads for B2B lead generation and ABM using Thought Leader Ads, Lead Gen"},
+    {"name":"meta-ads","domain":"seo-marketing","use":"audits, structures, and optimizes Meta (Facebook and Instagram) Ads campaigns"},
+    {"name":"reddit-ads","domain":"seo-marketing","use":"plans and audits Reddit Ads using Free-Form Ads, Conversation Placement, keyword and subreddit targeting,"},
+    {"name":"tiktok-ads","domain":"seo-marketing","use":"plans and optimizes TikTok Ads using Spark Ads, Smart+, GMV Max, Commercial Music Library compliance, and"},
+    {"name":"youtube-ads","domain":"seo-marketing","use":"plans and audits YouTube Ads across In-Stream, In-Feed, Bumper, Shorts, and Demand Gen"}
+  ]
+}

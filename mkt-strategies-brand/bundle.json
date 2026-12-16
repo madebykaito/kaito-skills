@@ -1,0 +1,22 @@
+{
+  "name": "mkt-strategies-brand",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"brand-monitoring","domain":"seo-marketing","use":"when the user wants to monitor brand mentions, detect trademark infringement, or set up brand monitoring"},
+    {"name":"brand-protection","domain":"seo-marketing","use":"when the user faces brand impersonation, fake websites, phishing sites, or trademark infringement"},
+    {"name":"branding","domain":"seo-marketing","use":"when the user wants to define, audit, or apply brand strategy—purpose, values, positioning, storytelling,"},
+    {"name":"content-marketing","domain":"seo-marketing","use":"when the user wants to plan content marketing across channels, define content types and formats, or create a"},
+    {"name":"integrated-marketing","domain":"seo-marketing","use":"when the user wants to plan integrated marketing, coordinate channels, or clarify program vs channel vs"},
+    {"name":"rebranding-strategy","domain":"seo-marketing","use":"when the user wants to plan or execute a rebrand—domain change, 301 redirects, migration, or announcement"},
+    {"name":"domain-architecture","domain":"seo-marketing","use":"when the user wants to decide domain structure for multiple products or brands—subfolder vs subdomain vs"},
+    {"name":"domain-selection","domain":"seo-marketing","use":"when the user wants to choose an SEO-friendly domain for a new site—brand vs keyword domain, TLD selection,"},
+    {"name":"multi-domain-brand-seo","domain":"seo-marketing","use":"when the user wants to optimize brand search for a company with multiple domains (e.g"},
+    {"name":"generative-engine-optimization","domain":"seo-marketing","use":"when the user wants to optimize for AI search visibility (ChatGPT, Claude, Perplexity, AI Overviews)"},
+    {"name":"localization-strategy","domain":"seo-marketing","use":"plan, audit, implement, migrate, or validate localization for multilingual products and websites, including"},
+    {"name":"open-source-strategy","domain":"seo-marketing","use":"when the user wants open source strategy, OSS commercialization, or open source growth"},
+    {"name":"paid-ads-strategy","domain":"seo-marketing","use":"when the user wants to plan paid ads strategy, allocate ad budget, or choose paid channels"},
+    {"name":"discount-marketing-strategy","domain":"seo-marketing","use":"when the user wants to plan, implement, or optimize discount and promotional pricing strategy"},
+    {"name":"pricing-strategy","domain":"seo-marketing","use":"when the user wants to plan, design, or optimize pricing strategy and structure"}
+  ]
+}

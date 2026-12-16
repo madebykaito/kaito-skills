@@ -1,0 +1,24 @@
+{
+  "duration_s": 19.733,
+  "sample_rate": 48000,
+  "notes": "Place your own real SFX clips (Pixabay Sound Effects, phone recordings, or ElevenLabs) inside sfx/ and run kit/place_sfx.py. Zero synthesized audio.",
+  "cues": [
+    {"time_s": 0.15,  "file": "sfx/leather_thud.mp3",     "gain_db": -2.0, "label": "Leather helmet lands on head"},
+    {"time_s": 0.70,  "file": "sfx/shotgun_rack.mp3",     "gain_db": -3.0, "label": "Pump shotgun cock"},
+    {"time_s": 1.75,  "file": "sfx/shotgun_blast.mp3",    "gain_db":  0.0, "label": "Shotgun blast boom"},
+    {"time_s": 1.88,  "file": "sfx/leather_rip.mp3",      "gain_db": -1.5, "label": "Leather tunic rips off"},
+    {"time_s": 2.15,  "file": "sfx/cartoon_dizzy.mp3",    "gain_db": -4.0, "label": "Cartoon dizzy stars spin"},
+    {"time_s": 5.00,  "file": "sfx/fail_buzzer.mp3",      "gain_db": -2.0, "label": "Red pixel X fail stamp"},
+    {"time_s": 6.18,  "file": "sfx/iron_clank.mp3",       "gain_db": -2.0, "label": "Iron helmet lands on head"},
+    {"time_s": 7.75,  "file": "sfx/rifle_burst.mp3",      "gain_db": -1.0, "label": "6-round assault rifle burst"},
+    {"time_s": 7.78,  "file": "sfx/ricochet_sparks.mp3",  "gain_db": -1.5, "label": "Metallic bullet ricochet pings"},
+    {"time_s": 9.25,  "file": "sfx/pass_chime.mp3",       "gain_db": -2.0, "label": "Green pixel checkmark pass"},
+    {"time_s": 10.68, "file": "sfx/crystal_clink.mp3",    "gain_db": -2.0, "label": "Diamond helmet lands on head"},
+    {"time_s": 11.20, "file": "sfx/sniper_bolt.mp3",      "gain_db": -3.0, "label": "Long sniper bolt click"},
+    {"time_s": 13.00, "file": "sfx/sniper_boom.mp3",      "gain_db":  0.0, "label": "Heavy sniper blast + smoke"},
+    {"time_s": 14.90, "file": "sfx/shell_whoosh.mp3",     "gain_db": -1.0, "label": "Slow-mo bullet flyby past lens"},
+    {"time_s": 16.50, "file": "sfx/crystal_crack.mp3",    "gain_db": -2.0, "label": "Crystal stress crackle"},
+    {"time_s": 16.75, "file": "sfx/crystal_shatter.mp3",  "gain_db": -1.0, "label": "7 diamond chunks break and fall"},
+    {"time_s": 18.75, "file": "sfx/verdict_pop.mp3",      "gain_db": -2.0, "label": "X or Check ambiguous verdict"}
+  ]
+}

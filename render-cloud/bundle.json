@@ -1,0 +1,12 @@
+{
+  "name": "render-cloud",
+  "source": "Creator video kits (kits that need a cloud model account); author and license per kit in render-cloud/AUTHORS.md",
+  "license": "Per kit, see AUTHORS.md",
+  "skills": [
+    {"name":"ai-history-shorts","domain":"video","use":"make a ai history shorts video"},
+    {"name":"ai-ugc","domain":"video","use":"make a ai ugc video"},
+    {"name":"cinematic-ai-film","domain":"video","use":"make a cinematic ai film video"},
+    {"name":"explainer3d-reel","domain":"video","use":"make a explainer3d reel video"},
+    {"name":"self-install-reel","domain":"video","use":"make a self install reel video"}
+  ]
+}

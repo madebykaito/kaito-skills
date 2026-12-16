@@ -1,0 +1,7 @@
+numpy
+scipy
+soundfile
+Pillow
+opencv-contrib-python
+praat-parselmouth
+mediapipe

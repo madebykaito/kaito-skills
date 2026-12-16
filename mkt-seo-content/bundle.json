@@ -1,0 +1,14 @@
+{
+  "name": "mkt-seo-content",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"content-optimization","domain":"seo-marketing","use":"optimizes on-page SEO content for search intent, information gain, natural topical coverage, scannable"},
+    {"name":"eeat-signals","domain":"seo-marketing","use":"evaluates and plans verifiable E-E-A-T trust, experience, and authorship signals for YMYL and competitive"},
+    {"name":"entity-seo","domain":"seo-marketing","use":"audits and strengthens brand, product, and author entity recognition via Entity Home alignment, reciprocal"},
+    {"name":"local-seo","domain":"seo-marketing","use":"audits and optimizes local search visibility, Google Business Profile compliance, NAP consistency, reviews,"},
+    {"name":"parasite-seo","domain":"seo-marketing","use":"evaluates and plans third-party hosted publishing where pages rank or earn citations on external host"},
+    {"name":"backlink-analysis","domain":"seo-marketing","use":"audits backlink profiles, referring domain quality, anchor distribution, link velocity anomalies, competitor"},
+    {"name":"link-building","domain":"seo-marketing","use":"plans white-hat link acquisition via digital PR, original data, linkable tools, and broken-link reclamation"}
+  ]
+}

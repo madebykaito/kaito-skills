@@ -1,0 +1,26 @@
+{
+  "name": "mkt-pages-brand",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"about-page-generator","domain":"pages","use":"deprecated compatibility entry for About Page construction"},
+    {"name":"contact-page-generator","domain":"pages","use":"deprecated compatibility entry for Contact Page construction"},
+    {"name":"homepage-generator","domain":"pages","use":"deprecated compatibility entry for Homepage construction"},
+    {"name":"api-page-generator","domain":"pages","use":"deprecated compatibility entry for API Page construction"},
+    {"name":"article-page-generator","domain":"pages","use":"deprecated compatibility entry for Article Page construction"},
+    {"name":"blog-page-generator","domain":"pages","use":"deprecated compatibility entry for Blog Index construction"},
+    {"name":"docs-page-generator","domain":"pages","use":"deprecated compatibility entry for Documentation Page construction"},
+    {"name":"faq-page-generator","domain":"pages","use":"deprecated compatibility entry for FAQ Page construction"},
+    {"name":"features-page-generator","domain":"pages","use":"deprecated compatibility entry for Feature Page construction"},
+    {"name":"glossary-page-generator","domain":"pages","use":"deprecated compatibility entry for Glossary Page construction"},
+    {"name":"resources-page-generator","domain":"pages","use":"deprecated compatibility entry for Resource Page construction"},
+    {"name":"template-page-generator","domain":"pages","use":"deprecated compatibility entry for Template Page construction"},
+    {"name":"tools-page-generator","domain":"pages","use":"deprecated compatibility entry for Tool Page construction"},
+    {"name":"cookie-policy-page-generator","domain":"pages","use":"deprecated compatibility entry for Cookie Policy Page construction"},
+    {"name":"legal-page-generator","domain":"pages","use":"deprecated compatibility entry for Legal Page construction"},
+    {"name":"privacy-page-generator","domain":"pages","use":"deprecated compatibility entry for Privacy Policy Page construction"},
+    {"name":"refund-page-generator","domain":"pages","use":"deprecated compatibility entry for Refund Policy Page construction"},
+    {"name":"shipping-page-generator","domain":"pages","use":"deprecated compatibility entry for Shipping Policy Page construction"},
+    {"name":"terms-page-generator","domain":"pages","use":"deprecated compatibility entry for Terms Page construction"}
+  ]
+}

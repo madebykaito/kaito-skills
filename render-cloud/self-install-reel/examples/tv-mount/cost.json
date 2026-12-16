@@ -1,0 +1,16 @@
+{
+  "usd_per_credit": 0.0417,
+  "buckets": {
+    "reel": {
+      "credits": 43.25,
+      "usd": 1.8,
+      "calls": 19
+    },
+    "research": {
+      "credits": 12.75,
+      "usd": 0.53,
+      "calls": 5
+    }
+  },
+  "total_usd": 2.34
+}

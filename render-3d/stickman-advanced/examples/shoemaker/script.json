@@ -1,0 +1,19 @@
+{"title": "The Shoemaker Who Robbed a Town Hall", "voice": "am_liam+am_puck", "speed": 1.22, "pause": 0.08,
+ "lines": [
+  {"text": "In 1906, a broke shoemaker robbed a town hall, and ten real soldiers helped him do it."},
+  {"text": "You see, Wilhelm Voigt was fifty-seven, just out of prison, and couldn't get a passport."},
+  {"text": "So he bought an old captain's uniform, piece by piece, secondhand."},
+  {"text": "Then he put it on and waited outside an army barracks."},
+  {"text": "Four soldiers marched past. He barked one order, and they followed him."},
+  {"text": "He grabbed six more at a shooting range, and took them by train to a town near Berlin."},
+  {"text": "He marched into the town hall, put a guard on every door, and arrested the mayor."},
+  {"text": "Where is your warrant?", "voice": "bm_george", "speed": 1.1, "who": "mayor"},
+  {"text": "Voigt pointed at his soldiers. That was his warrant."},
+  {"text": "Then he took over three thousand marks from the cash box, and signed the receipt with his prison warden's name."},
+  {"text": "He sent the mayor to Berlin, told the rest to stand still for half an hour, and walked off."},
+  {"text": "And the passport office was not even in that building."},
+  {"text": "Ten days later he was caught. But the story went around the world, and even the Kaiser reportedly laughed."},
+  {"text": "Nobody had asked who he was. In Prussia, a captain's coat was all the proof you needed."},
+  {"text": "He got out early, and for years he posed for photos in the uniform."},
+  {"text": "And today, a bronze statue of him stands guard outside the town hall he robbed."}
+ ]}

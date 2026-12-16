@@ -1,0 +1,158 @@
+{
+  "name": "full-vs-half",
+  "style": "pearl",
+  "fps": 30,
+  "duration": 17.0,
+  "colors": {
+    "a": "#FB9D3E",
+    "b": "#7CCFFC"
+  },
+  "title": "{a:Full} vs {b:half} squat.",
+  "subtitle": "Which builds bigger legs?",
+  "sides": [
+    {
+      "label": "Full",
+      "color": "a",
+      "exercise": "squat",
+      "plate_color": "#C2661F",
+      "params": {
+        "depth": 1.0,
+        "plates": "heavy"
+      },
+      "tempo": [
+        0.85,
+        0.05,
+        0.85,
+        0.3
+      ]
+    },
+    {
+      "label": "Half",
+      "color": "b",
+      "exercise": "squat",
+      "plate_color": "#1F6F9E",
+      "range": [
+        0.0,
+        0.5
+      ],
+      "params": {
+        "depth": 1.0,
+        "plates": "heavy"
+      },
+      "tempo": [
+        0.85,
+        0.05,
+        0.85,
+        0.3
+      ]
+    }
+  ],
+  "camera_moves": [
+    {
+      "t": 0.0,
+      "px_per_m": 272,
+      "target_z": 0.82
+    },
+    {
+      "t": 2.75,
+      "dur": 0.8,
+      "px_per_m": 238,
+      "target_z": 0.55
+    }
+  ],
+  "timeline": {
+    "subtitle_at": 0.0,
+    "title_out": 2.8,
+    "labels_at": 3.0,
+    "verdict": 10.4,
+    "outro": 16.0
+  },
+  "weeks": {
+    "start": 3.0,
+    "each": 0.7,
+    "count": 10
+  },
+  "metrics": [
+    {
+      "name": "Quads",
+      "values": [
+        4.9,
+        4.6
+      ],
+      "chip": "Tie",
+      "chip_color": "w",
+      "at": 10.7
+    },
+    {
+      "name": "Glutes",
+      "values": [
+        6.7,
+        2.2
+      ],
+      "chip": "Full wins",
+      "chip_color": "a",
+      "at": 11.6
+    },
+    {
+      "name": "Inner thighs",
+      "values": [
+        6.2,
+        2.7
+      ],
+      "chip": "Full wins",
+      "chip_color": "a",
+      "at": 13.0
+    }
+  ],
+  "verdict": {
+    "title": "Same quads.",
+    "lines": [
+      {
+        "text": "Full squat: 3× the glutes.",
+        "color": "a",
+        "at": 11.6
+      },
+      {
+        "text": "Go deep.",
+        "color": "w",
+        "at": 13.0
+      }
+    ]
+  },
+  "glow": [
+    {
+      "side": 0,
+      "muscles": [
+        "quads"
+      ],
+      "from": 10.4,
+      "to": 11.6
+    },
+    {
+      "side": 1,
+      "muscles": [
+        "quads"
+      ],
+      "from": 10.4,
+      "to": 11.6
+    },
+    {
+      "side": 0,
+      "muscles": [
+        "glutes"
+      ],
+      "from": 11.6,
+      "to": 16.0,
+      "spot": true
+    }
+  ],
+  "source": {
+    "text": "Kubo et al., 2019 · 10 weeks · 17 men · muscle size by MRI",
+    "at": 11.6
+  },
+  "cover_t": 0.35,
+  "music": {
+    "bpm": 96,
+    "seed": 5
+  }
+}

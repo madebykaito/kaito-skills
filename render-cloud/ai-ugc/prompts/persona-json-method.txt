@@ -1,0 +1,32 @@
+PERSONA, OPTION 2: THE JSON METHOD (a real photo's colour grade + one consistent character)
+Model: nano-banana-pro on VidLab, 9:16, resolution 2k, n 1, $0.04 per image (prices seen Dec 2026). 10 personas cost $1.56.
+Script: scripts/personas/json_method.py   Example JSON: prompts/persona-json-example.json
+Why: image models drift to a flat grey "AI" colour grade. A real photo drives the light and colour. The first image of the person becomes the face reference for every later image.
+
+=== STEPS ===
+1. PICK A REAL PHOTO with the look you want (for example on Pinterest: "casual car selfie no makeup", "ugc creator selfie bedroom natural", "kitchen selfie morning", "selfie couch cozy night", "guy selfie in car natural light"). Look at it, keep its link for your notes. Skip photos labelled "AI modified".
+2. WRITE THE LOOK as a detailed JSON: setting, background, props, camera (device, lens feel, angle, framing), lighting (sources, direction, colour temperature, contrast), colour_grading (overall cast, shadow tint, highlight tint, saturation, black level, and a HEX PALETTE with where each colour sits).
+   NEVER describe the person in the photo. Never copy the exact outfit or props.
+3. INVENT THE PERSON in "subject": ethnicity, an age a few years under the one you want (this model makes people look older), skin, hair, brows, eyes, nose, lips, jaw, one or two named marks, small jewellery. End with: "genuinely good-looking in a real, girl-next-door (or guy-next-door) way ... an actual person and not a model. Only the marks named here, no others."
+4. IMAGE A (identity): text only. The prompt head is in json_method.py (mode A). Mouth closed, eyes on the lens, no hands.
+5. PICK THE BEST A (re-roll once if needed). That file is THE CHARACTER REFERENCE.
+6. IMAGES B, C... (same person, new places): attach image A as a JPEG, and use a JSON built from ANOTHER real photo's look. Its "subject" says only: "The person from the attached reference image. Same face, same hair, same skin tone, same marks: <the lock list>". The prompt says to take ONLY the identity from the attached image, not its room, light or outfit.
+7. CHECK EVERY IMAGE BY EYE: does it look real, is it the same person as A, no text or letters, hands, skin tone even on face, neck and hands, no added blemishes.
+
+=== KEY JSON FIELDS ===
+meta, subject, scene, camera (+ framing), pose (posture, hands, expression), wardrobe, lighting, colour_grading (+ palette hex list),
+skin ("bare skin ... seen through this photo's light and colour cast (a camera cast, not blush)"),
+imperfections (phone softness, sensor noise, imperfect focus, crooked framing, flyaways),
+negative (a long list: no text or letters, no blush, gloss or eyeliner, no airbrushed skin, no grey or teal AI grade, no bokeh or DSLR look, no bad hands, no mirror selfie, no other people...).
+
+=== WHAT IT GIVES (measured on 10 personas) ===
+More attractive faces than the paragraph method, and a colour grade that looks like a real phone photo. Faces hold across images (B matched A for 9 of 10).
+A little less real: skin a bit too even, some faces "AI-beautiful". Cheapest option.
+
+=== PARAGRAPH OR JSON? ===
+Paragraph method: a talking-head start frame, an influencer look, strong light.
+JSON method: the same person in many photos, a real colour grade, profile pictures.
+Both: apply the realism edits in persona-paragraph.txt, men read plainly masculine, check skin tone is even, re-roll text and bad hands.
+
+=== PROFILE PICTURES FOR THE ACCOUNTS ===
+The same person as in her clips: attach her reference + a clean frame from her clips (gpt-image-2 held faces best). Square 1:1, an ordinary phone photo, face centred for the circle crop, different places across a set, no text or logos. Check each next to frames from her clips.

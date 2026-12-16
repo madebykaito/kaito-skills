@@ -1,0 +1,15 @@
+{
+  "name": "mkt-components-navigation",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"breadcrumb-generator","domain":"pages","use":"deprecated compatibility entry for Breadcrumb construction"},
+    {"name":"footer-generator","domain":"pages","use":"deprecated compatibility entry for Footer construction"},
+    {"name":"navigation-menu-generator","domain":"pages","use":"deprecated compatibility entry for Navigation Menu construction"},
+    {"name":"sidebar-generator","domain":"pages","use":"deprecated compatibility entry for Sidebar construction"},
+    {"name":"toc-generator","domain":"pages","use":"deprecated compatibility entry for Table of Contents construction"},
+    {"name":"social-share-generator","domain":"pages","use":"deprecated compatibility entry for Social Share construction"},
+    {"name":"top-banner-generator","domain":"pages","use":"deprecated compatibility entry for Top Banner construction"},
+    {"name":"url-slug-generator","domain":"pages","use":"generates and audits concise, lowercase hyphenated URL slugs for individual pages when drafting or revising"}
+  ]
+}

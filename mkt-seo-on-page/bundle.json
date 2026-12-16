@@ -1,0 +1,21 @@
+{
+  "name": "mkt-seo-on-page",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"meta-description","domain":"seo-marketing","use":"when the user wants to write, audit, or optimize a meta description, SEO description, SERP snippet candidate,"},
+    {"name":"featured-snippet","domain":"seo-marketing","use":"optimizes page copy and semantic HTML for Featured Snippets (Position Zero), PAA, and snippet controls"},
+    {"name":"heading-structure","domain":"seo-marketing","use":"writes and audits H1-H6 headings, hierarchy, and page-intent alignment"},
+    {"name":"image-optimization","domain":"seo-marketing","use":"audits and optimizes website images for Google Images, Discover, accessibility, and LCP/CLS performance using"},
+    {"name":"internal-links","domain":"seo-marketing","use":"audits and designs internal links for a site, page family or article"},
+    {"name":"page-metadata","domain":"seo-marketing","use":"runs end-to-end metadata audits and implementation across titles, descriptions, canonicals, robots, hreflang,"},
+    {"name":"open-graph","domain":"seo-marketing","use":"audits and implements Open Graph metadata (og:title, og:type, og:image, og:url, og:description) for social"},
+    {"name":"outbound-links","domain":"seo-marketing","use":"selects and audits third-party citations, action links and embeds in Blog articles"},
+    {"name":"schema-markup","domain":"seo-marketing","use":"audits, designs, and implements Schema.org JSON-LD for pages and sites"},
+    {"name":"serp-features","domain":"seo-marketing","use":"audits SERP feature layouts, rich-result eligibility, AI answer summaries, and zero-click tradeoffs to guide"},
+    {"name":"title-tag","domain":"seo-marketing","use":"when the user wants to write, audit, or optimize an HTML title tag, SEO title, page title, SERP title,"},
+    {"name":"twitter-cards","domain":"seo-marketing","use":"adds and audits X (Twitter) Card meta tags (twitter:card, twitter:title, twitter:description, twitter:image)"},
+    {"name":"url-structure","domain":"seo-marketing","use":"designs crawlable URL hierarchies, path conventions, localization routing, and 1:1 301 migration plans"},
+    {"name":"video-optimization","domain":"seo-marketing","use":"audits and optimizes website video discovery, watch pages, VideoObject schema, Key Moments, video previews,"}
+  ]
+}

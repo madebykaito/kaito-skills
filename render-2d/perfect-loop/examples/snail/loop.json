@@ -1,0 +1,22 @@
+{
+  "title": "Snail Sneeze",
+  "seconds": 7.0,
+  "fps": 30,
+  "beats": [
+    "0.00-2.20 sleepy: heavy lids, eye stalks drooping, slow breathing, one nod at 1.05 and a jerk awake; a dandelion fluff drifts in (1.2) and lands on its nose (2.3)",
+    "2.20-3.45 the build-up: head rears back twice (ah... ah...), stalks perk up, eyes squeeze shut, mouth opens",
+    "3.50 BIG MOMENT: the sneeze; head snaps forward, spray and the fluff fly left, the shell pops off the back with a ring and spins high to the right",
+    "4.05 the shell lands on the slope (dust puff) and rolls down into the dip; the naked snail blushes and its eyes follow it",
+    "4.85 the shell runs up the far side of the dip, stops, and rolls back",
+    "5.30-5.99 the shell rolls back up the slope, slowing to a stop on the snail's tail",
+    "5.99-6.45 the reset: the tail flicks it up, it arcs over and clicks onto the back",
+    "6.45-7.00 the snail squashes, sparkles fade, lids and stalks droop back to sleepy (eased so the speed at 7.0 matches 0.0)"
+  ],
+  "sounds": [
+    {"kind": "pop", "at": 3.5},
+    {"kind": "tick", "at": 4.05},
+    {"kind": "whoosh", "from": 5.3, "to": 6.4},
+    {"kind": "tick", "at": 6.45}
+  ],
+  "cover_at": 3.7
+}

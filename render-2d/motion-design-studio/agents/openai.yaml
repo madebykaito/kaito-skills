@@ -1,0 +1,4 @@
+interface:
+  display_name: "Motion Design Studio"
+  short_description: "Direct and render polished product motion graphics"
+  default_prompt: "Use $motion-design-studio to create a 10-second product spot with a 3D hero, kinetic type, one clear action and precise sound effects."

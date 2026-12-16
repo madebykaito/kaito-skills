@@ -1,0 +1,25 @@
+{
+  "name": "mkt-pages-marketing",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"affiliate-page-generator","domain":"pages","use":"deprecated compatibility entry for Affiliate Program Page construction"},
+    {"name":"alternatives-page-generator","domain":"pages","use":"deprecated compatibility entry for Alternatives Page construction"},
+    {"name":"category-page-generator","domain":"pages","use":"deprecated compatibility entry for Commerce Category Page construction"},
+    {"name":"contest-page-generator","domain":"pages","use":"deprecated compatibility entry for Contest Page construction"},
+    {"name":"customer-stories-page-generator","domain":"pages","use":"deprecated compatibility entry for Customer Story Page construction"},
+    {"name":"download-page-generator","domain":"pages","use":"deprecated compatibility entry for Download Page construction"},
+    {"name":"integrations-page-generator","domain":"pages","use":"deprecated compatibility entry for Integration Page construction"},
+    {"name":"landing-page-generator","domain":"pages","use":"deprecated compatibility entry for Landing Page construction"},
+    {"name":"media-kit-page-generator","domain":"pages","use":"deprecated compatibility entry for Media Kit Page construction"},
+    {"name":"migration-page-generator","domain":"pages","use":"deprecated compatibility entry for Migration Page construction"},
+    {"name":"press-coverage-page-generator","domain":"pages","use":"deprecated compatibility entry for Press Coverage Page construction"},
+    {"name":"pricing-page-generator","domain":"pages","use":"deprecated compatibility entry for Pricing Page construction"},
+    {"name":"products-page-generator","domain":"pages","use":"deprecated compatibility entry for Commerce Product Page construction"},
+    {"name":"services-page-generator","domain":"pages","use":"deprecated compatibility entry for Service Page construction"},
+    {"name":"showcase-page-generator","domain":"pages","use":"deprecated compatibility entry for Showcase Page construction"},
+    {"name":"solutions-page-generator","domain":"pages","use":"deprecated compatibility entry for Solution Page construction"},
+    {"name":"startups-page-generator","domain":"pages","use":"deprecated compatibility entry for Startup Program Page construction"},
+    {"name":"use-cases-page-generator","domain":"pages","use":"deprecated compatibility entry for Use Case Page construction"}
+  ]
+}

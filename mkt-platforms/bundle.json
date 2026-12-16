@@ -1,0 +1,16 @@
+{
+  "name": "mkt-platforms",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"github","domain":"seo-marketing","use":"guides GitHub repo SEO, first-screen README clarity, profile hubs, topics, releases, and awesome-list"},
+    {"name":"grokipedia-recommendations","domain":"seo-marketing","use":"drafts neutral factual corrections, error reports, and encyclopedic topic suggestions for Grokipedia using"},
+    {"name":"linkedin-posts","domain":"seo-marketing","use":"creates and optimizes organic LinkedIn posts, PDF document carousels, and profile-vs-page strategies for B2B"},
+    {"name":"medium-posts","domain":"seo-marketing","use":"guides writing, syndicating, and distributing posts on Medium, covering canonical links, publications,"},
+    {"name":"pinterest-posts","domain":"seo-marketing","use":"creates and optimizes organic Pinterest Pins, board taxonomy, Rich Pin metadata readiness, and seasonal"},
+    {"name":"reddit-posts","domain":"seo-marketing","use":"drafts organic Reddit posts, comments, and launch stories following subreddit rules, affiliation disclosure,"},
+    {"name":"tiktok-captions","domain":"seo-marketing","use":"creates TikTok video scripts, SEO captions, 9:16 safe-zone layouts, and organic-to-Spark-Ads hooks when"},
+    {"name":"twitter-x-posts","domain":"seo-marketing","use":"creates and optimizes organic X (Twitter) posts, threads, X Articles, and build-in-public updates"},
+    {"name":"youtube-seo","domain":"seo-marketing","use":"optimizes YouTube titles, thumbnails, descriptions, chapters, and Shorts funnels for Search and Suggested"}
+  ]
+}
