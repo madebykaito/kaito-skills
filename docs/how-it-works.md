@@ -26,6 +26,7 @@ Because agents read the store and not the repo, you can edit or switch branches 
 | `~/.claude/settings.json` | A `skillOverrides` entry per skill: `user-invocable-only`, or `name-only` for skills with hooks and when `"listing": "names"` | Always |
 | `~/.claude/settings.json` | The learning-loop hooks (`kaito-hook.mjs`) | Unless `--no-hooks` or `"hooks": false` |
 | `~/.codex/hooks.json` | The same hooks for Codex | When `~/.codex` exists, unless turned off |
+| `~/.grok/hooks/kaito.json` | Session, prompt, Stop and session-end hooks for Grok Build | When `~/.grok` exists, unless turned off |
 | `~/.claude/settings.json` | Allow rules for kaito scripts and `~/.kaito` | Only if you say yes |
 | `~/.claude/settings.json` | The `ponytail` SessionStart hook | Only if you say yes |
 | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md` | The kaito precedence block between markers, first in the file | Always; `--uninstall` removes it |

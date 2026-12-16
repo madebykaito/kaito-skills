@@ -412,6 +412,37 @@ test_correction_supersedes_contradicted_fact() {
   assert_eq "$(cap 2026-06-03 'never run the migration on a weekend afternoon' correction)" saved unrelated
 }
 
+# A correction never retires an entry that agrees with it; the facts and lessons it contradicts go.
+test_correction_keeps_agreeing_entry() {
+  mk_home; proj app
+  on 2026-06-01 note project 'the creator roster lives in the sheet Lumen Roster Main' || exit 1
+  fid=$(on 2026-06-01 where | sed -n 's/^- the creator roster.* \[\(F[0-9a-f]*\)\]$/\1/p')
+  [ -n "$fid" ] || exit 1
+  assert_eq "$(cap 2026-06-01 'the creator roster lives in the sheet Lumen Roster Main for every campaign' worked)" saved learn
+  lid=$(on 2026-06-01 show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*Lumen Roster Main for every campaign.*/\1/p' | head -n 1)
+  [ -n "$lid" ] || { on 2026-06-01 show; exit 1; }
+  assert_eq "$(cap 2026-06-02 'the creator roster lives in the sheet Lumen Roster Q4, not the sheet Lumen Roster Main which is archived' correction | head -n 1)" saved first
+  cid=$(on 2026-06-02 show | sed -n 's/^\[\(L[0-9a-f]*\)\] .*Lumen Roster Q4, not the sheet.*/\1/p' | head -n 1)
+  [ -n "$cid" ] || { on 2026-06-02 show; exit 1; }
+  al=$(on 2026-06-02 archive list)
+  echo "$al" | grep -q "^\[$fid\] .*why=superseded" || { echo "fact stayed: $al"; exit 1; }
+  echo "$al" | grep -q "^\[$lid\] .*why=superseded" || { echo "learn stayed: $al"; exit 1; }
+  # the same thing said again in other words: the first correction agrees and stays
+  out=$(cap 2026-06-03 'the creator roster is in the sheet Lumen Roster Q4 and not in the sheet Lumen Roster Main, that one is archived' correction)
+  case "$out" in *superseded*) echo "agreeing entry retired: $out"; exit 1 ;; esac
+  on 2026-06-03 archive list | grep -q "^\[$cid\]" && { echo "agreeing correction archived"; exit 1; }
+  on 2026-06-03 where | grep -q "\[$cid\]" || { on 2026-06-03 where; exit 1; }
+}
+
+test_correction_replaces_a_fact() {
+  mk_home; proj app
+  on 2026-06-01 note project 'invoices are sent from the Lumen billing inbox' || exit 1
+  fid=$(on 2026-06-01 where | sed -n 's/^- invoices are sent.* \[\(F[0-9a-f]*\)\]$/\1/p')
+  [ -n "$fid" ] || exit 1
+  assert_eq "$(cap 2026-06-02 'invoices go out from the Lumen finance inbox' correction --replaces "$fid")" updated by_fact_id
+  on 2026-06-02 archive list | grep -q "^\[$fid\] .*why=superseded" || { on 2026-06-02 archive list; exit 1; }
+}
+
 test_forget_a_fact_and_restore_it() {
   mk_home; proj app
   on 2026-06-01 note project 'the docs site builds with mkdocs' || exit 1

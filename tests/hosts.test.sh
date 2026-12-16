@@ -156,6 +156,26 @@ test_cursor_links_only_with_cursor() {
   return 0
 }
 
+test_grok_hooks_only_with_grok() {
+  mk_home; mk_repo
+  run_setup
+  assert_no "$HOME/.grok"
+  mkdir -p "$HOME/.grok"
+  run_setup
+  grep -q 'kaito-hook\.mjs\\" Stop grok' "$HOME/.grok/hooks/kaito.json" || { cat "$HOME/.grok/hooks/kaito.json"; exit 1; }
+  grep -q '^hooks: .*Grok Build' "$HOME/out" || { cat "$HOME/out"; exit 1; }
+  grep -q 'kaito-mem.sh where task' "$HOME/.grok/AGENTS.md" || { cat "$HOME/.grok/AGENTS.md"; exit 1; }
+  grep -q 'kaito-mem.sh where task' "$HOME/.claude/CLAUDE.md" && { echo "  the Grok line leaked into CLAUDE.md"; exit 1; }
+  run_setup --no-hooks
+  assert_no "$HOME/.grok/hooks/kaito.json"
+  node "$J" set "$KAITO_HOME/config.json" hooks true
+  run_setup
+  assert_file "$HOME/.grok/hooks/kaito.json"
+  run_setup --uninstall
+  assert_no "$HOME/.grok/hooks/kaito.json"
+  assert_no "$HOME/.grok/AGENTS.md"
+}
+
 test_cursor_links_go_when_cursor_goes() {
   mk_home; mk_repo
   mkdir -p "$HOME/.cursor"
