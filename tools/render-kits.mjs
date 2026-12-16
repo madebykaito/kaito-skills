@@ -145,6 +145,9 @@ function sync(check) {
   else console.log(`render kits ok (${all.length})`);
 }
 
+// proof.out may name the output folder as $KIT_OUT, ${KIT_OUT} or ${KIT_OUT:-default}, as proof.cmd does.
+export const expandKitOut = (out, kitOut) => out.replace(/\$\{KIT_OUT(?::-[^}]*)?\}|\$KIT_OUT\b/g, kitOut);
+
 // Runs proof.cmd from the kit folder with KIT_OUT=<dir>/<kit>. The video is proof.out, looked for in the kit folder
 // first and then under KIT_OUT. Renders are heavy, so kits run one at a time.
 function proof(outDir, only) {
@@ -167,7 +170,8 @@ function proof(outDir, only) {
       continue;
     }
     row.seconds = Math.round((Date.now() - started) / 1000);
-    const file = [path.resolve(dir, m.proof.out), path.resolve(kitOut, m.proof.out), path.resolve(kitOut, path.basename(m.proof.out))].find((f) => existsSync(f));
+    const out = expandKitOut(m.proof.out, kitOut);
+    const file = [path.resolve(dir, out), path.resolve(kitOut, out), path.resolve(kitOut, path.basename(out))].find((f) => existsSync(f));
     if (!file) { row.ok = false; row.error = `proof.out not found: ${m.proof.out}`; console.log(`FAIL\t${kit.name}\t${row.error}`); continue; }
     try {
       const info = JSON.parse(execFileSync(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=width,height,nb_read_packets:format=duration', '-of', 'json', file], { encoding: 'utf8' }));
