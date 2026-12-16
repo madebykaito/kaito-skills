@@ -31,6 +31,7 @@ description: Makes viral 3D "street scam explainer" shorts in Blender, the 15–
    - It clones only the index of Microsoft Rocketbox (115 rigged, textured, realistic people with talking faces, MIT licence) into `~/rocketbox`.
    - Avatars download one by one later (about 90 MB each).
 3. `ffmpeg -version` and `python3 -c "import numpy, scipy"`. Ask before installing anything.
+   - `cut.py` needs an ffmpeg built with libass (the `subtitles` filter). A Homebrew ffmpeg may lack it. `cut.py` then uses the ffmpeg from `pip install imageio-ffmpeg`, or the one in `$FFMPEG`.
 
 Load the library in Blender once per session (MCP `run_python`):
 ```python

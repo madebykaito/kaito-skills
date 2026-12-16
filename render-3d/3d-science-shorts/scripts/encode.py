@@ -49,6 +49,16 @@ def passed(levels):
 def master(source, output, frames):
     # The AAC encoder can add overshoots. Retry only the audio from the original WAV.
     target, peak = LUFS, -1.8
+    # A quiet voice with sharp peaks cannot reach the target by gain alone: loudnorm stalls near -15.5 LUFS.
+    # Lift it past the target and catch the peaks with a fast limiter first.
+    _, first = measure(source)
+    need = LUFS - first['input_i']
+    if first['input_tp'] + need > peak:
+        lifted = output.with_name('master_lift.wav')
+        ffmpeg('-i', str(source), '-map', '0:a:0', '-vn', '-af',
+               f'volume={need + 2.5:.2f}dB,alimiter=limit=0.85:level=0:attack=2:release=30',
+               '-c:a', 'pcm_f32le', str(lifted))
+        source = lifted
     for attempt in range(4):
         effect, levels = measure(source, target, peak)
         if not attempt:

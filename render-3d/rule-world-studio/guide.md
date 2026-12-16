@@ -1,6 +1,6 @@
-# CLAUDE.md: build ONE blocky 3D rule-world story Short (`rule-world-studio`, v1, free tools only)
+# Guide: build ONE blocky 3D rule-world story Short (`rule-world-studio`, v1, free tools only)
 
-You are Claude Code, and this folder is a one-video 3D studio. Follow this file top to bottom to write, voice, and render **one** finished ~80 to 90 second vertical blocky 3D rule-world story Short (`1080x1920`, `30 fps`, Blender EEVEE, tested on **Blender 5.2.3 LTS**, centered one-word lime-yellow captions, floating gold coin pops).
+This folder is a one-video 3D studio. Follow this file top to bottom to write, voice, and render **one** finished ~80 to 90 second vertical blocky 3D rule-world story Short (`1080x1920`, `30 fps`, Blender EEVEE, tested on **Blender 5.2.3 LTS**, centered one-word lime-yellow captions, floating gold coin pops).
 
 ---
 
@@ -36,7 +36,7 @@ You are Claude Code, and this folder is a one-video 3D studio. Follow this file 
 
 ## 2. User Prompt Flow (Ask Once, Then Wait)
 
-When a user opens Claude Code in this folder, ask **one** short message with 3 questions, then wait:
+When a user asks for a video, ask **one** short message with 3 questions, then wait:
 1. **The town rule:** Give one absurd rule (default: every time someone makes your assigned sound you get one dollar) or say **"you pick"** to pitch 3 original rules.
 2. **The voice:** Free local TTS (`Kokoro` / `Piper`, default) or their own phone recording (`story/voice.wav`).
 3. **Render mode:** `"stills"` (script + shot list + 8 set stills first, recommended) or `"full"` (full `1080x1920` `30 fps` EEVEE Short + 1-fps contact sheet).

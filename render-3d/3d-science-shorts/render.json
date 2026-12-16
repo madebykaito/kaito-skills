@@ -1,4 +1,27 @@
 {
   "version": 1,
-  "use": "make a 3d science shorts video"
+  "use": "make a 3D science explainer short in Three.js with voice",
+  "engine": "three",
+  "needs": [
+    "python3",
+    "chrome"
+  ],
+  "accounts": [],
+  "setup": "python scripts/setup.py --install",
+  "story": "story.json in a project folder; python scripts/new_story.py EPISODE copies the turtle or harbour example",
+  "render": "mkdir -p {out} && ([ {story} -ef {out}/story.json ] || cp {story} {out}/story.json) && python scripts/voice.py {out} && python scripts/render.py {out} frames && python scripts/encode.py {out}",
+  "draft": null,
+  "proof": {
+    "cmd": "rm -rf \"$KIT_OUT/turtle\" && python scripts/new_story.py \"$KIT_OUT/turtle\" && python scripts/voice.py \"$KIT_OUT/turtle\" && python scripts/render.py \"$KIT_OUT/turtle\" frames && python scripts/encode.py \"$KIT_OUT/turtle\"",
+    "out": "$KIT_OUT/turtle/out/short.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "science",
+    "explainer",
+    "story"
+  ],
+  "look": "stylised 3D scenes of animals, machines and places, whip cuts, word-timed white captions"
 }

@@ -18,14 +18,17 @@ A Claude skill for 3D "street scam explainer" shorts: realistic 3D people act ou
 ## Install
 1. Put this folder at `~/.claude/skills/street-scam/`.
 2. Install Blender 4.2+ and the Scales Blender MCP (free, from the same drop page).
-3. ffmpeg, git, and Python with `numpy scipy`.
+3. ffmpeg (with libass), git, and Python with `numpy scipy`.
 4. `python3 fetch_avatars.py Male_Adult_14 Female_Adult_05` (the demo cast).
 
 ## Try the example
+Draft size, written outside the kit folder (about 10 minutes on an Apple-silicon Mac):
 ```
-blender -b -P example/build_bracelet.py -- --save /tmp/bracelet.blend
-blender -b /tmp/bracelet.blend -P blender/render_shots.py -- --out example/shots --percent 50 --samples 16
-python3 cut.py build example/edit.json --out bracelet.mp4
+O=/tmp/bracelet; mkdir -p $O
+blender -b --factory-startup -P example/build_bracelet.py -- --save $O/bracelet.blend
+blender -b $O/bracelet.blend -P blender/render_shots.py -- --out $O/shots --percent 25 --samples 8
+cp example/edit.json example/words.json $O/
+python3 cut.py build $O/edit.json --out $O/bracelet.mp4
 ```
 
 Avatars: Microsoft Rocketbox (MIT licence), https://github.com/microsoft/Microsoft-Rocketbox

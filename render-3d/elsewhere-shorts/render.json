@@ -1,4 +1,29 @@
 {
   "version": 1,
-  "use": "make a elsewhere shorts video"
+  "use": "make a 3D cutaway explainer: how a hole becomes a house",
+  "engine": "three",
+  "needs": [
+    "node",
+    "chrome",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "npm install --prefix engine --no-audit --no-fund",
+  "story": "a shotlist.json of scenes and narration lines; copy projects/pool/shotlist.json",
+  "render": "mkdir -p {out} && cp {story} {out}/shotlist.json && node engine/render.mjs {out}/shotlist.json --workers 3",
+  "draft": null,
+  "proof": {
+    "cmd": "mkdir -p \"$KIT_OUT/pool\" && cp projects/pool/shotlist.json \"$KIT_OUT/pool/\" && node engine/render.mjs \"$KIT_OUT/pool/shotlist.json\" --workers 2",
+    "out": "$KIT_OUT/pool/out/final.mp4"
+  },
+  "voice": "external",
+  "voice_in": "set \"audio\" in the shotlist to the absolute path of voice.wav, then run node engine/fit_vo.mjs on the shotlist to time the shots",
+  "aspect": "9:16",
+  "fits": [
+    "explainer",
+    "science",
+    "history",
+    "how-it-works"
+  ],
+  "look": "bright daylight 3D cutaway cross-sections, calm narrator, big yellow and white title word, 3-word captions"
 }

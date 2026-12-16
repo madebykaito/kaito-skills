@@ -1,8 +1,10 @@
+import os
+BL = os.environ.get('FGA_WORK', os.getcwd()).replace(chr(92), '/')  # working folder, same as the other scripts
 import json, numpy as np, wave
 from scipy.signal import butter, sosfilt
 SR = 44100; DUR = 27.0; N = int(SR * DUR)
 rng = np.random.default_rng(7)
-d = json.load(open('events.json')); ev = d['events']; gun = np.array(d['gun'])
+d = json.load(open(BL + '/state/events.json')); ev = d['events']; gun = np.array(d['gun'])
 L = np.zeros(N); Rr = np.zeros(N)
 def lp(x, f, o=2): return sosfilt(butter(o, f, 'low', fs=SR, output='sos'), x)
 def hp(x, f, o=2): return sosfilt(butter(o, f, 'high', fs=SR, output='sos'), x)
@@ -100,7 +102,7 @@ x /= np.max(np.abs(x)); x *= 0.89
 fade = np.ones(N); fi = int(0.3 * SR); fo = int(0.8 * SR)
 fade[:fi] = np.linspace(0, 1, fi); fade[-fo:] = np.linspace(1, 0, fo)
 x *= fade[:, None]
-with wave.open('audio.wav', 'wb') as w:
+with wave.open(BL + '/audio.wav', 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((x * 32767).astype(np.int16).tobytes())
 print('audio ok', len(ev), 'events')

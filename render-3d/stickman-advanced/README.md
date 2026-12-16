@@ -1,14 +1,14 @@
 # stickman-advanced: stick-figure story Shorts with Claude, the advanced kit v3, free
 
 ## What you get
-- **`CLAUDE.md`:** the guide. Open Claude Code in this folder and it makes one finished 55 to 66 s vertical story Short, in the style of the stick-figure history and "what if" Shorts that pull millions of views per video:
+- **`guide.md`:** the guide. Open Claude Code in a copy of this folder and it makes one finished 55 to 66 s vertical story Short, in the style of the stick-figure history and "what if" Shorts that pull millions of views per video:
   - flat cartoon people with drawn costumes and hands, inside full 3D sets;
   - walls, floors and roofs covered with hand-painted texture sheets, and drawn props, trees, windows, doors and animals;
   - a film camera built from a frame-by-frame study of top Shorts in the format: a very wide lens close to the people, moves that snap and then creep, and soft dissolves while the camera keeps moving;
   - a lively narrator, 1 to 3 words of caption at a time, and a finish grade.
 - **`kit/`:** the Blender kit in Python, the free voice, the asset downloader, the render, finish and check scripts, and the art pack: 129 pictures in `kit/art_v3b/`, with `SOURCES.md` listing the prompt behind each one.
 - **`examples/shoemaker/`:** the worked example, "The Shoemaker Who Robbed a Town Hall" (1906): the script, every fact with its source, the cast and its drawn costumes, the word timing and the full scene.
-- **`rater/`:** a blind rater (`RATER_PROMPT.md` + `rate_prep.py`). It scores any Short on 8 rows (hook, story, sets, people, motion, captions, voice and sound, pacing) and says GOOD or WEAK. The same files are in `kit/rater/`, which the guide uses.
+- **`rater/`:** a blind rater (`RATER_PROMPT.md` + `rate_prep.py`). It scores any Short on 8 rows (hook, story, sets, people, motion, captions, voice and sound, pacing) and says GOOD or WEAK.
 
 ## What the art pack covers
 The pack was drawn once, for the example's world: a European town around 1900. Streets and squares, a town hall, a market, a barracks, a shooting range, a steam train, a fair, an office, a shop and a palace hall, with soldiers, a kaiser, a mayor and townsfolk to wear.
@@ -16,7 +16,7 @@ The pack was drawn once, for the example's world: a European town around 1900. S
 A new story in this look works when it happens in that world. For anything the pack doesn't have (a ship, a jungle, Rome, a modern street, a new costume), Claude builds it from shapes in code, which looks different from the drawings next to it, or you draw it yourself with an image tool of your own. Claude Code can't make new drawings.
 
 ## Setup
-1. Unzip it and open Claude Code in the `stickman-advanced` folder (the one with `CLAUDE.md` in it).
+1. Unzip it and open Claude Code in the `stickman-advanced` folder (the one with `guide.md` in it).
 2. Say: *"Make one video. You pick the story."* (or name one that fits the pack).
 3. Claude does the rest:
    - finds or installs the free tools: a Python venv, Blender, the Kokoro voice, a timing model, a caption font, and CC0 textures and models;

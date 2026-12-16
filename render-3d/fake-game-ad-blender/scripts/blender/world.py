@@ -7,7 +7,14 @@ import mats as M
 from mats import N, new_mat
 from chars import Acc, link
 
-FONT = '/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf'
+def _font(name):
+    """Poppins from $FGA_FONTS, <work>/fonts, or the kit's assets/fonts; the old Linux path last."""
+    for d in (_os.environ.get('FGA_FONTS'), BL + '/fonts', _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', 'assets', 'fonts')):
+        if d and _os.path.exists(_os.path.join(d, name)): return _os.path.join(d, name)
+    return '/usr/share/fonts/truetype/google-fonts/' + name
+
+
+FONT = _font('Poppins-Bold.ttf')
 
 
 def B(x, y, z):

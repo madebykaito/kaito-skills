@@ -1,0 +1,8 @@
+{
+ "title": "Smoke test: a hole becomes a pond",
+ "voice": "am_michael",
+ "speed": 1.22,
+ "lines": [
+  {"id": "open", "text": "If you dig a hole in your yard and fill it with a hose, you have a pond."}
+ ]
+}

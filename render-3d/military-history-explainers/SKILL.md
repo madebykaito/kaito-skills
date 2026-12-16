@@ -5,7 +5,7 @@ description: Make ONE 60-75 second vertical 3D explainer Short about how a histo
 
 # Military History Explainers (v1)
 
-One finished Short per run: `1080x1920`, `30 fps`, 60-75 s, Blender EEVEE, narration + word-timed captions + name pills + whip cuts, `-16 LUFS`. Tested on **Blender 5.2.3 LTS**, Python 3.13, Windows 11, RTX 3070: a full 64-66 s render took 9 to 11 minutes there (about 0.3 s a frame); any GPU works, a CPU is slower.
+One finished Short per run: `1080x1920`, `30 fps`, 60-75 s, Blender EEVEE, narration + word-timed captions + name pills + whip cuts, `-16 LUFS`. Tested on **Blender 5.2.3 LTS** (Windows, RTX 3070: 9 to 11 minutes for a full render) and Blender 5.3.1 on a Mac (preview size, 67 s in 6 minutes). Any GPU works, a CPU is slower.
 
 The look: a bright cloudy sky over patchwork fields for "out in the world" shots, a warm wooden workshop with the machine on a test stand for "how it works" shots, the working parts in **orange**, a green/red ring that shows when the path is clear, heavy white captions at 62% height with key words in orange or green.
 
@@ -27,7 +27,7 @@ Send one short message and wait:
 
 ## 3. Steps
 
-1. **Setup once:** `python kit/setup.py` (finds Blender, installs the Python packages, fetches a CC0 sky, the Montserrat font and the Kokoro voice; writes `kit/env.json`). `--offline` uses Blender's own sky and your computer's font and voice.
+1. **Setup once:** `python kit/setup.py` (finds Blender, installs the Python packages, fetches a CC0 sky, the Montserrat font and the Kokoro voice; writes `kit/env.json`). `--offline` uses Blender's own sky and your computer's font and voice. `--no-kokoro` skips the 340 MB voice files and uses the computer's voice (macOS `say`).
 2. **Make the story folder:** `stories/<slug>/`. Two worked examples to copy from: `examples/propeller_gun/` (a plane, a gun gear on a test stand) and `examples/mark1_tank/` (a tracked vehicle: track plates running round a rhomboid hull, a hull that rests on trench walls and slopes, a fields plane with a hole for the trench).
 3. **Research → `sources.md`:** 8-12 facts with the source, dated. You need: the problem, a first attempt with a named person and a date, why it failed, the clever fix and how its parts move, one striking number, what happened after.
 4. **Script → `script.md`:** one beat per line `[beat_id] words`. About 200-215 words, 14-16 beats. Mark key words `*orange*` or `+green+` (green = "it works / clear"). The arc that works:

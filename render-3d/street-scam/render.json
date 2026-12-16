@@ -1,4 +1,31 @@
 {
   "version": 1,
-  "use": "make a street scam video"
+  "use": "make a 3D street scam explainer short in Blender",
+  "engine": "blender",
+  "needs": [
+    "blender",
+    "python3",
+    "ffmpeg",
+    "git"
+  ],
+  "accounts": [],
+  "setup": "python3 -m pip install numpy scipy imageio-ffmpeg && python3 fetch_avatars.py Male_Adult_14 Female_Adult_05",
+  "story": "scams/<slug>/ with build.py, edit.json and words.json (copy the structure of example/)",
+  "render": "mkdir -p {out} && \"${BLENDER:-blender}\" -b --factory-startup -P {story}/build.py -- --save {story}/scene.blend && \"${BLENDER:-blender}\" -b {story}/scene.blend -P blender/render_shots.py -- --out {story}/shots --percent 50 --samples 16 && python3 cut.py build {story}/edit.json --out {out}/final.mp4",
+  "draft": "mkdir -p {out} && \"${BLENDER:-blender}\" -b --factory-startup -P {story}/build.py -- --save {story}/scene.blend && \"${BLENDER:-blender}\" -b {story}/scene.blend -P blender/render_shots.py -- --out {story}/shots --percent 25 --samples 8 && python3 cut.py build {story}/edit.json --out {out}/final.mp4",
+  "proof": {
+    "cmd": "O=\"${KIT_OUT:-out}\" && mkdir -p \"$O\" && python3 fetch_avatars.py Male_Adult_14 Female_Adult_05 && \"${BLENDER:-blender}\" -b --factory-startup -P example/build_bracelet.py -- --save \"$O/bracelet.blend\" && \"${BLENDER:-blender}\" -b \"$O/bracelet.blend\" -P blender/render_shots.py -- --out \"$O/shots\" --percent 25 --samples 8 && cp example/edit.json example/words.json \"$O/\" && python3 cut.py build \"$O/edit.json\" --out \"$O/bracelet.mp4\"",
+    "out": "bracelet.mp4"
+  },
+  "voice": "external",
+  "voice_in": "set \"vo\" in edit.json to the voice file and write its word times to words.json as [{w, s, e}]",
+  "aspect": "9:16",
+  "fits": [
+    "explainer",
+    "story",
+    "comedy",
+    "scam-awareness"
+  ],
+  "look": "realistic 3D people on a blue-sky void with a teal grid floor, one-word captions",
+  "story_dir": true
 }

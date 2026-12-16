@@ -1,0 +1,16 @@
+# smoke test: one small set, two people, two shots. If both stills look right, the kit works.
+from studio import *
+O = V(0, 0, 0)
+terrain(O, size=(80, 80), hills=0.6)
+road(O + V(-20, 3, 0), O + V(20, 3, 0), w=3.5, kind="cobble")
+house_row(O + V(-14, 10, 0), n=6, seed=2)
+tree(O + V(-5, 6, 0), kind="round", h=4.5); tree(O + V(6, 6.5, 0), kind="pine", h=5)
+bench(O + V(2.5, 4.8, 0)); barrel(O + V(-2.6, 4.6, 0)); sign("BAKERY", O + V(-1.2, 5.6, 1.6), w=2.2)
+scatter(O + V(0, 0, 0), size=(30, 6), n=200, avoid=[(-20, 1.2, 20, 4.8)])
+mountains(O); clouds(O)
+a = char("baker", O + V(-0.8, 3.0, 0.06), face=1)
+b = char("mayor", O + V(0.9, 3.2, 0.06), face=-1)
+a.expr(0, "smug"); a.gesture(0.2, T.line(0)[1], "hold")
+b.walk(0, T.line(0)[1], O + V(0.7, 3.2, 0.06)); b.expr(T.line(1)[0], "shocked"); b.say(*T.line(1)); b.gesture(T.line(1)[0], T.dur, "shrug")
+shot(0, T.line(1)[0], O + V(0, 3.1, 1.0), yaw=(-12, 6), pitch=(8, 6), dist=(5.5, 4.2), lens=(26, 28), fstop=2.8)
+shot(T.line(1)[0], T.dur + 0.1, O + V(0.8, 3.2, 1.3), yaw=(-30, -20), pitch=(4, 5), dist=(2.6, 2.1), lens=(30, 32), fstop=2.0)

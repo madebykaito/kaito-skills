@@ -7,6 +7,8 @@ Claude writes, builds, voices and renders a vertical second-person survival thri
 
 Every frame is built in code. There are no AI images and no AI video.
 
+> As a Claude skill: read `SKILL.md`. It keeps `story_video_prompt.md` in this folder, so skip the "save it as CLAUDE.md" step below.
+
 ## What you need
 
 A Claude subscription (Claude Code is included with Pro and Max). Nothing else: no other accounts, API keys or paid tools.

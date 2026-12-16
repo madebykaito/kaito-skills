@@ -3,7 +3,7 @@ name: "fake-game-ad-blender"
 description: "Make a fake mobile game ad video (pure gameplay, 9:16, Blender-quality 3D render with heavy hit effects) from a game concept or reference clip."
 ---
 
-# Fake mobile game ad — Blender pipeline
+# Fake mobile game ad: Blender pipeline
 
 Goal: a 20–30 s vertical (1080x1920, 30 fps) "fake gameplay" ad that looks like it was made in Blender. Smooth organic models, a textured atmosphere, cartoon explosions, and no overlay text. The only text is in-game UI: gate values, barrel numbers, a squad badge, boss HP, damage numbers and a VICTORY screen. Reference style: lane-defense / crowd-runner shooters (squad runs through +/x gates, shoots barrels and a zombie horde, fights a giant boss, VICTORY).
 
@@ -15,7 +15,15 @@ If the user has `dead_lane_blender_source.zip` (from the Dead Lane build), ask t
 - Set up a task list. One full render per request: check test frames first.
 
 ## 1. Architecture (three stages)
+**Setup (once):**
+- Blender 4.2 or newer (5.3.1 tested). Run the Blender scripts as `blender -b --factory-startup -P <script>`; pip `bpy` is not needed.
+- `python3 -m pip install numpy scipy pillow opencv-python playwright`, then `python3 -m playwright install chromium`.
+- node and npm (the sim loads three.js from `node_modules`; `make.sh` runs `npm i three`) and ffmpeg.
+- Poppins Bold and ExtraBold (OFL) are in `assets/fonts`. The scripts find them there, in `$FGA_WORK/fonts`, or in `$FGA_FONTS`.
+
 **Working folder:** copy the files from `scripts/blender/` and `scripts/sim/` into one working folder and run everything from there. Every script reads and writes in that folder: the current directory, or `FGA_WORK` if you set it (state/, frames/, test/, scene.blend, textures, audio.wav).
+
+**One command:** `bash scripts/make.sh WORK draft` runs the whole pipeline below (it copies the scripts to WORK, starts the local server, and stops it) and writes `WORK/ad.mp4`. `draft` renders 270x480 at 2 samples; `full` renders 540x960 at 4 samples. The steps by hand, in order: `export_state.py`, `gen_tex.py`, `scene_build.py`, `audio.py`, `frame.py 0 810 frames SPP WxH`, `post.py render ad.mp4`.
 
 1. **Game sim (JS, deterministic):** `main.js` + `fx.js`, run headless in Playwright Chromium (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`) behind `python3 -m http.server 8765`. Fixed DT=1/30 and a seeded PRNG. It owns all gameplay: squad formation, gates, barrel HP, zombie spawn/kill, rockets, boss walk/HP, and the particle sim (fire/smoke/glow billboards, streak tracers, debris, flat decals). `window.nextState()` returns per-frame JSON. `export_state.py` dumps `state/f0000.json…` plus `world.json` (barrel layout) and `events.json` (for audio). The whole dump takes about 5 s.
 2. **Blender render (bpy from pip, `pip install --break-system-packages bpy`):** `scene_build.py` builds `scene.blend` once. `frame.py F0 F1 OUT [spp] [WxH]` opens it, applies each state JSON and renders PNGs. It skips frames that already exist, so a stopped render can resume.
@@ -51,7 +59,7 @@ three (x,y,z) → Blender `(-x, z, y)`. Euler YXZ from three → Blender: build 
 - In the sim, each kill adds a dark-red goo puff, blood droplet streaks with gravity, a short glow pop and a white hit flash on the instance (`flash` attribute, about 0.15 s). Barrel blasts fling zombies with velocities and spin. The camera shake is smooth (sums of sines × decaying shake), never random jitter.
 
 ## 6. Render settings and speed (2-core CPU, no GPU)
-- Cycles CPU, 540x960, 4 spp adaptive, OIDN denoise quality FAST + prefilter FAST, max_bounces 0 (direct light + world only looks the same and is about 25% faster), transparent bounces 10, persistent data on. This runs at about 8 s/frame, so 810 frames take about 1.8 h. Post upscales ×2 with Lanczos + unsharp (0.55 at σ 1.6).
+- Cycles CPU, 540x960, 4 spp adaptive, OIDN denoise quality FAST + prefilter FAST, max_bounces 0 (direct light + world only looks the same and is about 25% faster), transparent bounces 10, persistent data on. This runs at about 8 s/frame, so 810 frames take about 1.8 h. On an Apple-silicon Mac the draft (270x480, 2 samples) took 0.7 s a frame, 9 minutes for all 810; the whole `make.sh draft` run took about 15 minutes. Post upscales ×2 with Lanczos + unsharp (0.55 at σ 1.6).
 - EEVEE does work headless via llvmpipe but was slower (37 s/frame at 1080p).
 - Run the full render with Bash `run_in_background` (max 2 h timeout; the script resumes if re-run) and a Monitor that reports progress every 200 frames and stops on failure.
 - Before the full render, profile by toggling components (FX, lights, characters, city, single materials → diffuse) at 360x640. Then render 4–6 test frames at the busiest moments (gate pass, barrel explosion, upgrade, boss walk, boss death, victory) and look at them.

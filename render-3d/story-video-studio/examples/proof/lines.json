@@ -1,0 +1,4 @@
+{"voice": "am_michael", "engine": "offline", "speed": 1.1, "lines": [
+  {"text": "It's 11:58 PM, and the power dies.", "say": "It's eleven fifty-eight P M, and the power dies.", "key": {"dies": "red"}},
+  {"text": "Never open the door.", "key": {"never": "yellow"}}
+]}

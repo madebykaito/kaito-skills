@@ -3,20 +3,20 @@
 https://theoardley.com/r/whatif-3d-studio/
 
 ## What you get
-- **`whatif_guide.md`:** one paste. Saved as `CLAUDE.md` in an empty folder, it makes Claude Code produce one finished 60 to 75 s vertical 3D explainer, in the format that took a new page to 58.5M TikTok views in its first 19 days.
+- **`guide.md`:** the studio guide. Open Claude Code in a copy of this folder and it makes one finished 60 to 75 s vertical 3D explainer, in the format that took a new page to 58.5M TikTok views in its first 19 days.
   - The format: a house and a striped lawn over a soil block cut open like a cake. A calm narrator "builds" an everyday thing: "If you dig a hole in your yard and fill it with a hose, you have a pond. But... So you... This is a liner."
-  - It carries its own kit (8 Python files it unpacks itself) and a worked example (the pond).
+  - `kit/` holds the Python kit (Blender scene builder, Kokoro voice, sound, captions, checks) and `examples/` holds the worked example (the pond) and a 4.6 s smoke test.
 - **The worked example, rendered** (the pond, 46 MB) is left out of this download to keep it small. It's on the page you downloaded this from.
 - **`rater/`:** a blind rater (`RATER_PROMPT.md` + `rate_prep.py`) that scores any Short on 7 rows (hook, premise, look, motion, captions, voice and sound, pacing) and says GOOD or ASS.
 
-## One-paste setup
-1. Make an empty folder and save `whatif_guide.md` (from this download) in it as `CLAUDE.md`.
-2. Open Claude Code there and say: *"Make one video. You pick the topic."* (or name one).
+## Setup
+1. Copy this folder to a work folder and open Claude Code there.
+2. Say: *"Make one video. You pick the topic."* (or name one).
 3. Claude does the rest itself:
    - creates a Python venv;
    - installs the free packages;
    - finds Blender, or downloads the portable build;
-   - fetches about 570 MB of CC0 textures and models, the font and the voice model;
+   - fetches about 570 MB of CC0 textures and models, the font and the voice model (into `$WHATIF_ROOT`, by default `~/.cache/whatif-3d-studio`);
    - writes the script and the scene, renders, and runs the checks.
 
 You need a **Claude subscription** (for Claude Code) and nothing else: no API keys, accounts or paid tools.

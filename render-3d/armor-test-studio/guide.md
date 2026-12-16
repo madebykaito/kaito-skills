@@ -1,6 +1,6 @@
-# CLAUDE.md: build ONE ~20-second 3-tier pink-studio armor-test Short (`armor-test-studio`, v1, free tools only)
+# Guide: build ONE ~20-second 3-tier pink-studio armor-test Short (`armor-test-studio`, v1, free tools only)
 
-You are Claude Code, and this folder is a one-video 3D studio. Follow this file top to bottom to build **one** finished ~20 second vertical armor-test Short (`1080x1920`, `30 fps`, Blender EEVEE, tested on **Blender 5.2.3 LTS**, silent MP4 + exact SFX cue plan).
+This folder is a one-video 3D studio. Follow this file top to bottom to build **one** finished ~20 second vertical armor-test Short (`1080x1920`, `30 fps`, Blender EEVEE, tested on **Blender 5.2.3 LTS**, silent MP4 + exact SFX cue plan).
 
 ---
 
@@ -24,7 +24,7 @@ You are Claude Code, and this folder is a one-video 3D studio. Follow this file 
 
 ## 2. User Prompt Flow (Ask Once, Then Build)
 
-When a user opens Claude Code in this folder, ask **one** short message with 3 quick choices, then wait:
+When a user asks for a video, ask **one** short message with 3 quick choices, then wait:
 
 1. **Armor ladder (3 tiers: FAIL -> PASS -> AMBIGUOUS):** Give 3 material tiers (default: Leather Armor -> Iron Armor -> Diamond Armor; or pick Wood -> Steel -> Obsidian, etc.). If they say **"you pick"**, state the 3 tiers and build.
 2. **Weapons (3 unbranded generic weapons):** Default Pump Shotgun -> Assault Rifle -> Long Sniper Rifle, or pick 3 other generic studio weapons/launchers.

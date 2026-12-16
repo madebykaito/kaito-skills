@@ -153,6 +153,8 @@ Fix, then re-draw just the frames that changed with `render.py frames --only 300
 - **Kokoro reads digits badly**, so `check_script.py` fails any digit in a spoken line.
 - **Sung words from a speaking voice:** `timeline.py` treats the whole word as one note when it can't find held notes, so the band still plays its chord.
 - **Windows long paths:** keep `HISTORY_GUESS_HOME` short (the default is fine).
+- **`CERTIFICATE_VERIFY_FAILED` in setup on a Mac with python.org Python:** run its `Install Certificates.command`, or set `SSL_CERT_FILE=/etc/ssl/cert.pem` and run setup again.
+- **No Chrome or Edge installed:** setup downloads Playwright's Chromium. To use a browser you already have, put its path in the `chrome` field of `$HISTORY_GUESS_HOME/env.json`, or put a `chromium` launcher on `PATH` before running setup.
 
 ## How long it takes
 Measured on the test run, "history of coffee, i guess" (20.6 s, `examples/coffee/`), made after a fresh setup on a 6-core desktop CPU with no GPU:

@@ -10,13 +10,13 @@ How it was made:
   guide (Stickman Studio). They were kept unchanged.
 - The picture was built on the version 2 kit (sets, the film camera, dissolves, the finish grade), then given the art
   route of version 3: painted sheets, drawn props, drawn costumes and hands.
-- This was not a fresh run from this guide alone. No fresh Claude Code session has made a video from `CLAUDE.md` yet.
+- This was not a fresh run from this guide alone. No fresh Claude Code session has made a video from `guide.md` yet.
 
 ## The art pack
 - The 129 pictures in `kit/art_v3b/` were cut from 64 images made with ChatGPT's image model. `kit/art_v3b/SOURCES.md`
   lists every image, the prompt it was made from, and the pictures cut from it.
 - They are drawn for this one story's world: a European town around 1900, its streets, rooms, train and fair, and
-  its people. The top of `CLAUDE.md` says what that covers.
+  its people. The top of `guide.md` says what that covers.
 - Why the pack exists: before it, the same scene was pushed through four passes of code-only looks (painted
   patterns, ink lines from the render). Four fresh critics in a row gave it Overall 5, and it stopped there. The
   critics named the same three things each time: surfaces that read as tiling patterns, props that read as
@@ -121,7 +121,7 @@ them more, because nothing is blurred any more.
 
 ## Not done yet
 - No fresh run from this guide alone.
-- No new story has been made in the art look. The pack was drawn for the example, and the top of `CLAUDE.md` says
+- No new story has been made in the art look. The pack was drawn for the example, and the top of `guide.md` says
   what that means for yours.
 - The scores above come from side-by-side critics, not from the 8-row rater in `rater/`.
 - Tested on one PC (Windows, RTX 3070, Blender 5.2).

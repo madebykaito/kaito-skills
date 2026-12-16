@@ -1,4 +1,30 @@
 {
   "version": 1,
-  "use": "make a story video studio video"
+  "use": "make a stickman survival story with a 2-choice ending",
+  "engine": "canvas",
+  "needs": [
+    "python3",
+    "ffmpeg",
+    "playwright"
+  ],
+  "accounts": [],
+  "setup": "python3 -m pip install playwright kokoro-onnx soundfile faster-whisper edge-tts numpy pillow imageio-ffmpeg && python3 -m playwright install chromium",
+  "story": "a part folder (part1/) holding lines.json, film.html and sfx.json (copy examples/proof)",
+  "render": "bash scripts/make.sh {story} {out}",
+  "draft": null,
+  "proof": {
+    "cmd": "P=\"${KIT_OUT:-out}/proof\" && mkdir -p \"$P/part1\" && cp examples/proof/lines.json examples/proof/film.html examples/proof/sfx.json \"$P/part1/\" && TAIL=2.0 bash scripts/make.sh \"$P/part1\" \"$P/out\"",
+    "out": "proof/out/video.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "story",
+    "thriller",
+    "survival",
+    "series"
+  ],
+  "look": "low-poly 3D rooms with flat stickmen, DAY and clock HUD, tilted rule stickers",
+  "story_dir": true
 }

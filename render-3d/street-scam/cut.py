@@ -8,7 +8,7 @@
   python3 cut.py music drive|tense|emotional --seconds 70 --out bed.wav
   python3 cut.py sheet video.mp4 --every 1.0                     contact sheet to check the cut
 
-Needs ffmpeg + ffprobe (with libass), numpy, scipy. Fonts come from assets/fonts.
+Needs ffmpeg + ffprobe (ffmpeg built with libass; a Homebrew ffmpeg may lack it: set FFMPEG=/path or pip install imageio-ffmpeg), numpy, scipy. Fonts come from assets/fonts.
 """
 import argparse, json, math, os, re, shutil, subprocess, sys, tempfile
 import numpy as np
@@ -16,6 +16,29 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, "assets", "fonts")
 SR = 48000
+
+
+def _find_ffmpeg():
+    """ffmpeg with the libass `subtitles` filter: $FFMPEG, then ffmpeg on PATH, then the one imageio-ffmpeg ships."""
+    def has_subs(p):
+        try:
+            return b" subtitles " in subprocess.run([p, "-hide_banner", "-filters"], capture_output=True).stdout
+        except OSError:
+            return False
+    exe = os.environ.get("FFMPEG") or "ffmpeg"
+    if has_subs(exe):
+        return exe
+    try:
+        import imageio_ffmpeg
+        alt = imageio_ffmpeg.get_ffmpeg_exe()
+        if has_subs(alt):
+            return alt
+    except Exception:
+        pass
+    return exe
+
+
+FFMPEG = _find_ffmpeg()
 
 
 def run(cmd, quiet=True):
@@ -262,7 +285,7 @@ def norm_shot(sh, base, W, H, fps, out, preview):
     vf += [f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos", f"crop={W}:{H}", f"fps={fps}", "setsar=1"]
     if sh.get("reverse"):
         vf.append("reverse")
-    cmd = ["ffmpeg", "-v", "error", "-y"] + inp
+    cmd = [FFMPEG, "-v", "error", "-y"] + inp
     if dur:
         cmd += ["-t", str(dur / speed + trim + 0.5)]
     cmd += ["-vf", ",".join(vf)]
@@ -290,7 +313,7 @@ def build(edit_path, preview=False, out=None):
     lst = os.path.join(tmp, "list.txt")
     open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
     joined = os.path.join(tmp, "joined.mp4")
-    run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", joined])
+    run([FFMPEG, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", joined])
     # ── audio ──
     audio_in, filters, labels = [], [], []
     idx = 1
@@ -353,7 +376,7 @@ def build(edit_path, preview=False, out=None):
     if ass:
         vf.append(f"subtitles='{ass}':fontsdir='{FONTS}'")
     out = out or os.path.join(base, "final_preview.mp4" if preview else "final.mp4")
-    cmd = ["ffmpeg", "-v", "error", "-y", "-i", joined] + audio_in
+    cmd = [FFMPEG, "-v", "error", "-y", "-i", joined] + audio_in
     fc = ";".join(filters)
     if labels:
         fc += (";" if fc else "") + "".join(labels) + f"amix=inputs={len(labels)}:normalize=0,alimiter=limit=0.95,loudnorm=I={E.get('lufs', -14)}:TP=-1.5:LRA=11[aout]"
@@ -365,13 +388,13 @@ def build(edit_path, preview=False, out=None):
     cmd.append(out)
     run(cmd)
     if labels:  # single-pass loudnorm drifts on short clips: measure and correct
-        r = subprocess.run(["ffmpeg", "-i", out, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True)
+        r = subprocess.run([FFMPEG, "-i", out, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True)
         m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
         if m:
             gain = E.get("lufs", -14) - float(m[-1])
             if abs(gain) > 0.7:
                 fixed = out + ".tmp.mp4"
-                run(["ffmpeg", "-v", "error", "-y", "-i", out, "-c:v", "copy", "-af", f"volume={gain:.2f}dB,alimiter=limit=0.89", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", fixed])
+                run([FFMPEG, "-v", "error", "-y", "-i", out, "-c:v", "copy", "-af", f"volume={gain:.2f}dB,alimiter=limit=0.89", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", fixed])
                 os.replace(fixed, out)
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"{out}  {total:.1f}s  {W}x{H}  {len(E['shots'])} shots")
@@ -415,7 +438,7 @@ def sheet(video, every=1.0, out=None):
     d = probe_dur(video)
     n = max(1, int(d / every))
     cols = 8
-    run(["ffmpeg", "-v", "error", "-y", "-i", video, "-vf", f"fps=1/{every},scale=200:-2,tile={cols}x{math.ceil(n / cols)}", "-frames:v", "1", out])
+    run([FFMPEG, "-v", "error", "-y", "-i", video, "-vf", f"fps=1/{every},scale=200:-2,tile={cols}x{math.ceil(n / cols)}", "-frames:v", "1", out])
     print(out)
 
 

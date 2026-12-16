@@ -12,6 +12,20 @@ Living stills give the film a moving picture-book look. The free pass can lift s
 
 **Choose a route first.** For illustrated stills, follow the steps below. The default prints prompts for an image app the reader chooses. It needs no image API key. Use [the local 3D workflow](reference/procedural.md) for a video made entirely from scene code and local speech. That route uses `story.json`. The two routes have different build files, so give each a fresh project folder.
 
+## The local 3D route in short
+
+It needs no image app, no key and no account. Three.js draws every frame in headless Chrome, Kokoro speaks the script on the CPU, and ffmpeg encodes a 1080x1920, 30 fps MP4 with the voice mastered to about -14 LUFS. Run from this folder with Python 3.10 or later in a virtual environment. Chrome, Edge or Chromium must be installed (`find_browser` in `scripts/common.py` looks for them by name).
+
+```sh
+python scripts/setup.py --install          # packages, Kokoro files, word timer (about 400 MB, once)
+python scripts/new_story.py EPISODE        # copies the turtle example; add --example harbour or --title "..."
+python scripts/voice.py EPISODE            # records the lines and times every word
+python scripts/render.py EPISODE frames    # 907 frames for the 30 s turtle story, about a minute
+python scripts/encode.py EPISODE           # EPISODE/out/short.mp4
+```
+
+`EPISODE` is a new folder outside this skill. Edit `EPISODE/story.json` for a new story (see [story format](reference/story_format.md)), then run `render.py EPISODE stills --draft` and `check.py EPISODE --stills` to look at the frames before recording. Always rerun `voice.py` and the frames after any story edit.
+
 ## Prepare a project
 
 Run commands from this skill's directory with Python 3.11 in a project virtual environment. Replace `PROJECT` with a quoted path to a fresh folder outside this skill. Keep earlier versions and raw media. Run `python scripts/setup.py --stills --alive` for living stills. Omit `--alive` if you only need camera moves or supplied clips. If dependencies are missing, explain the free Python packages, Kokoro files and English word timer. Living stills use OpenCV and can reuse an existing `cv2` installation. With permission, run the same setup command with `--install` and repeat the check for `READY`.

@@ -1,4 +1,20 @@
 {
   "version": 1,
-  "use": "make a stickman advanced video"
+  "use": "make a stickman history Short in a drawn 1900s town",
+  "engine": "blender",
+  "needs": ["blender", "python3", "ffmpeg"],
+  "accounts": [],
+  "setup": "python3 kit/setup.py && python3 kit/assets.py fetch && python3 kit/assets.py kenney",
+  "story": "story/ with script.json, cast.json, cast_art2.json and scene.py (copy examples/shoemaker); PY and BLENDER are the python and blender paths in kit/env.json",
+  "render": "PY kit/chars.py {story} && PY kit/chars_art2.py {story} && PY kit/voice.py {story} && BLENDER -b --factory-startup --python kit/render.py -- {story} --v3b && BLENDER -b --factory-startup --python kit/render.py -- {story} --v3b --handles && PY kit/finish.py {story} --out {out}/final.mp4",
+  "draft": "PY kit/chars.py {story} && PY kit/chars_art2.py {story} && PY kit/voice.py {story} && BLENDER -b --factory-startup --python kit/render.py -- {story} --v3b --preview && PY kit/finish.py {story} --no-dissolves --out {out}/draft.mp4",
+  "proof": {
+    "cmd": "sh kit/proof.sh",
+    "out": "proof.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": ["history", "story", "explainer", "comedy"],
+  "look": "drawn costumes on flat stick people, painted 1900s town sets, film camera with dissolves"
 }

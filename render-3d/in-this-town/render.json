@@ -1,4 +1,20 @@
 {
   "version": 1,
-  "use": "make a in this town video"
+  "use": "make an \"in this town\" 3D block-character story short",
+  "engine": "three",
+  "needs": ["node", "chrome", "ffmpeg"],
+  "accounts": [],
+  "setup": "npm ci --ignore-scripts --no-audit --no-fund",
+  "story": "a plan JSON with shots and spoken lines; copy examples/payday.json",
+  "render": "node scripts/make.mjs --plan {story} --out {out}/town.mp4",
+  "draft": "node scripts/make.mjs --plan {story} --width 540 --fps 15 --out {out}/draft.mp4",
+  "proof": {
+    "cmd": "node scripts/make.mjs --plan examples/payday.json --width 540 --fps 15 --limit 6 --out \"$KIT_OUT/in-this-town-proof.mp4\"",
+    "out": "$KIT_OUT/in-this-town-proof.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "--audio voice.wav, with words from words.json as [start, end, text] triples in the plan's \"words\" array",
+  "aspect": "9:16",
+  "fits": ["story", "comedy", "game", "explainer"],
+  "look": "bright 3D cartoon town, block characters, animal reveals, coins, one-word captions"
 }

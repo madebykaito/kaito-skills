@@ -1,20 +1,19 @@
 # stickman-whatif-studio: stick-figure story Shorts with Claude, free
 
 ## What you get
-- **`stickman_guide.md`:** one paste. Save it as `CLAUDE.md` in an empty folder and Claude Code makes one finished 55 to 66 s vertical story Short, in the style of the stick-figure history and "what if" Shorts that pull millions of views per video:
+- **`guide.md`:** the studio guide. Open Claude Code in a copy of this folder and it makes one finished 55 to 66 s vertical story Short, in the style of the stick-figure history and "what if" Shorts that pull millions of views per video:
   - flat 2D cartoon people (big white round heads, small black faces, bean bodies, hats) inside saturated 3D sets;
   - a camera that never stops moving, a cut every 1.5 to 2.5 s;
   - a lively narrator and 1 to 3 words of caption at a time.
-- **The kit:** it carries its own kit (9 files it unpacks itself) and two worked examples:
-  - a smoke test;
-  - "Why Soldiers Break Step on Bridges", 64 s, with every fact sourced.
+- **`kit/`:** 7 Python files (`setup`, `chars`, `voice`, `studio`, `render`, `finish`, `check`) and two worked examples in `examples/`:
+  - `smoke`: two people on a street, 4.6 s, the kit's smoke test;
+  - `bridge`: "Why Soldiers Break Step on Bridges", 64 s, with every fact sourced.
 - **`rater/`:** a blind rater (`RATER_PROMPT.md` + `rate_prep.py`). It scores any Short on 8 rows (hook, story, sets, people, motion, captions, voice and sound, pacing) and says GOOD or WEAK.
 
-## One-paste setup
-1. Make an empty folder and save `stickman_guide.md` in it as `CLAUDE.md`.
-2. Open Claude Code there and say: *"Make one video. You pick the story."* (or name one).
+## Setup
+1. Copy this folder to a work folder and open Claude Code there.
+2. Say: *"Make one video. You pick the story."* (or name one).
 3. Claude does the rest:
-   - unpacks the kit;
    - finds or installs the free tools: a Python venv, Blender, the Kokoro voice, a timing model and a caption font;
    - picks a true story and checks every fact on the web into `story/sources.md`;
    - draws the cast and writes the script, the voice and the 3D scene;

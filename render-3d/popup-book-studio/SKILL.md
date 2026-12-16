@@ -44,6 +44,16 @@ It makes a Python environment in `~/.cache/popup-book-studio` with numpy, Pillow
 - bash: `PY='<that path>'`, then `"$PY" ...`
 - PowerShell: `$PY = '<that path>'`, then `& $PY ...`
 
+To use a browser you already have, run `python <skill>/scripts/setup.py --browser "<path to Chrome, Chromium or Edge>"`. It still runs the WebGL test on it.
+
+**A 3 second draft** proves the whole chain (frames, sound, encode) without the 25 to 60 minute render. From a book folder made with `new_book.py <folder> --starter`:
+```
+"$PY" engine/make.py render --fmt 9x16 --frames 0-89 --workers 2
+"$PY" engine/make.py sound
+"$PY" engine/make.py encode --fmt 9x16
+```
+`encode` writes the sound for the whole book, so the mp4 holds 3 s of picture and 36 s of audio. Cut it with `ffmpeg -i out/7_wonders_9x16.mp4 -t 3 -c copy out/draft.mp4`.
+
 If a download fails, setup says exactly what is missing. Offline it still works when the packages are already there and Chrome or Edge is installed. To keep the tools somewhere else set `POPUP_BOOK_HOME` to a folder, and keep it set for every later command.
 
 ## The steps

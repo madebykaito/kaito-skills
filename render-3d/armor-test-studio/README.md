@@ -3,7 +3,7 @@
 Available at https://theoardley.com/r/armor-test-studio/
 
 ## What you get
-- **`CLAUDE.md`:** the studio guide. Open Claude Code in this folder and it builds **one** finished ~20 second vertical 3-tier armor-test Short (`1080x1920`, `30 fps`, Blender EEVEE, silent MP4 + exact frame-timed sound cue sheet):
+- **`guide.md`:** the studio guide. Open Claude Code in a copy of this folder and it builds **one** finished ~20 second vertical 3-tier armor-test Short (`1080x1920`, `30 fps`, Blender EEVEE, silent MP4 + exact frame-timed sound cue sheet):
   - **100% original blocky humanoids** (`Rory` on the left as the reactive armor tester with a 6-expression face atlas, `Grit` on the right as the range shooter in a tactical headset and safety goggles) with zero third-party game IP, zero real brands, and cartoon hit effects (dizzy stars + chest soot + impact burst) instead of blood;
   - **Seamless flat pastel-pink studio cyclorama** (`wall #C86A82`, `floor #DE8BA2`), static eye-level tripod camera (`heads ~36%`, `feet ~77%`), and studio softbox + reflection-card lighting;
   - **3-tier escalation arc (`19.73 s`, `592` frames):**
@@ -18,7 +18,7 @@ Available at https://theoardley.com/r/armor-test-studio/
 ## Setup (free tools only)
 You need a **Claude subscription** (for Claude Code), **Blender** (tested on **Blender 5.2.3 LTS**), and **Python 3.10+** (`pillow`, `numpy`, `imageio-ffmpeg`). No API keys, no paid accounts, no Node.js required.
 
-1. Unzip `armor-test-studio` and open Claude Code in the folder containing `CLAUDE.md`.
+1. Unzip `armor-test-studio` and open Claude Code in the folder containing `guide.md`.
 2. Run the environment check once (writes `kit/env.json` with your local paths):
    ```bash
    python kit/setup.py

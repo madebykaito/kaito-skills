@@ -1,6 +1,9 @@
 """Shared helpers: the tools' paths (env.json from setup.py), the project folder, audio in/out, word normalising."""
 import json, os, re, subprocess, sys, wave
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # setup.py imports this file before the venv exists
+    np = None
 
 HOME = os.environ.get("HISTORY_GUESS_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "history-guess")
 ENV_FILE = os.path.join(HOME, "env.json")

@@ -1,4 +1,28 @@
 {
   "version": 1,
-  "use": "make a history i guess video"
+  "use": "make a \"history of X, i guess\" globe video, sung jingles",
+  "engine": "three",
+  "needs": [
+    "python3",
+    "chrome"
+  ],
+  "accounts": [],
+  "setup": "python scripts/setup.py, then export PY=<the python path it prints>",
+  "story": "a project folder holding script.json, sources.md, sounds.json and scenes.js; python scripts/new_video.py FOLDER --topic X starts one",
+  "render": "mkdir -p {out} && ([ {story} -ef {out} ] || cp -R {story}/. {out}/) && $PY scripts/narrate.py {out} && $PY renderer/render.py {out} frames --workers 6 && $PY scripts/sound.py {out} && $PY scripts/encode.py {out}",
+  "draft": null,
+  "proof": {
+    "cmd": "rm -rf \"$KIT_OUT/coffee\" && $PY scripts/new_video.py \"$KIT_OUT/coffee\" --topic coffee && cp examples/coffee/script.json examples/coffee/sounds.json examples/coffee/scenes.js examples/coffee/sources.md \"$KIT_OUT/coffee/\" && $PY scripts/textures.py crop redsea 2 36 24 52 && $PY scripts/narrate.py \"$KIT_OUT/coffee\" && $PY renderer/render.py \"$KIT_OUT/coffee\" frames --workers 4 && $PY scripts/sound.py \"$KIT_OUT/coffee\" && $PY scripts/encode.py \"$KIT_OUT/coffee\"",
+    "out": "$KIT_OUT/coffee/out/coffee_9x16.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "record one file per script line as takes/<id>.m4a in the project folder, then run $PY scripts/import_voice.py {story}",
+  "aspect": "9:16",
+  "fits": [
+    "history",
+    "comedy",
+    "explainer",
+    "loop"
+  ],
+  "look": "spinning textured planet, big lowercase misprinted text, colour cards, sung jingles"
 }

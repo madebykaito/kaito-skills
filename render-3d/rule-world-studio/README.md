@@ -3,7 +3,7 @@
 Available at https://theoardley.com/r/rule-world-studio/
 
 ## What you get
-- **`CLAUDE.md`:** the studio guide. Open Claude Code in this folder and it writes, voices, and renders **one** finished ~80 to 90 second vertical blocky 3D rule-world story Short (`1080x1920`, `30 fps`, Blender EEVEE):
+- **`guide.md`:** the studio guide. Open Claude Code in a copy of this folder and it writes, voices, and renders **one** finished ~80 to 90 second vertical blocky 3D rule-world story Short (`1080x1920`, `30 fps`, Blender EEVEE):
   - **15-beat rule-world script (~260 to 290 words, ~46 short lines, ~190 wpm):** one absurd town rule in line 1, one unfair catch, 4 rich gags, broke hero with a sad funny total, two backfiring plans at a big night party, quiet accidental discovery of an overlooked outsider, next-day payoff event, overnight town-wide flip montage, rival goes broke, `$1,000,000` bank win + generous gift, and a zero-CTA callback last line;
   - **Original blocky toy cast** built procedurally in Blender Python (beveled cube heads, custom rosy-cheek flat vector expression PNGs, saturated solid-color outfits, handheld props) with zero third-party game IP, faces, logos, or skins;
   - **Packed, sunlit toy-town sets (9 reusable locations + day/night LightPath lighting):** high aerial town opener with green mountains, puffy clouds, roads, toy cars, `SOUND BANK`, and 24+ townsfolk; golden hot tub villa terrace; stocked 3-story pastel shopping mall with 60+ product boxes, indoor palms, bunting, and shoppers; bright windowed gym; sunny porch; multi-level night party with string lights and balcony crowd; moonlit park bench; outdoor quiz stage with `50 - 0` scoreboard; and grand library finale + falling 3D confetti;

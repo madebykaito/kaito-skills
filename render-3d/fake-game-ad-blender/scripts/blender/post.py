@@ -4,8 +4,13 @@ import json, subprocess, sys, os, math
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 OW, OH = 1080, 1920
-FB = '/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf'
-FXB = '/usr/share/fonts/truetype/google-fonts/Poppins-ExtraBold.ttf'
+def _font(name):
+    """Poppins from $FGA_FONTS, <work>/fonts, or the kit's assets/fonts; the old Linux path last."""
+    for d in (os.environ.get('FGA_FONTS'), BL + '/fonts', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'fonts')):
+        if d and os.path.exists(os.path.join(d, name)): return os.path.join(d, name)
+    return '/usr/share/fonts/truetype/google-fonts/' + name
+FB = _font('Poppins-Bold.ttf')
+FXB = _font('Poppins-ExtraBold.ttf')
 if not os.path.exists(FXB): FXB = FB
 fonts = {}
 def font(sz, bold=FB):

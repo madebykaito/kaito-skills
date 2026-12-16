@@ -1,6 +1,6 @@
-# CLAUDE.md: make ONE stick-figure story Short, advanced kit v3 (a drawn art pack, flat cartoon people in full 3D sets, a film camera, free tools only)
+# Guide: make ONE stick-figure story Short, advanced kit v3 (a drawn art pack, flat cartoon people in full 3D sets, a film camera, free tools only)
 
-You are Claude Code, and this folder is a one-video studio. Follow this file top to bottom. You'll make **one** finished vertical Short, 55 to 66 seconds, in a format that pulls tens of millions of views per video on YouTube Shorts right now:
+This folder is a one-video studio. Follow this file top to bottom. You'll make **one** finished vertical Short, 55 to 66 seconds, in a format that pulls tens of millions of views per video on YouTube Shorts right now:
 - one true history story (or one "what if"), told fast by a lively male narrator;
 - flat 2D cartoon people (round cream heads, small black faces, drawn costumes, thin limbs, hats) standing inside full 3D sets;
 - a camera that never stops moving, a new framing about every 1.4 seconds, soft dissolves between shots, and 1 to 3 words of white caption at a time.
@@ -31,7 +31,7 @@ Times below are from a PC with an RTX 3070 (8 GB) and Blender 5.2. Slower GPUs t
 
 ## 1. Setup (once, mostly downloads)
 
-1. This folder already holds everything: `CLAUDE.md` (this file), `kit/` (with the art pack in `kit/art_v3b/`), `examples/shoemaker/`, `rater/`, `README.md`, `PROOF.md` and `LICENSE`. Work inside it. Your video gets its own folder, `story/`.
+1. This folder already holds everything: `guide.md` (this file), `kit/` (with the art pack in `kit/art_v3b/`), `examples/shoemaker/`, `rater/`, `README.md`, `PROOF.md` and `LICENSE`. Copy the whole folder to a work folder and work there: the kit writes `kit/env.json` and the drawn hands into `kit/art_v3b/`. Your video gets its own folder, `story/`.
 2. Run `python kit/setup.py` (Mac / Linux: `python3`). It finds or installs everything and writes `kit/env.json`:
    - a Python with `kokoro-onnx soundfile numpy pillow faster-whisper imageio-ffmpeg` (it makes its own venv if needed);
    - Blender 4.2 or newer (it downloads the free portable Blender 5.2 if none is found; on a Mac, install Blender from blender.org first);
@@ -317,8 +317,8 @@ Fix the scene and run it again. Use `--stills 12.5,30.2` for exact moments (full
 
 ## 9. Before you call it done: the rater
 
-1. `PY kit/rater/rate_prep.py story/final.mp4` writes a folder of frames, sheets and numbers.
-2. Ask a fresh Claude (a new chat, or a subagent that hasn't seen your work) to rate that folder with `kit/rater/RATER_PROMPT.md`. Don't tell it who made the video.
+1. `PY rater/rate_prep.py story/final.mp4` writes a folder of frames, sheets and numbers.
+2. Ask a fresh Claude (a new chat, or a subagent that hasn't seen your work) to rate that folder with `rater/RATER_PROMPT.md`. Don't tell it who made the video.
 3. **GOOD** means every row is 7 or more and the total is 60 or more out of 80. If it says WEAK, do its top fix (in `scene.py`, never by painting over), delete those frames from `story/frames/` and `story/frames_h/`, re-render them (`--frames a-b`, then `--handles`), finish, check and rate again. Up to 3 rounds.
 
 ## 10. The worked example: "The Shoemaker Who Robbed a Town Hall"
@@ -364,6 +364,5 @@ Read `scene.py` before you write your own. It shows:
 | `kit/render.py` | the headless render: `--stills`, `--frames`, `--frames-dir`, `--handles`, `--out`, `--v3b`, `--preview`, `--save` |
 | `kit/finish.py` | dissolves, grade, captions, voice, music and the encode |
 | `kit/check.py` | the final check and the contact sheets |
-| `kit/rater/RATER_PROMPT.md`, `kit/rater/rate_prep.py` | the blind rater (section 9) |
 | `examples/shoemaker/` | the worked example (section 10) |
-| `rater/` | the same rater at the top level, for rating any Short without the kit |
+| `rater/RATER_PROMPT.md`, `rater/rate_prep.py` | the blind rater (section 9); it also rates any Short without the kit |
