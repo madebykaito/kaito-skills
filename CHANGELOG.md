@@ -4,6 +4,21 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-16
+
+Kaito memory and rules now come first in every agent and folder, and the collection adds render kits, marketing skills and a go-to-market domain. Run `./setup` again after upgrading.
+
+### Added
+
+- Render kits in three bundles: `render-2d`, `render-3d` (Blender) and `render-cloud`. Each kit has a manifest and a proof command; `node tools/render-kits.mjs` runs them. All 27 engine kits pass on a 48 GB M5 Max. See `docs/verification-2.1.0.md`.
+- `render-flow` chains script, voice, music and render into one video.
+- Marketing skill bundles (`mkt-*`), a `campaign` bundle and `pmf-research`, with a new `go-to-market` routing domain. Overlapping upstream skills are merged; `docs/marketing-merges.md` lists them.
+
+### Fixed
+
+- A routed pillar load prints the core rules that the session hook cut.
+- `render-kits proof` expands `$KIT_OUT` in `proof.out`. Four kits that rendered were reported as not found.
+
 ### Kaito memory comes first everywhere
 
 - `setup` always puts a precedence block first in `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.grok/AGENTS.md`: kaito memory and rules win any conflict. It replaces the old opt-in nudge. Cursor gets it from its session hook.
@@ -366,7 +381,8 @@ A local Reel pipeline. One project folder, shared by every Reel skill, follows `
 
 First release.
 
-[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/madebykaito/kaito-skills/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/madebykaito/kaito-skills/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/madebykaito/kaito-skills/compare/v1.8.1...v2.0.0
 [1.8.1]: https://github.com/madebykaito/kaito-skills/compare/v1.8.0...v1.8.1
