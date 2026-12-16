@@ -410,7 +410,9 @@ def evidence_errors(f):
                     errs.append(f"{path}: source_id {r!r} is not in sources")
             gate = o.get("quality_gate")
             if refs:
-                counts["sourced"] += 1
+                # a cited claim the gate rejected is not evidence
+                if not isinstance(gate, dict) or gate.get("status") == "accepted_finding":
+                    counts["sourced"] += 1
             elif isinstance(gate, dict):
                 # an unsourced claim is kept only as unverified: never accepted, always tagged unsourced
                 if gate.get("status") == "accepted_finding" or "unsourced" not in (gate.get("reason_codes") or []):
@@ -418,14 +420,14 @@ def evidence_errors(f):
                 counts["unverified"] += 1
             else:
                 errs.append(f"{path}: evidence with no source; cite a source or drop it")
-        if o.get("origin") == "user_originated" and "wording_or_angle" in o and not QUOTED.search(o.get("wording_or_angle") or ""):
+        if o.get("origin") == "user_originated" and "wording_or_angle" in o and not QUOTED.fullmatch((o.get("wording_or_angle") or "").strip()):
             errs.append(f"{path}: user_originated wording must quote the customer word for word in \"double quotes\"")
         for k, v in o.items():
             walk(v, f"{path}/{k}")
 
     walk(f, "")
     if (f.get("quality_summary") or {}).get("overall_status") == "accepted_finding" and not counts["sourced"]:
-        errs.append("quality_summary.overall_status is accepted_finding but no claim cites a source")
+        errs.append("quality_summary.overall_status is accepted_finding but no accepted claim cites a source")
     return errs, counts["sourced"], counts["unverified"]
 
 

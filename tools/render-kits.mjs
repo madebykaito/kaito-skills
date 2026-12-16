@@ -5,6 +5,8 @@
 //   node tools/render-kits.mjs import <folder of kit zips>   unpack new kits into their bundle, never overwrites a kit
 //   node tools/render-kits.mjs sync                          check every manifest, rewrite the bundle.json files
 //   node tools/render-kits.mjs sync --check                  write nothing, exit 1 on a bad manifest or stale bundle.json
+//   node tools/render-kits.mjs proof --out <dir> [kit...]     render each engine kit's shipped example (its proof command),
+//                                                            one at a time, check the video with ffprobe, write <dir>/proof.json
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -96,6 +98,11 @@ export function checkManifest(m, where) {
   need(m.draft === null || text(m.draft), 'draft must be the fast low-resolution variant of render, or null');
   need(m.proof === null || (text(m.proof?.cmd) && text(m.proof?.out)), 'proof must be {cmd, out} for the shipped example, or null');
   need(m.engine === 'cloud' || m.engine === 'prompt' || m.proof !== null, 'an engine kit needs a proof command');
+  const local = m.engine !== 'cloud' && m.engine !== 'prompt';
+  for (const key of ['render', 'draft']) {
+    need(!local || !text(m[key]) || (m[key].includes('{story}') && m[key].includes('{out}')), `${key} must read {story} and write the video under {out}`);
+  }
+  need(m.story_dir === undefined || typeof m.story_dir === 'boolean', 'story_dir must be true or false');
   need(VOICE.includes(m.voice), `voice must be one of ${VOICE.join(', ')}`);
   need(m.voice_in === null || text(m.voice_in), 'voice_in must say how to hand the kit a finished voice file, or null');
   need(/^\d+:\d+$/.test(m.aspect ?? ''), 'aspect must look like 9:16');
@@ -120,6 +127,7 @@ export function kits() {
 function sync(check) {
   const problems = [], all = kits();
   for (const kit of all) problems.push(...checkManifest(kit.manifest, `${kit.bundle}/${kit.name}/render.json`));
+  const broken = problems.length > 0; // a kit with a bad manifest never reaches a bundle index
   for (const [bundle, what] of Object.entries(BUNDLES)) {
     const mine = all.filter((k) => k.bundle === bundle);
     if (!mine.length) continue;
@@ -130,16 +138,55 @@ function sync(check) {
     const text = `{\n  "name": "${bundle}",\n  "source": ${JSON.stringify(source)},\n  "license": "Per kit, see AUTHORS.md",\n  "skills": [\n${rows}\n  ]\n}\n`;
     const stale = !existsSync(file) || readFileSync(file, 'utf8') !== text;
     if (stale && check) problems.push(`out of date: ${bundle}/bundle.json (run: node tools/render-kits.mjs sync)`);
-    else if (stale) writeFileSync(file, text);
+    else if (stale && !broken) writeFileSync(file, text);
   }
   for (const p of problems) console.error(p);
   if (problems.length) process.exitCode = 1;
   else console.log(`render kits ok (${all.length})`);
 }
 
+// Runs proof.cmd from the kit folder with KIT_OUT=<dir>/<kit>. The video is proof.out, looked for in the kit folder
+// first and then under KIT_OUT. Renders are heavy, so kits run one at a time.
+function proof(outDir, only) {
+  const ffprobe = process.env.FFPROBE_BIN || 'ffprobe';
+  const rows = [];
+  for (const kit of kits()) {
+    if (only.length && !only.includes(kit.name)) continue;
+    const m = kit.manifest, dir = path.dirname(kit.file), kitOut = path.join(outDir, kit.name);
+    const row = { kit: kit.name, bundle: kit.bundle, engine: m.engine ?? null, cmd: m.proof?.cmd ?? null, ok: null, seconds: null, out: null, width: null, height: null, duration: null, frames: null, error: null };
+    rows.push(row);
+    if (!m.proof) { row.error = m.engine === 'cloud' ? `not rendered: needs ${(m.accounts ?? []).join(', ')}` : 'no proof command'; continue; }
+    mkdirSync(kitOut, { recursive: true });
+    const started = Date.now();
+    try {
+      execFileSync('sh', ['-c', m.proof.cmd], { cwd: dir, env: { ...process.env, KIT_OUT: kitOut }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 45 * 60 * 1000, maxBuffer: 1 << 28 });
+    } catch (error) {
+      row.ok = false; row.seconds = Math.round((Date.now() - started) / 1000);
+      row.error = String(error.stderr || error.message).trim().split('\n').slice(-3).join(' | ').slice(0, 400);
+      console.log(`FAIL\t${kit.name}\t${row.seconds}s\t${row.error}`);
+      continue;
+    }
+    row.seconds = Math.round((Date.now() - started) / 1000);
+    const file = [path.resolve(dir, m.proof.out), path.resolve(kitOut, m.proof.out), path.resolve(kitOut, path.basename(m.proof.out))].find((f) => existsSync(f));
+    if (!file) { row.ok = false; row.error = `proof.out not found: ${m.proof.out}`; console.log(`FAIL\t${kit.name}\t${row.error}`); continue; }
+    try {
+      const info = JSON.parse(execFileSync(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=width,height,nb_read_packets:format=duration', '-of', 'json', file], { encoding: 'utf8' }));
+      Object.assign(row, { ok: true, out: file, width: info.streams[0].width, height: info.streams[0].height, frames: Number(info.streams[0].nb_read_packets), duration: Number(Number(info.format.duration).toFixed(2)) });
+      if (!(row.frames > 0 && row.width > 0)) { row.ok = false; row.error = 'the file has no video frames'; }
+    } catch (error) { row.ok = false; row.error = `ffprobe: ${String(error.message).slice(0, 200)}`; }
+    console.log(`${row.ok ? 'ok' : 'FAIL'}\t${kit.name}\t${row.seconds}s\t${row.width}x${row.height}\t${row.frames} frames\t${file}`);
+  }
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(path.join(outDir, 'proof.json'), `${JSON.stringify(rows, null, 2)}\n`);
+  const failed = rows.filter((r) => r.ok === false).length;
+  console.log(`proof: ${rows.filter((r) => r.ok).length} ok, ${failed} failed, ${rows.filter((r) => r.ok === null).length} not rendered`);
+  if (failed) process.exitCode = 1;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === 'import' && arg && statSync(arg, { throwIfNoEntry: false })?.isDirectory()) importKits(path.resolve(arg));
   else if (cmd === 'sync') sync(arg === '--check');
-  else { console.error('usage: render-kits.mjs import <folder of zips> | sync [--check]'); process.exitCode = 2; }
+  else if (cmd === 'proof' && arg === '--out' && process.argv[4]) proof(path.resolve(process.argv[4]), process.argv.slice(5));
+  else { console.error('usage: render-kits.mjs import <folder of zips> | sync [--check] | proof --out <dir> [kit...]'); process.exitCode = 2; }
 }

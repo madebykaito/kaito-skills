@@ -39,7 +39,8 @@ def load_kits():
         except ValueError:
             continue
         name = os.path.basename(os.path.dirname(path))
-        ready = isinstance(m, dict) and all(k in m for k in NEEDED)
+        ready = isinstance(m, dict) and all(k in m for k in NEEDED) and bool(m.get("render")) and (
+            m.get("engine") in ("cloud", "prompt") or isinstance(m.get("proof"), dict) and bool(m["proof"].get("cmd") and m["proof"].get("out")))
         out.append({"name": name, "bundle": os.path.basename(os.path.dirname(os.path.dirname(path))), "ready": ready, **(m if isinstance(m, dict) else {})})
     return out
 

@@ -110,6 +110,8 @@ def check_slides(d, post):
     slides = data.get("slides")
     if not isinstance(slides, list) or not slides:
         return data, ["work/slides.json: slides must be a nonempty list"]
+    if template == "carousel" and len(slides) < 2:
+        bad.append("a carousel holds 2 slides at least")
     if len(slides) > MAX_SLIDES[template]:
         bad.append("%d slides, a %s holds %d at most" % (len(slides), template, MAX_SLIDES[template]))
     for i, s in enumerate(slides):
@@ -125,7 +127,7 @@ def check_slides(d, post):
         bad.append("slide 1 must carry the post's hook word for word: %s" % hook[:60])
     cta = str(post.get("cta") or "").strip()
     last = slides[-1] if isinstance(slides[-1], dict) else {}
-    if template == "carousel" and len(slides) > 1 and cta and cta.lower() not in " ".join(str(last.get(k) or "") for k in ("title", "body", "note")).lower():
+    if template == "carousel" and cta and cta.lower() not in " ".join(str(last.get(k) or "") for k in ("title", "body", "note")).lower():
         bad.append("the last slide must carry the post's call to action word for word: %s" % cta[:60])
     return data, bad
 
@@ -190,6 +192,8 @@ def cmd_check(a):
 
 def cmd_render(a):
     d, post = post_of(a)
+    if post.get("kind") not in ("carousel", "image"):
+        die(3, "render is for a carousel or image post; this one is %s" % post.get("kind"))
     data, bad = check_slides(d, post)
     bad += check_caption(post)
     if bad:
@@ -278,6 +282,8 @@ def write_new(path, text, redo):
 
 def finish(d, post, files, redo=True):
     """Write the caption file, list the outputs in post.json and mark the post made."""
+    if post.get("status") == "published":
+        die(3, "this post is published; its files are the record of what went out")
     os.makedirs(os.path.join(d, "out"), exist_ok=True)
     write_new(os.path.join(d, "out", "caption.txt"), caption_text(post) + "\n", redo)
     post["out"] = files + ["out/caption.txt"]

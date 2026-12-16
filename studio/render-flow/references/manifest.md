@@ -13,7 +13,8 @@ All commands run from the kit folder. Paths are relative to it.
 | `accounts` | Paid accounts or API keys it needs. Empty for an engine kit, never empty for `cloud`. |
 | `setup` | The one-time install command, or `null`. |
 | `story` | The file the agent writes for one video, and the template or example to copy it from. |
-| `render` | The command that makes the video. Use `{story}` for the story file and `{out}` for the output folder. |
+| `story_dir` | Optional. `true` when `{story}` is the folder that holds the story files, not one file. |
+| `render` | The command that makes the video. It reads `{story}` and leaves one mp4 under `{out}`. Copy the video there when the kit writes it elsewhere. |
 | `draft` | The same command in its fastest low-resolution form, or `null` when the kit has none. |
 | `proof` | `{"cmd": ..., "out": ...}`: renders the shipped example in draft form and names the mp4 it writes. `null` only for `cloud` and `prompt`. |
 | `voice` | `none` (silent picture), `builtin` (the kit times scenes to its own TTS) or `external` (it takes a finished voice file). |

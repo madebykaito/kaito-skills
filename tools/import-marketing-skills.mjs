@@ -102,7 +102,10 @@ for (const cat of [...new Set(main.map((s) => s.cat))]) {
     }
   }
   for (const pack of packs) {
-    out.set(packs.length === 1 ? `mkt-${cat}` : `mkt-${cat}-${pack[0].sub || 'core'}`, { source: sourceOf('marketing-skills', up), from: up, skills: pack });
+    const base = packs.length === 1 ? `mkt-${cat}` : `mkt-${cat}-${pack[0].sub || 'core'}`;
+    let name = base;
+    for (let n = 2; out.has(name); n++) name = `${base}-${n}`; // a subfolder over MAX fills more than one bundle
+    out.set(name, { source: sourceOf('marketing-skills', up), from: up, skills: pack });
   }
 }
 

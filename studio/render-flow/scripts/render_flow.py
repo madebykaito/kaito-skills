@@ -256,7 +256,7 @@ def render(p, draft):
         out.mkdir()
         scene = shutil.copytree(src.parent, Path(tmp) / "scene")
         # Folder-based kits write intermediate frames alongside the story.
-        target = scene if "{story}/" in command or m["story"].startswith("<story>/") else scene / src.name
+        target = scene if m.get("story_dir") or "{story}/" in command or m["story"].startswith("<story>/") else scene / src.name
         env = dict(os.environ, KIT_STORY=str(target), KIT_OUT=str(out), PYTHONDONTWRITEBYTECODE="1")
         start = time.monotonic()
         rc = subprocess.run(["sh", "-c", cmd], cwd=folder, env=env, stdout=sys.stderr).returncode

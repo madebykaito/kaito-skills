@@ -8,6 +8,7 @@ Exit codes: 0 ok, 1 error, 2 usage, 3 refused, 5 checked and failed.
 import argparse
 import csv
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -103,8 +104,10 @@ def check_brief(d):
         if not filled(secs.get(name, "")):
             bad.append("brief.md: section '%s' is empty" % name)
     proof = secs.get("Proof", "")
-    for line in [l for l in proof.splitlines() if l.strip().startswith("-")]:
-        if not URL.search(line) and "(unverified)" not in line and "(owner record)" not in line:
+    for line in [l for l in re.sub(r"<!--.*?-->", "", proof, flags=re.S).splitlines() if l.strip()]:
+        if not line.strip().startswith("-"):
+            bad.append("brief.md: proof is one bullet per fact: %s" % line.strip()[:70])
+        elif not URL.search(line) and "(unverified)" not in line and "(owner record)" not in line:
             bad.append("brief.md: proof line needs a source link, (owner record) or (unverified): %s" % line.strip()[:70])
     return bad
 
@@ -136,7 +139,8 @@ def check_trends(data, where):
     if not isinstance(data, dict) or not isinstance(data.get("rows"), list) or not data["rows"]:
         return ["%s: expected {\"scanned\": \"YYYY-MM-DD\", \"rows\": [...]} with at least one row" % where]
     try:
-        datetime.date.fromisoformat(str(data.get("scanned")))
+        if datetime.date.fromisoformat(str(data.get("scanned"))) > today():
+            bad.append("%s: scanned is after today" % where)
     except ValueError:
         bad.append("%s: scanned must be a date like 2026-01-31" % where)
     ids = set()
@@ -165,7 +169,8 @@ def check_trends(data, where):
             if not URL.fullmatch(str(s.get("url", ""))):
                 bad.append("%s: a source needs a full url" % at)
             try:
-                datetime.date.fromisoformat(str(s.get("seen")))
+                if datetime.date.fromisoformat(str(s.get("seen"))) > today():
+                    bad.append("%s: a source was seen after today" % at)
             except ValueError:
                 bad.append("%s: a source needs the date it was seen" % at)
         if evidence == "verified" and len(sources) < 2:
@@ -180,7 +185,10 @@ def check_trends(data, where):
 
 def trend_files(d):
     folder = os.path.join(d, "trends")
-    return sorted(f for f in os.listdir(folder) if f.endswith(".json")) if os.path.isdir(folder) else []
+    def key(name):  # 2026-01-05.json comes before 2026-01-05-2.json
+        m = re.match(r"^(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.json$", name)
+        return (m.group(1), int(m.group(2) or 1), name) if m else ("", 0, name)
+    return sorted((f for f in os.listdir(folder) if f.endswith(".json")), key=key) if os.path.isdir(folder) else []
 
 
 def fresh_trends(d):
@@ -193,7 +201,7 @@ def fresh_trends(d):
         age = (today() - datetime.date.fromisoformat(str(data.get("scanned")))).days
     except ValueError:
         age = None
-    return files[-1], age
+    return files[-1], None if age is not None and age < 0 else age  # a scan dated after today is not fresh
 
 
 def posts(d):
@@ -230,8 +238,11 @@ def check_post(d, name, data, trend_ids=None):
         outs = data.get("out")
         if not isinstance(outs, list) or not outs:
             bad.append("%s: a made post lists its files in out" % at)
-        for rel in outs or []:
-            if not os.path.isfile(os.path.join(d, "posts", name, str(rel))):
+        home = os.path.realpath(os.path.join(d, "posts", name))
+        for rel in outs if isinstance(outs, list) else []:
+            if os.path.isabs(str(rel)) or not os.path.realpath(os.path.join(home, str(rel))).startswith(home + os.sep):
+                bad.append("posts/%s: %s in out is outside the post folder" % (name, rel))
+            elif not os.path.isfile(os.path.join(home, str(rel))):
                 bad.append("posts/%s: %s is listed in out and does not exist" % (name, rel))
     return bad
 
@@ -241,9 +252,28 @@ def findings(d):
     folder, out = os.path.join(d, "pmf", "findings"), {}
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         m = re.match(r"^(.+?)-\d{4}-\d{2}-\d{2}(?:-\d+)?\.json$", name)
-        if m:
+        # pmf.py finding add runs the full check; here a finding only has to hold sources
+        if m and isinstance(read_json(os.path.join(folder, name)), dict) and read_json(os.path.join(folder, name)).get("sources"):
             out[m.group(1)] = name
     return out
+
+
+def seal(d, gate):
+    """Hash of the files a gate approves. A changed file reopens the gate."""
+    files = {"positioning": ["brief.md", "audience.md"], "plan": ["plan.md", "calendar.csv"], "assets": []}[gate]
+    for name, data in posts(d):
+        if gate == "plan":
+            files.append("posts/%s/script.md" % name)
+        elif gate == "assets":
+            files += ["posts/%s/%s" % (name, rel) for rel in data.get("out") or []]
+    h = hashlib.sha256()
+    for rel in sorted(files):
+        try:
+            with open(os.path.join(d, rel), "rb") as f:
+                h.update(rel.encode() + b"\0" + f.read() + b"\0")
+        except OSError:
+            pass
+    return h.hexdigest()
 
 
 # ---- stages ------------------------------------------------------------------------------------------------------
@@ -252,7 +282,7 @@ def stage(d):
     """(stage, skill, reads, writes, why) for the first stage that is not done."""
     c = read_json(os.path.join(d, "campaign.json"))
     gates = c.get("gates", {})
-    passed = lambda g: (gates.get(g) or {}).get("verdict") == "yes"
+    passed = lambda g: (gates.get(g) or {}).get("verdict") == "yes" and gates[g].get("seal") == seal(d, g)
     have = findings(d)
     missing = [x for x in c.get("collectors", COLLECTORS) if x not in have]
     if missing:
@@ -273,12 +303,17 @@ def stage(d):
                 "no trend scan yet" if name is None else "the newest scan (%s) is %s days old" % (name, age))
     if not os.path.isfile(os.path.join(d, "plan.md")) or not os.path.isfile(os.path.join(d, "calendar.csv")):
         return ("plan", "launch", "brief.md, trends/%s" % name, "plan.md, calendar.csv", "plan.md or calendar.csv is missing")
+    bad, rows = check_calendar(d)
+    if bad:
+        return ("plan", "launch", "brief.md, trends/%s" % name, "plan.md, calendar.csv", bad[0])
     all_posts = posts(d)
-    if not all_posts:
-        return ("posts", "campaign", "calendar.csv", "posts/", "no post yet: campaign.py post add for each calendar row")
+    have_posts = {(p.get("channel"), re.sub(r"^\d+-%s-" % re.escape(str(p.get("channel"))), "", n)) for n, p in all_posts}
+    for row in rows:
+        if (row["channel"], row["slug"]) not in have_posts:
+            return ("posts", "campaign", "calendar.csv", "posts/", "no post for calendar row %s %s: campaign.py post add" % (row["channel"], row["slug"]))
     ids = {r.get("id") for r in (read_json(os.path.join(d, "trends", name)) or {}).get("rows", [])}
     for pname, data in all_posts:
-        if STATUSES.index(data.get("status", "planned")) < 1:
+        if data.get("status", "planned") == "planned":
             return ("script", "format-pick", "brief.md, posts/%s/post.json" % pname, "posts/%s/post.json, script.md" % pname,
                     "post %s is not scripted" % pname)
         bad = check_post(d, pname, data, ids)
@@ -391,9 +426,10 @@ def cmd_gate(a):
     name = stage(d)[0]
     order = ["gate:%s" % g for g in GATES]
     if a.verdict == "yes" and name != "gate:%s" % a.gate:
-        done = name in order and order.index(name) > GATES.index(a.gate) or (c["gates"].get(a.gate) or {}).get("verdict") == "yes"
+        done = name in order and order.index(name) > GATES.index(a.gate) or name in ("assets", "publish", "retro") and a.gate != "assets" or name in ("publish", "retro")
         die(3, "gate %s is already passed" % a.gate if done else "not at gate %s yet: stage is %s (%s)" % (a.gate, name, stage(d)[4]))
-    c["gates"][a.gate] = {"verdict": a.verdict, "date": today().isoformat(), "note": a.note or "", "by": "person"}
+    c["gates"][a.gate] = {"verdict": a.verdict, "date": today().isoformat(), "note": a.note or "", "by": "person",
+                        "seal": seal(d, a.gate)}
     if a.verdict == "no":  # a no reopens every later gate
         for later in GATES[GATES.index(a.gate) + 1:]:
             c["gates"][later] = None
@@ -475,27 +511,31 @@ def cmd_post(a):
         report(bad, "posts=ok")
 
 
-def cmd_calendar(a):
-    d = root(a)
-    path = os.path.join(d, "calendar.csv")
+def check_calendar(d):
+    """(problems, rows) for calendar.csv."""
     try:
-        with open(path, encoding="utf-8", newline="") as f:
+        with open(os.path.join(d, "calendar.csv"), encoding="utf-8", newline="") as f:
             rows = list(csv.DictReader(f))
     except FileNotFoundError:
-        die(1, "calendar.csv is missing")
+        return ["calendar.csv is missing"], []
     bad = []
     need = ["date", "channel", "kind", "slug", "goal"]
     if not rows or any(k not in rows[0] for k in need):
         bad.append("calendar.csv needs the columns %s and at least one row" % ",".join(need))
     for i, row in enumerate(rows if not bad else []):
         try:
-            datetime.date.fromisoformat(row["date"])
+            datetime.date.fromisoformat(row.get("date") or "")
         except ValueError:
             bad.append("calendar.csv row %d: date must look like 2026-01-31" % (i + 1))
-        if row["kind"] not in KINDS:
+        if row.get("kind") not in KINDS:
             bad.append("calendar.csv row %d: kind must be one of %s" % (i + 1, ", ".join(KINDS)))
-        if not SLUG.match(row["slug"] or "") or not SLUG.match(row["channel"] or ""):
+        if not SLUG.match(row.get("slug") or "") or not SLUG.match(row.get("channel") or ""):
             bad.append("calendar.csv row %d: channel and slug must be slugs" % (i + 1))
+    return bad, rows
+
+
+def cmd_calendar(a):
+    bad, rows = check_calendar(root(a))
     report(bad, "calendar=ok rows=%d" % len(rows))
 
 

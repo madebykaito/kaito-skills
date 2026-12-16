@@ -12,7 +12,7 @@ start() {
   mk_home; D="$HOME/launch"; CAMPAIGN_TODAY=2026-01-06; export CAMPAIGN_TODAY
   camp init --product "Lumen first flush" --owner lumen-tea --goal "launch list sign-ups" > /dev/null || exit 1
 }
-findings() { for c in communities competitors market-behavior search-trends; do echo '{}' > "$D/pmf/findings/$c-2026-01-05.json"; done; }
+findings() { for c in communities competitors market-behavior search-trends; do echo '{"sources":[{"id":"s1"}]}' > "$D/pmf/findings/$c-2026-01-05.json"; done; }
 audience() {
   cat > "$D/audience.md" <<'E'
 # Audience card
@@ -120,6 +120,8 @@ test_stages_advance_in_order() {
   have_py3 || return 0
   start
   echo '{}' > "$D/pmf/findings/communities-2026-01-05.json"
+  camp status | grep -q 'why=no finding yet for: communities, competitors' || { echo 'an empty file counted as a finding'; exit 1; }
+  echo '{"sources":[{"id":"s1"}]}' > "$D/pmf/findings/communities-2026-01-05.json"
   camp status | grep -q 'why=no finding yet for: competitors, market-behavior, search-trends' || { camp status; exit 1; }
   findings; assert_eq "$(stage)" audience 'after findings'
   audience; assert_eq "$(stage)" brief 'after audience'
@@ -128,6 +130,8 @@ test_stages_advance_in_order() {
   camp gate positioning --verdict yes > /dev/null || exit 1
   assert_eq "$(stage)" trends 'after gate 1'
   camp gate positioning --verdict yes > /dev/null 2>&1; assert_eq "$?" 3 'a passed gate is not passed twice'
+  echo 'changed' >> "$D/brief.md"; assert_eq "$(stage)" gate:positioning 'an edited brief reopens the gate'
+  brief; assert_eq "$(stage)" trends 'the approved brief holds the gate'
 }
 
 test_audience_needs_quotes_with_sources() {
@@ -243,8 +247,9 @@ test_format_pick_lists_kits_and_records_a_choice() {
   to_gate_plan
   K="$HOME/kits"; RENDER_KITS_ROOT="$K"; export RENDER_KITS_ROOT
   mkdir -p "$K/render-2d/loop-kit" "$K/render-2d/half-kit" "$K/render-cloud/film-kit"
-  full() { printf '{"version":1,"use":"%s","engine":"%s","needs":["node"],"accounts":%s,"setup":null,"story":"scenes.js","render":"node r.js","draft":null,"proof":null,"voice":"none","voice_in":null,"aspect":"9:16","fits":["loop","ad"],"look":"flat shapes"}\n' "$1" "$2" "$3"; }
-  full 'make a loop' canvas '[]' > "$K/render-2d/loop-kit/render.json"
+  full() { printf '{"version":1,"use":"%s","engine":"%s","needs":["node"],"accounts":%s,"setup":null,"story":"scenes.js","render":"node r.js","draft":null,"proof":%s,"voice":"none","voice_in":null,"aspect":"9:16","fits":["loop","ad"],"look":"flat shapes"}\n' "$1" "$2" "$3" "${4:-null}"; }
+  full 'make a loop' canvas '[]' '{"cmd":"node r.js","out":"loop.mp4"}' > "$K/render-2d/loop-kit/render.json"
+  mkdir -p "$K/render-2d/unproven-kit"; full 'make a wave' canvas '[]' > "$K/render-2d/unproven-kit/render.json"
   echo '{"version":1,"use":"not described yet"}' > "$K/render-2d/half-kit/render.json"
   full 'make a film' cloud '["FILM_API_KEY"]' > "$K/render-cloud/film-kit/render.json"
   out=$(python3 "$PICK" kits --fits loop)
@@ -259,8 +264,35 @@ test_format_pick_lists_kits_and_records_a_choice() {
   camp post add --channel instagram --slug loop --kind video > /dev/null; V="$D/posts/02-instagram-loop"
   python3 "$PICK" record --post "$V" --kit film-kit --why "$W" > /dev/null 2>&1; assert_eq "$?" 3 'cloud kit without consent'
   python3 "$PICK" record --post "$V" --kit half-kit --why "$W" > /dev/null 2>&1; assert_eq "$?" 3 'kit not ready'
+  python3 "$PICK" record --post "$V" --kit unproven-kit --why "$W" > /dev/null 2>&1; assert_eq "$?" 3 'engine kit with no proof'
   python3 "$PICK" record --post "$V" --kit loop-kit --why "$W" --seed Headspace > /dev/null || exit 1
   grep -q '"kit": "loop-kit"' "$V/post.json" && grep -q '"engine": "canvas"' "$V/post.json" || { cat "$V/post.json"; exit 1; }
+}
+
+test_review_findings_stay_fixed() {
+  have_py3 || return 0
+  to_gate_plan
+  printf 'not,a,calendar\n' > "$D/calendar.csv"; assert_eq "$(stage)" plan 'a broken calendar is not a plan'
+  printf 'date,channel,kind,slug,goal\n2026-01-12,instagram,carousel,steep,sign-ups\n2026-01-13,x,thread,why,sign-ups\n' > "$D/calendar.csv"
+  assert_eq "$(stage)" posts 'a calendar row with no post'
+  printf 'date,channel,kind,slug,goal\n2026-01-12,instagram,carousel,steep,sign-ups\n' > "$D/calendar.csv"
+  sed 's/"status": *"scripted"/"status": "draft"/' "$P/post.json" > "$HOME/p" && cp "$HOME/p" "$P/post.json"
+  camp status > "$HOME/s" 2>&1; assert_eq "$?" 0 'an unknown status is a check error, not a crash'
+  grep -q 'why=.*status must be one of' "$HOME/s" || { cat "$HOME/s"; exit 1; }
+  python3 - "$P/post.json" <<'E'
+import json, sys
+p = json.load(open(sys.argv[1])); p.update(status="made", out=["../../brief.md", "/etc/hosts"]); json.dump(p, open(sys.argv[1], "w"))
+E
+  out=$(camp post check 2>&1); assert_eq "$?" 5 'out outside the post folder'
+  echo "$out" | grep -q 'outside the post folder' || { echo "$out"; exit 1; }
+  sed 's/"scanned":"2026-01-05"/"scanned":"2099-01-01"/' "$HOME/t.json" > "$HOME/t9.json"
+  camp trends add --file "$HOME/t9.json" > /dev/null 2>&1; assert_eq "$?" 5 'a scan dated after today'
+  trends "$HOME/t.json" verified "$TWO"; camp trends add --file "$HOME/t.json" > /dev/null || exit 1
+  camp status | grep -q 'trends=2026-01-05-2.json' || { camp status; exit 1; }   # the rescan is the newest
+  printf '\n## Proof\nSales grew 400 percent.\n' >> "$D/brief.md"
+  camp brief check 2>&1 | grep -q 'proof is one bullet per fact' || exit 1
+  camp post add --channel instagram --slug film --kind video > /dev/null
+  python3 "$PK" render --post "$D/posts/02-instagram-film" > /dev/null 2>&1; assert_eq "$?" 3 'post-kit does not make a video post'
 }
 
 test_ledger_needs_a_source() {

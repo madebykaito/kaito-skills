@@ -36,7 +36,7 @@ Script: `scripts/pmf.py` (Python 3, standard library only). `generate` runs the 
 
 - Every source has the `url` it was read at and an `observed_date`, the day it was read. No date after the run date.
 - Every `source_ids` entry names a source in `sources`.
-- Customer language is quoted word for word. A `user_originated` wording holds the customer's exact words in double quotes, never a paraphrase into marketing speak.
+- Customer language is quoted word for word. A `user_originated` wording is the customer's exact words in double quotes and nothing else.
 - A claim with no source is marked unverified: its `quality_gate` status is not `accepted_finding` and its reason codes include `unsourced`. It is never counted as evidence. An evidence signal with no source is refused; cite it or drop it.
 - Nothing is invented to fill a gap. If the reading found nothing, say so with `no_new_information` or `insufficient_input`.
 - A finding file stays under 64 KB.

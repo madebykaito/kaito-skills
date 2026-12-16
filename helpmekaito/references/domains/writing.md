@@ -16,4 +16,4 @@ Pairs:
 - A headline or positioning problem: `ogilvy` first, then `copywriting`.
 - An internal update: `internal-comms`, then `stop-slop` as the last pass.
 - Copy for a specific page type: read [pages.md](pages.md) for the structure skill, which decides what copy is needed.
-- A new article is `article-content`; revising one for search is `content-optimization` ([seo-marketing.md](seo-marketing.md)).
+- A new article is `article-content`; revising one for search is `content-optimization` ([go-to-market.md](go-to-market.md)).
