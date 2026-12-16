@@ -91,11 +91,12 @@ function parse(raw, doc, n) {
 const isEntry = (e) => !e.gone && (e.type === 'fact' || e.type === 'learn' || e.type === 'rule');
 const guarded = (e) => e.meta.status === 'guarded';  // a check enforces it now: kept and shown, never loaded
 // contradicted: a correction supersedes older active facts and lessons it contradicts. It must say "not", "instead",
-// "archived" and the like, and share half its words with them (or their topic). At most 3, most similar first.
+// "archived" and the like, and share half its words with them (or their topic). An entry that is negated too says the
+// same thing in the same way: it agrees and stays. At most 3, most similar first.
 const NEG = /\b(not|never|no longer|instead|stop|wrong|stale|outdated|old|archived?|deprecated|replaced|moved)\b|n't\b/i;
 function contradicted(text, pool, topic) {
   if (!NEG.test(text)) return [];
-  return pool.filter((e) => (e.type === 'fact' || e.type === 'learn') && !guarded(e) && ((topic && e.meta.topic === topic) || overlap(text, e.text) >= 0.5))
+  return pool.filter((e) => (e.type === 'fact' || e.type === 'learn') && !guarded(e) && !NEG.test(e.text) && ((topic && e.meta.topic === topic) || overlap(text, e.text) >= 0.5))
     .sort((x, y) => overlap(text, y.text) - overlap(text, x.text) || x.n - y.n).slice(0, 3);
 }
 const conf = (e) => (e.type === 'learn' ? e.date : e.meta.confirmed || e.date || '');
@@ -455,7 +456,8 @@ function put(what, target, mode, ref) {
   }
   if (mode === 'auto') {
     if (E.KM_REPLACES) {  // the named entry first; a retry finds the new text already saved
-      const old = find(E.KM_REPLACES, target === 'owner' ? ['owner'] : SHARED, types);
+      // a correction may name the stale fact it replaces
+      const old = find(E.KM_REPLACES, target === 'owner' ? ['owner'] : SHARED, kind === 'correction' ? [...types, 'fact'] : types);
       if (old && norm(old.text) === norm(text)) return done(confirm(old, kind));
       if (old) return done(update(old, doc, type, kind, text, o), kind);
       const again = exact(types);

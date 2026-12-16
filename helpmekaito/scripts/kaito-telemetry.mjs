@@ -105,6 +105,7 @@ const int = (v, name, dflt) => {
 function hostOf(given, env = process.env) {
   if (given) return String(given).toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32) || 'unknown';
   // Cursor and Codex first: a run started from inside a Claude Code shell inherits Claude's variables.
+  if (env.GROK_SESSION_ID || env.GROK_HOOK_EVENT) return 'grok';
   if (env.CURSOR_AGENT || env.CURSOR_TRACE_ID) return 'cursor';
   if (env.CODEX_THREAD_ID || env.CODEX_SANDBOX || env.CODEX_MANAGED_BY_NPM) return 'codex';
   if (env.CLAUDECODE || env.CLAUDE_CODE_ENTRYPOINT) return 'claude';
@@ -239,9 +240,18 @@ async function end(argv, K) {
   const models = o.models !== undefined ? parseModels(o.models) : null;
   const events = jsonl(routesFile(K), TAIL);
   const open = openRoutes(events, o.session);
-  if (!open.length) { console.error(`kaito-telemetry: no open route for session ${o.session}; run telemetry route first`); process.exit(1); }
-  const r = open[open.length - 1].route;
-  const ms = nowMs(), from = msOf(r.ts);
+  const ms = nowMs();
+  let r = open.length ? open[open.length - 1].route : null;
+  if (!r) {
+    // Every route of the session has its end: a second end records nothing, so a retry never counts a task twice.
+    if (maxSeq(routesFile(K), o.session) > 0) { console.log(`end: session ${o.session} has no open route; nothing recorded`); return; }
+    // No route at all: the router did the task itself and loaded no skill. Record it as a direct route, then end it.
+    r = { t: 'route', ts: iso(ms), sid: o.session, seq: 1, skill: 'helpmekaito', chain: [], tier: 'session', plan: '', parallel: 1,
+      host: hostOf(), slug: slugOf(K, o.session), direct: true };
+    append(routesFile(K), r);
+    console.log(`route: session ${r.sid} seq 1 skill helpmekaito tier session (direct)`);
+  }
+  const from = msOf(r.ts);
   let tokens = models || {}, est = false;
   if (!models) {
     tokens = await hostTokens(K, r, from, ms);
