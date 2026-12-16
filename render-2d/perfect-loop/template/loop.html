@@ -1,0 +1,374 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Potion Blob Loop</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #1b1a18; height: 100%; overflow: hidden; }
+  canvas { display: block; height: 100vh; width: auto; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ------------------------------------------------------------
+// 7-second loop: a blob drinks a glowing potion, turns green,
+// gets bonked flat by a toy block, pops back (flinging the block
+// away) and hiccups the potion back onto its spot at t = 7.0.
+// draw(t) is a pure function of t. Period T = 7, draw(0) == draw(7).
+// ------------------------------------------------------------
+const T = 7;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const W = 1080, H = 1920;
+const FLOOR_TOP = 1150;   // where the table plane starts
+const GROUND = 1270;      // where things stand
+const BLOB_H = 270, BLOB_RX = 150;
+const SPOT_X = 800;
+const ZOOM = 1.35;
+
+const COL = {
+  bg: '#E9DFD0', floor: '#D6BF9C', floorEdge: '#C9AF89',
+  blob: [238, 127, 109], green: [134, 196, 106],
+  block: '#5D86C9', blockIn: '#7AA0DC', blockDark: '#4A6FAE',
+  glass: 'rgba(214,236,240,0.92)', liquid: '#79C95C', cork: '#B07A4A',
+  coaster: '#BFA07A', ink: '#3A2E2A'
+};
+
+// ---------- helpers (all pure) ----------
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
+const smooth = x => x * x * (3 - 2 * x);
+const eio = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; // easeInOutCubic
+const TAU = Math.PI * 2;
+function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); } // seeded, no Math.random
+// keyframe track, eased with easeInOutCubic. First and last key share a value.
+function track(keys, p) {
+  if (p <= keys[0][0]) return keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [t0, v0] = keys[i], [t1, v1] = keys[i + 1];
+    if (p <= t1) return lerp(v0, v1, eio((p - t0) / (t1 - t0)));
+  }
+  return keys[keys.length - 1][1];
+}
+// an event that may straddle the seam: evaluate at p and p + T
+function wrapEv(p, t0, dur, f) {
+  let v = 0;
+  for (const s of [p, p + T]) { const u = (s - t0) / dur; if (u >= 0 && u <= 1) v += f(u, s - t0); }
+  return v;
+}
+// impulse spring: starts at 0, kicks, decays; windowed to exactly 0 at u=1
+const kick = (A, d, w) => (u, s) => A * Math.exp(-d * s) * Math.sin(w * s) * (1 - smooth(u));
+const mixC = (a, b, u) => `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`;
+const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+function rgb2hsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+function hsl2rgb([h, s, l]) { const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; }
+function blobColor(g) { if (g <= 0) return COL.blob; if (g >= 1) return COL.green;
+  const A = rgb2hsl(COL.blob), B = rgb2hsl(COL.green); return hsl2rgb([lerp(A[0], B[0], g), lerp(A[1], B[1], g), lerp(A[2], B[2], g) + 0.05 * Math.sin(Math.PI * g)]); }
+
+// ---------- timeline ----------
+const HOPS = [[6.95, 0.43, 70], [0.62, 0.50, 120], [2.50, 0.45, 120]]; // start, duration, height
+function blobState(p) {
+  const st = {};
+  st.x = track([[0, 470], [0.62, 470], [1.12, 590], [2.50, 590], [2.95, 470], [7, 470]], p);
+  // hop height + stretch in the air
+  let hop = 0, stretch = 0, antic = 0, land = 0;
+  for (const [t0, d, h] of HOPS) {
+    hop += wrapEv(p, t0, d, u => h * 4 * u * (1 - u));
+    stretch += wrapEv(p, t0, d, u => 0.10 * Math.sin(Math.PI * u));
+    antic += wrapEv(p, t0 - 0.18, 0.18, u => -0.10 * Math.sin(Math.PI * u));
+    land += wrapEv(p, t0 + d, 0.45, kick(-0.16, 6, 20));
+  }
+  // gulp bulge, hiccup
+  const gulp = 0.07 * Math.sin(Math.PI * seg(p, 1.72, 1.98));
+  const hic = wrapEv(p, 5.72, 0.22, u => -0.10 * Math.sin(Math.PI * u)) + wrapEv(p, 5.94, 0.5, kick(0.12, 7, 18));
+  // bonk: flatten at 3.5, pop at 5.0
+  let F = 0;
+  if (p >= 3.5 && p < 5.0) {
+    const u = (p - 3.5) * 28; F = 1 - Math.exp(-u) * (1 + u) + 0.06 * Math.exp(-4 * (p - 3.5)) * Math.sin(25 * (p - 3.5));
+  } else if (p >= 5.0) {
+    const u5 = 1.5 * 28, F5 = 1 - Math.exp(-u5) * (1 + u5) + 0.06 * Math.exp(-6) * Math.sin(37.5);
+    const v = p - 5.0; F = F5 * Math.exp(-5 * v) * Math.cos(15 * v) * (1 - smooth(seg(p, 5.5, 6.3)));
+  }
+  st.F = F;
+  const flatW = clamp(F * 3, 0, 1);
+  const bob = 0.025 * Math.sin(TAU * p / 0.7) * (1 - flatW); // 10 cycles per period
+  const syN = 1 + bob + stretch + antic + land + hic;
+  st.sy = syN * (1 - 0.55 * F);
+  st.sx = (1 / Math.sqrt(syN)) * (1 + 0.5 * F) + gulp;
+  st.bottom = GROUND - hop;
+  st.hop = hop;
+  // shiver while turning green
+  st.x += 7 * Math.sin(TAU * 9 * p) * Math.sin(Math.PI * seg(p, 1.98, 2.46));
+  st.green = (p >= 1.95 && p < 5.0) ? eio(seg(p, 1.95, 2.45)) : 0;
+  st.flash = (p >= 5.0 && p < 5.3) ? 0.75 * (1 - smooth(seg(p, 5.0, 5.3))) : 0;
+  st.face = track([[0, 24], [2.5, 24], [2.95, 0], [5.3, 0], [5.75, 24], [7, 24]], p);
+  st.mouth = track([[0, 0], [1.05, 0], [1.25, 1], [1.7, 1], [1.82, 0], [2.9, 0], [3.05, 0.4], [3.48, 0.4], [3.52, 0],
+                    [5.78, 0], [5.9, 0.9], [6.05, 0.9], [6.2, 0], [7, 0]], p);
+  st.eyes = (p >= 1.97 && p < 2.45) ? 'happy' : (p >= 3.52 && p < 4.98) ? 'dizzy' : 'open';
+  st.lid = Math.max(Math.sin(Math.PI * seg(p, 2.62, 2.76)), Math.sin(Math.PI * seg(p, 5.36, 5.50)));
+  st.pupX = track([[0, 6], [2.85, 6], [3.0, 0], [3.5, 0], [5.3, 0], [5.5, 6], [7, 6]], p);
+  st.pupY = track([[0, 2], [2.85, 2], [3.0, -14], [3.5, -14], [3.56, 0], [5.3, 0], [5.5, 2], [7, 2]], p);
+  st.trackW = track([[0, 1], [1.72, 1], [1.9, 0], [5.9, 0], [6.02, 1], [7, 1]], p);
+  return st;
+}
+const blobTop = st => st.bottom - BLOB_H * st.sy;
+const mouthPos = st => [st.x + st.face * st.sx, st.bottom - BLOB_H * st.sy * 0.34];
+
+function potionState(p, b) {
+  const rest = [SPOT_X, GROUND - 62];
+  const s = { x: rest[0], y: rest[1], rot: 0, sc: 1, sy: 1, vis: true, front: false };
+  if (p < 1.2) {
+    s.sy = 1 + wrapEv(p, 0, 0.6, kick(-0.30, 7, 22));
+    s.rot = wrapEv(p, 0, 0.9, kick(0.10, 5, 14));
+  } else if (p < 1.76) {
+    const u = seg(p, 1.2, 1.76), m = mouthPos(blobState(1.76));
+    const e = eio(u);
+    s.x = lerp(rest[0], m[0], e); s.y = lerp(rest[1], m[1], e) - 150 * Math.sin(Math.PI * u);
+    s.rot = -0.9 * Math.sin(Math.PI * u * 0.5);
+    s.sc = 1 - smooth(seg(u, 0.55, 1)); s.front = true;
+    if (s.sc <= 0.001) s.vis = false;
+  } else if (p < 5.95) {
+    s.vis = false;
+  } else {
+    const u = seg(p, 5.95, 7.0), m = mouthPos(blobState(5.95));
+    s.x = lerp(m[0], rest[0], u);
+    s.y = lerp(m[1], rest[1], u) - 4 * 450 * u * (1 - u);
+    s.rot = -TAU * smooth(u);
+    s.sc = smooth(seg(u, 0, 0.16));
+    s.sy = 1 + 0.08 * Math.sin(Math.PI * u);
+    s.front = u < 0.35;
+  }
+  return s;
+}
+
+function blockState(p, b) {
+  const S = { vis: false, x: 470, y: -400, rot: 0, shadow: 0 };
+  const contactRest = GROUND - BLOB_H - 110;
+  if (p >= 2.85 && p < 3.5) {
+    const u = seg(p, 3.0, 3.5);
+    S.vis = p >= 3.0; S.y = -300 + (contactRest + 300) * u * u; S.rot = 0.35 * (1 - u) * (1 - u);
+    S.shadow = smooth(seg(p, 2.85, 3.5));
+  } else if (p >= 3.5 && p < 5.0) {
+    S.vis = true; S.x = b.x; S.y = blobTop(b) - 110; S.shadow = 1;
+  } else if (p >= 5.0 && p < 5.7) {
+    const b5 = blobState(5.0), y5 = blobTop(b5) - 110, v = p - 5.0;
+    S.vis = true; S.x = 470 + 300 * v; S.y = y5 - (4200 * v - 1500 * v * v); S.rot = 3.2 * v;
+    S.shadow = 1 - smooth(seg(p, 5.0, 5.35));
+    if (S.y < -200) S.vis = false;
+  }
+  return S;
+}
+
+// ---------- drawing ----------
+function softShadow(x, y, rx, ry, a) {
+  if (a <= 0.002 || rx <= 1) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(80,55,35,${0.34 * a})`); g.addColorStop(0.6, `rgba(80,55,35,${0.20 * a})`); g.addColorStop(1, 'rgba(80,55,35,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill(); ctx.restore();
+}
+
+function blobPath(st, p) {
+  const rx = BLOB_RX * st.sx, hh = BLOB_H * st.sy;
+  const ryB = hh * 0.36, ryT = hh * 0.64, cy = st.bottom - ryB, cx = st.x;
+  ctx.beginPath();
+  const N = 180;
+  for (let i = 0; i <= N; i++) {
+    const th = i / N * TAU;
+    const wob = 1 + 0.012 * Math.sin(3 * th + TAU * 3 * p / T) + 0.008 * Math.sin(5 * th - TAU * 4 * p / T);
+    const c = Math.cos(th), s = Math.sin(th);
+    let x, y;
+    if (s >= 0) { x = cx + rx * c * wob; y = cy - ryT * s * wob; }
+    else { x = cx + rx * Math.sign(c) * Math.pow(Math.abs(c), 0.9) * wob; y = cy + ryB * Math.pow(-s, 0.55); }
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawStar(x, y, r, rot, a, col) {
+  if (a <= 0.003) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; ctx.fillStyle = col;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.45 : r, an = i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function drawBlob(st, p, pot) {
+  const base = st.flash > 0 ? [lerp(COL.blob[0], 255, st.flash), lerp(COL.blob[1], 252, st.flash), lerp(COL.blob[2], 240, st.flash)] : blobColor(st.green);
+  const rx = BLOB_RX * st.sx, hh = BLOB_H * st.sy, top = st.bottom - hh;
+  blobPath(st, p);
+  const g = ctx.createLinearGradient(0, top, 0, st.bottom);
+  g.addColorStop(0, mixC(base, [255, 255, 255], 0.18)); g.addColorStop(0.55, mixC(base, base, 0)); g.addColorStop(1, mixC(shade(base, 0.78), shade(base, 0.78), 0));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.save(); blobPath(st, p); ctx.clip();
+  // side shade (plastic toy)
+  const sg = ctx.createRadialGradient(st.x - rx * 0.35, top + hh * 0.35, rx * 0.2, st.x, top + hh * 0.5, rx * 1.25);
+  sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.75, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(60,30,20,0.22)');
+  ctx.fillStyle = sg; ctx.fillRect(st.x - rx * 1.3, top - 20, rx * 2.6, hh + 40);
+  // bubbles while green
+  if (st.green > 0.01) {
+    for (let i = 0; i < 6; i++) {
+      const ph = ((p * (0.9 + 0.1 * (i % 3)) * 10 / T + hash(i)) % 1); // integer cycles per period
+      const bx = st.x + (hash(i + 10) - 0.5) * rx * 1.2, by = st.bottom - 20 - ph * hh * 0.85;
+      ctx.globalAlpha = 0.45 * st.green * Math.sin(Math.PI * ph);
+      ctx.fillStyle = '#E6F7D8'; ctx.beginPath(); ctx.arc(bx, by, 9 + 8 * hash(i + 20), 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.42)';
+  ctx.beginPath(); ctx.ellipse(st.x - rx * 0.45, top + hh * 0.22, rx * 0.22, hh * 0.09, -0.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.30)';
+  ctx.beginPath(); ctx.arc(st.x - rx * 0.16, top + hh * 0.12, Math.max(1, rx * 0.05), 0, TAU); ctx.fill();
+  ctx.restore();
+
+  // face
+  const fx = st.x + st.face * st.sx, eyeY = st.bottom - hh * 0.6, gap = 52 * st.sx;
+  const eyeR = 27, eyeRy = 33 * Math.min(1.15, Math.max(0.55, st.sy));
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // pupil direction: keyframes blended with tracking the potion
+  let px = st.pupX, py = st.pupY;
+  if (st.trackW > 0 && pot.vis) {
+    const dx = pot.x - fx, dy = pot.y - eyeY, L = Math.hypot(dx, dy) || 1;
+    px = lerp(px, 13 * dx / L, st.trackW); py = lerp(py, 13 * dy / L, st.trackW);
+  }
+  for (const side of [-1, 1]) {
+    const ex = fx + side * gap;
+    if (st.eyes === 'happy') {
+      ctx.strokeStyle = COL.ink; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(ex, eyeY + 10, 20, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    } else if (st.eyes === 'dizzy') {
+      ctx.strokeStyle = COL.ink; ctx.lineWidth = 9; const r = 16;
+      const ey = eyeY + hh * 0.05;
+      ctx.beginPath(); ctx.moveTo(ex - r, ey - r * 0.7); ctx.lineTo(ex + r, ey + r * 0.7); ctx.moveTo(ex + r, ey - r * 0.7); ctx.lineTo(ex - r, ey + r * 0.7); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#FFFDF8'; ctx.beginPath(); ctx.ellipse(ex, eyeY, eyeR, eyeRy, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.ellipse(ex + px, eyeY + py * (eyeRy / 33), 14, 16, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(ex + px - 5, eyeY + py - 7, 4.5, 0, TAU); ctx.fill();
+      if (st.lid > 0.01) { // eyelid in body color
+        ctx.save(); ctx.beginPath(); ctx.ellipse(ex, eyeY, eyeR + 2, eyeRy + 2, 0, 0, TAU); ctx.clip();
+        ctx.fillStyle = mixC(base, base, 0); ctx.fillRect(ex - eyeR - 4, eyeY - eyeRy - 4, eyeR * 2 + 8, (eyeRy * 2 + 8) * st.lid); ctx.restore();
+      }
+    }
+  }
+  // cheeks
+  ctx.fillStyle = 'rgba(255,140,140,0.35)';
+  for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(fx + side * gap * 1.65, eyeY + 42, 20, 11, 0, 0, TAU); ctx.fill(); }
+  // mouth
+  const [mx, my] = mouthPos(st);
+  if (st.eyes === 'dizzy') {
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 8; ctx.beginPath();
+    for (let i = 0; i <= 12; i++) { const xx = mx - 30 + i * 5; ctx.lineTo(xx, my + 4 * Math.sin(i * 1.4 + p * TAU * 2)); } ctx.stroke();
+  } else if (st.mouth > 0.03) {
+    ctx.fillStyle = '#5A2A26';
+    ctx.beginPath(); ctx.ellipse(mx, my + 4, 10 + 20 * st.mouth, 6 + 22 * st.mouth, 0, 0, TAU); ctx.fill();
+  } else {
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(mx, my - 10, 18, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  }
+}
+
+function drawPotion(s, p) {
+  if (!s.vis || s.sc <= 0.001) return;
+  ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.scale(s.sc, s.sc);
+  // glow
+  const pulse = 0.85 + 0.15 * Math.sin(TAU * 5 * p / T);
+  const g = ctx.createRadialGradient(0, 0, 20, 0, 0, 175);
+  g.addColorStop(0, `rgba(170,235,130,${0.40 * pulse})`); g.addColorStop(1, 'rgba(170,235,130,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 175, 0, TAU); ctx.fill();
+  // squash anchored at bottom of the bottle
+  ctx.translate(0, 62); ctx.scale(1 / Math.sqrt(s.sy), s.sy); ctx.translate(0, -62);
+  // cork
+  ctx.fillStyle = COL.cork; roundRect(-25, -118, 50, 34, 9); ctx.fill();
+  // neck
+  ctx.fillStyle = COL.glass; roundRect(-21, -96, 42, 44, 8); ctx.fill();
+  // body
+  ctx.beginPath(); ctx.arc(0, 0, 62, 0, TAU); ctx.fill();
+  // liquid
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 54, 0, TAU); ctx.clip();
+  ctx.fillStyle = COL.liquid; const lv = -8 + 4 * Math.sin(TAU * 7 * p / T);
+  ctx.fillRect(-60, lv, 120, 70);
+  ctx.fillStyle = 'rgba(220,255,200,0.55)';
+  for (let i = 0; i < 3; i++) { const ph = (p * 7 / T * (i + 1) + hash(i + 40)) % 1; ctx.beginPath(); ctx.arc(-22 + i * 20, 46 - ph * 50, 5 + 2 * i, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  // glass shine
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.beginPath(); ctx.ellipse(-24, -22, 9, 18, 0.5, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function drawBlock(S) {
+  if (!S.vis) return;
+  ctx.save(); ctx.translate(S.x, S.y); ctx.rotate(S.rot);
+  ctx.fillStyle = COL.blockDark; roundRect(-110, -104, 220, 214, 26); ctx.fill();
+  ctx.fillStyle = COL.block; roundRect(-110, -110, 220, 206, 26); ctx.fill();
+  ctx.fillStyle = COL.blockIn; roundRect(-74, -74, 148, 136, 18); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; roundRect(-92, -98, 90, 16, 8); ctx.fill();
+  ctx.restore();
+}
+
+function draw(t) {
+  const p = ((t % T) + T) % T;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  // background + table
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(ZOOM, 0, 0, ZOOM, 560 * (1 - ZOOM), 1150 * (1 - ZOOM)); // scene zoom (big shapes for phones)
+  ctx.fillStyle = COL.floorEdge; ctx.fillRect(-400, FLOOR_TOP, W + 800, 14);
+  ctx.fillStyle = COL.floor; ctx.fillRect(-400, FLOOR_TOP + 14, W + 800, H);
+
+  const b = blobState(p), pot = potionState(p, b), blk = blockState(p, b);
+  // coaster (the potion's spot)
+  ctx.fillStyle = COL.coaster; ctx.beginPath(); ctx.ellipse(SPOT_X, GROUND + 4, 92, 20, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(SPOT_X, GROUND, 80, 14, 0, 0, TAU); ctx.fill();
+  // shadows
+  softShadow(b.x, GROUND + 6, BLOB_RX * b.sx * 1.15 * (1 - b.hop / 600), 26, 1 - b.hop / 400);
+  if (pot.vis) { const hgt = Math.max(0, GROUND - 62 - pot.y); softShadow(pot.x, GROUND + 6, 70 * pot.sc * (1 - hgt / 1400), 14, pot.sc * (1 - hgt / 900)); }
+  if (blk.shadow > 0) softShadow(470, GROUND + 8, 150 * (0.4 + 0.6 * blk.shadow), 22, 0.7 * blk.shadow);
+
+  if (pot.vis && !pot.front) drawPotion(pot, p);
+  drawBlob(b, p, pot);
+  if (pot.vis && pot.front) drawPotion(pot, p);
+
+  // dizzy stars orbit around the block (behind)
+  const dz = Math.sin(Math.PI * seg(p, 3.62, 4.98));
+  const stars = [];
+  if (dz > 0.003) for (let i = 0; i < 3; i++) {
+    const an = TAU * (2.2 * (p - 3.62) + i / 3);
+    stars.push({ x: b.x + 190 * Math.cos(an), y: blk.y - 20 + 34 * Math.sin(an), front: Math.sin(an) > 0, rot: an * 2 });
+  }
+  for (const s of stars) if (!s.front) drawStar(s.x, s.y, 26, s.rot, dz, '#F4C84A');
+  drawBlock(blk);
+  for (const s of stars) if (s.front) drawStar(s.x, s.y, 30, s.rot, dz, '#F4C84A');
+
+  // impact burst at 3.5
+  if (p >= 3.5 && p < 4.0) {
+    const u = seg(p, 3.5, 4.0), cy = GROUND - BLOB_H;
+    for (let i = 0; i < 7; i++) {
+      const an = Math.PI * (1.08 + 0.84 * i / 6) + (hash(i + 3) - 0.5) * 0.2;
+      const d = 150 + 260 * (1 - Math.pow(1 - u, 3)) * (0.8 + 0.4 * hash(i + 7));
+      drawStar(470 + Math.cos(an) * d, cy + 40 + Math.sin(an) * d * 0.8, 22 + 10 * hash(i), an + u * 3, 1 - smooth(u), i % 2 ? '#FFFFFF' : '#F4C84A');
+    }
+  }
+  // pop ring at 5.0
+  if (p >= 5.0 && p < 5.4) {
+    const u = seg(p, 5.0, 5.4), r = 140 + 220 * (1 - Math.pow(1 - u, 2));
+    ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 22 * (1 - u) + 1;
+    ctx.beginPath(); ctx.arc(b.x, GROUND - 130, r, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+window.draw = draw;
+
+// live preview (skipped when rendering frames: loop.html?render)
+if (!location.search.includes('render')) {
+  const tick = now => { draw((now / 1000) % T); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+} else { draw(0); }
+</script>
+</body>
+</html>

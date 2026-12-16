@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "use": "make a cartoon reel of a famous sports moment",
+  "engine": "canvas",
+  "needs": [
+    "python3",
+    "chrome",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "python3 scripts/setup.py --project <folder>",
+  "story": "<folder>/script.json and shots.json (plus cartoon/moment.js); python3 scripts/new_reel.py <folder> --sport football --slug <name> makes the templates, examples/hand_of_god is the worked copy",
+  "render": "PY=${PY:-python3}; [ -f \"$(dirname {story})/build/timing.json\" ] || \"$PY\" scripts/narrate.py --project \"$(dirname {story})\";  \"$PY\" scripts/plan.py --project \"$(dirname {story})\" && \"$PY\" renderers/cartoon/render.py frames --project \"$(dirname {story})\" && \"$PY\" scripts/sound.py --project \"$(dirname {story})\" && \"$PY\" scripts/encode.py --project \"$(dirname {story})\" && cp \"$(dirname {story})\"/out/*.mp4 {out}/",
+  "draft": "PY=${PY:-python3}; [ -f \"$(dirname {story})/build/timing.json\" ] || \"$PY\" scripts/narrate.py --project \"$(dirname {story})\";  \"$PY\" scripts/plan.py --project \"$(dirname {story})\" && \"$PY\" renderers/animatic/render.py --project \"$(dirname {story})\" && \"$PY\" scripts/sound.py --project \"$(dirname {story})\" && \"$PY\" scripts/encode.py --project \"$(dirname {story})\" && cp \"$(dirname {story})\"/out/*.mp4 {out}/",
+  "proof": {
+    "cmd": "sh scripts/proof.sh",
+    "out": "hand_of_god/out/hand_of_god_9x16.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "python3 scripts/import_voice.py --project <folder> --wav voice/voice.wav --words voice/words.json",
+  "aspect": "9:16",
+  "fits": [
+    "story",
+    "history",
+    "comedy",
+    "explainer"
+  ],
+  "look": "Flat 2D cartoon with bold colours, thick ink outlines, paper texture and 2-4 word burned-in captions."
+}

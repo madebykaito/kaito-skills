@@ -1,0 +1,214 @@
+{
+  "title": "7 WONDERS",
+  "slug": "7_wonders",
+  "cover": {"lines": ["7", "WONDERS"]},
+  "turn": "right-to-left",
+  "turn_note": "the one setting for the direction pages turn. right-to-left = spine on the left when shut, the right-hand page turns over to the left, like a book in English. left-to-right mirrors the book, the cover art, the camera, the plane and the sound",
+  "wing": 38,
+  "wing_note": "how the scenes stand up: every layer is a folded card glued across the spine that opens sideways with the page. wing = how far its two halves swing back during a page turn, in degrees. 38 = the tested default (the scene opens along the whole turn). 64 = the double-doors look (it arrives folded almost shut and opens late). 0 = the first engine's motion (layers lie flat until the page is down, then tilt up from the page)",
+  "units": "centimetres. z = distance of a layer's hinge from the far edge of the open spread, toward the lens (1 = sky card at the back, 22.6 = front layer). x = centre of the layer on a 25.4 wide stage (12.7 = the fold in the middle). h = height of the layer's sheet, w = its width (25.4 if left out)",
+  "spreads": [
+    {
+      "name": "The Great Wall of China",
+      "plane": {"y78": 12},
+      "fact": "All its walls add up to 21,196 km: more than halfway around the Earth.",
+      "sky_piece": "rayed sun, turning",
+      "tag": {"name": "GREAT WALL OF CHINA", "lines": [{"t": "all its walls: 21,196 km", "big": true}, {"t": "more than halfway"}, {"t": "around the Earth"}]},
+      "colors": {"sky": "#BDE0E6", "sky2": "#D6EEE6", "peach": "#F6D7B0", "mist": "#A9CFC9", "hillFar": "#8FB8B0", "hill1": "#6FA773", "hill2": "#4F8F5F", "hill3": "#3A7350", "dark": "#2F5A44", "stone": "#DDBB8E", "stoneD": "#B88E62", "stoneL": "#EDD3AC", "red": "#D9482F", "orange": "#EE8E33", "tag": "#C8402F"},
+      "ground": {"type": "grass", "base": "#5E9A5E", "alt": "#548C56", "path": "#D9BE8E"},
+      "layers": [
+        {"id": "sky card", "art": "gw_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_sun", "type": "spin", "x": 19.6, "y": 23.6, "w": 8.4, "h": 8.4, "speed": 0.35, "col": "#FFD24A"},
+          {"art": "m_cloud", "type": "sway", "x": 6.2, "y": 13.4, "w": 5.0, "h": 10.6, "amp": 0.045, "f": 0.33, "ph": 0.4},
+          {"art": "m_cloud", "type": "sway", "x": 14.6, "y": 15.6, "w": 4.2, "h": 11.6, "amp": 0.04, "f": 0.27, "ph": 2.1, "ch": 1.7},
+          {"art": "m_bird", "type": "sway", "x": 10.6, "y": 13.2, "w": 1.9, "h": 7.4, "amp": 0.06, "f": 0.5, "ph": 1.0},
+          {"art": "m_bird", "type": "sway", "x": 12.4, "y": 13.2, "w": 1.6, "h": 8.6, "amp": 0.07, "f": 0.45, "ph": 2.6},
+          {"art": "m_bird", "type": "sway", "x": 8.6, "y": 13.2, "w": 1.5, "h": 6.0, "amp": 0.06, "f": 0.55, "ph": 4.0} ] },
+        {"id": "far mountains with the wall", "art": "gw_far", "z": 3.0, "h": 15.6},
+        {"id": "middle ridge, two towers", "art": "gw_mid", "z": 5.0, "h": 14.2},
+        {"id": "valley ridge", "art": "gw_ridge", "z": 7.2, "h": 12.8},
+        {"id": "the big watchtower", "art": "gw_tower", "z": 9.2, "h": 17.6, "landmark": true},
+        {"id": "wall coming down the slope", "art": "gw_ramp", "z": 11.5, "h": 11.8},
+        {"id": "autumn trees", "art": "gw_trees", "z": 14.2, "h": 9.8},
+        {"id": "near wall with hikers", "art": "gw_frontwall", "z": 18.0, "h": 7.6, "mechs": [
+          {"art": "m_flag", "type": "flutter", "x": 23.26, "y": 6.2, "w": 2.0, "h": 1.2, "kind": "pennant", "amp": 0.5, "f": 1.6} ] },
+        {"id": "front pine and maple", "art": "gw_front", "z": 22.5, "h": 7.2}
+      ]
+    },
+    {
+      "name": "Petra",
+      "plane": {"note": "its own flight path: in through the slot of the Siq and out again", "path": {
+        "9x16": [[1.25, -27, 31, 32], [1.55, -15, 28, 30], [2.35, -5, 23, 21], [3.1, -2.2, 18.6, 13.5], [3.55, 1.4, 22.6, 15.5], [4.0, 4, 26.4, 19], [4.5, 16, 29.5, 26], [4.78, 28, 33, 30]],
+        "7x8": [[1.25, -27, 31, 32], [1.55, -15, 23, 30], [2.35, -6, 14.5, 21], [3.1, -2.2, 9.7, 13.5], [3.55, 2.0, 10.4, 15.2], [4.0, 6.5, 17, 19.6], [4.5, 16, 25.5, 26], [4.78, 28, 33, 30]]}},
+      "fact": "The way in is a crack in the rock over 1 km long.",
+      "sky_piece": "dusk with a crescent moon and stars on wires",
+      "tag": {"name": "PETRA", "lines": [{"t": "the way in is a crack"}, {"t": "in the rock"}, {"t": "over 1 km long", "big": true}]},
+      "colors": {"sky": "#3F4F86", "sky2": "#7C6CA6", "rose": "#E79A7C", "rose2": "#D97F63", "roseL": "#F4C3A4", "red": "#B4553F", "maroon": "#7C3329", "dark": "#55231E", "sand": "#F0D2A0", "sand2": "#E2B97E", "teal": "#2E9C97", "tag": "#B4553F", "dusk": "#D9928A"},
+      "ground": {"type": "sand", "base": "#E6C08A", "alt": "#DDB47C"},
+      "layers": [
+        {"id": "sky card", "art": "pt_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_moon", "type": "sway", "x": 12.9, "y": 13.0, "w": 2.5, "h": 8.6, "amp": 0.02, "f": 0.22, "ph": 0.6},
+          {"art": "m_star", "type": "sway", "x": 11.2, "y": 13.0, "w": 0.8, "h": 9.4, "amp": 0.022, "f": 0.5, "ph": 0.2},
+          {"art": "m_star", "type": "sway", "x": 14.6, "y": 13.0, "w": 0.75, "h": 9.0, "amp": 0.024, "f": 0.42, "ph": 2.0},
+          {"art": "m_star", "type": "sway", "x": 10.7, "y": 17.0, "w": 0.7, "h": 8.0, "amp": 0.04, "f": 0.6, "ph": 3.4},
+          {"art": "m_star", "type": "sway", "x": 15.2, "y": 17.0, "w": 0.75, "h": 8.6, "amp": 0.04, "f": 0.55, "ph": 4.6},
+          {"art": "m_star", "type": "sway", "x": 13.0, "y": 17.0, "w": 0.6, "h": 9.6, "amp": 0.04, "f": 0.5, "ph": 1.3} ] },
+        {"id": "back cliff", "art": "pt_cliff", "z": 2.8, "h": 27.2},
+        {"id": "Treasury, upper storey", "art": "pt_upper", "z": 4.4, "w": 10.8, "h": 18.2},
+        {"id": "Treasury, columns and pediment", "art": "pt_lower", "z": 6.0, "w": 11.6, "h": 10.2, "landmark": true},
+        {"id": "cliffs beside the Treasury", "art": "pt_sides", "z": 8.2, "h": 25.8},
+        {"id": "Siq walls, middle", "art": "pt_siq1", "z": 11.5, "h": 27.8},
+        {"id": "Siq walls, near", "art": "pt_siq2", "z": 15.5, "h": 28.8},
+        {"id": "sand with camels", "art": "pt_camels", "z": 19.5, "h": 8.6, "mechs": [
+          {"art": "m_camel", "type": "bob", "x": 8.6, "y": 2.45, "w": 7.0, "h": 7.4, "rider": true, "amp": 0.07, "f": 1.1, "rot": 0.012, "dz": 0.35},
+          {"art": "m_camel", "type": "bob", "x": 13.6, "y": 2.5, "w": 6.4, "h": 5.6, "ch": 4.8, "col": "#C99A5C", "blanket": "#2E9C97", "amp": 0.07, "f": 1.1, "ph": 1.6, "rot": 0.012, "dz": 0.7} ] },
+        {"id": "front rocks", "art": "pt_front", "z": 23.0, "h": 6.4}
+      ]
+    },
+    {
+      "name": "The Colosseum",
+      "plane": {"y78": 13.4},
+      "fact": "80 entrances for 50,000 spectators.",
+      "sky_piece": "low setting sun half behind the wall, swallows",
+      "tag": {"name": "THE COLOSSEUM", "lines": [{"t": "80 entrances", "big": true}, {"t": "for 50,000 spectators"}]},
+      "colors": {"sky": "#F7C56E", "sky2": "#FBE2AE", "sky3": "#F5B27A", "terra": "#C9603F", "cityA": "#E7AD8A", "cityB": "#DB9676", "stone": "#EBD9B4", "stone2": "#D8BE90", "stoneD": "#B79468", "stoneL": "#F6EAD0", "arch": "#6B4030", "archD": "#4A2B22", "brick": "#C98A5E", "pine": "#2E6B4C", "pine2": "#3F8A5E", "pave": "#D9B990", "road": "#C9A27C", "blue": "#3D6FA5", "tag": "#C9603F"},
+      "ground": {"type": "paving", "base": "#CDAE86", "alt": "#BF9E76"},
+      "layers": [
+        {"id": "sky card", "art": "co_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_disc", "type": "spin", "x": 6.6, "y": 17.4, "w": 9.0, "h": 9.0, "speed": 0.22, "col": "#F58A4B", "col2": "#FBB36B", "col3": "#FFD79A", "rays": 18, "rayCol": "#E8703A"},
+          {"art": "m_cloud", "type": "sway", "x": 16.0, "y": 13.0, "w": 5.0, "h": 12.4, "amp": 0.04, "f": 0.3, "ph": 1.0, "col": "#FFF7E4", "two": "#FBE6C2"},
+          {"art": "m_bird", "type": "sway", "x": 10.4, "y": 15.5, "w": 1.5, "h": 9.0, "amp": 0.05, "f": 0.5, "ph": 0.2, "col": "#4A2B22"},
+          {"art": "m_bird", "type": "sway", "x": 12.2, "y": 15.5, "w": 1.3, "h": 10.4, "amp": 0.05, "f": 0.45, "ph": 1.9, "col": "#4A2B22"},
+          {"art": "m_bird", "type": "sway", "x": 20.4, "y": 14.0, "w": 1.4, "h": 6.6, "amp": 0.06, "f": 0.55, "ph": 3.3, "col": "#4A2B22"},
+          {"art": "m_cloud", "type": "sway", "x": 6.2, "y": 14.0, "w": 4.4, "h": 12.6, "amp": 0.04, "f": 0.26, "ph": 2.8, "col": "#FFF7E4", "two": "#FBE6C2", "ch": 1.7} ] },
+        {"id": "rooftops of Rome", "art": "co_city", "z": 3.0, "h": 15.8},
+        {"id": "far inner ring", "art": "co_back", "z": 5.6, "w": 20.6, "x": 12.9, "h": 12.6},
+        {"id": "low inner ring", "art": "co_inner", "z": 7.4, "h": 10.8},
+        {"id": "tall outer wall", "art": "co_outer", "z": 9.0, "h": 17.4, "landmark": true},
+        {"id": "piazza", "art": "co_piazza", "z": 12.0, "h": 7.6, "mechs": [
+          {"art": "m_flag", "type": "flutter", "x": 22.02, "y": 6.3, "w": 2.1, "h": 1.3, "kind": "tri", "amp": 0.45, "f": 1.5} ] },
+        {"id": "stone pines", "art": "co_pines", "z": 15.0, "h": 16.6},
+        {"id": "street with scooter", "art": "co_street", "z": 18.8, "h": 8.6, "mechs": [
+          {"art": "m_vespa", "type": "drive", "x": 9.6, "y": 2.3, "w": 4.2, "h": 5.0, "v": 1.5, "dz": 0.35},
+          {"art": "m_pigeon", "type": "bob", "x": 15.6, "y": 2.45, "w": 1.4, "h": 1.1, "amp": 0.05, "f": 2.2, "rot": 0.08, "dz": 0.3} ] },
+        {"id": "front bushes, column and cat", "art": "co_front", "z": 22.6, "h": 6.6}
+      ]
+    },
+    {
+      "name": "Chichen Itza",
+      "plane": {"y78": 11.4},
+      "fact": "365 steps: one for every day of the year.",
+      "sky_piece": "paper rainbow behind the pyramid, macaws, no sun",
+      "tag": {"name": "CHICHEN ITZA", "lines": [{"t": "365 steps", "big": true}, {"t": "one for every day"}, {"t": "of the year"}]},
+      "colors": {"sky": "#56C7D4", "sky2": "#9FE0DC", "sky3": "#D8F1DD", "stone": "#E9E2CB", "stone2": "#CFC6A8", "stoneD": "#A89F80", "stoneDD": "#7D7660", "jungle1": "#0F6A4C", "jungle2": "#1F8F5C", "jungle3": "#45B56A", "lawn": "#8CCB6A", "lawn2": "#6FB65A", "red": "#E2445B", "orange": "#F28C3A", "tag": "#D43F52"},
+      "ground": {"type": "grass", "base": "#7CBF62", "alt": "#70B158"},
+      "layers": [
+        {"id": "sky card", "art": "ci_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_cloud", "type": "sway", "x": 17.6, "y": 12.0, "w": 5.2, "h": 12.6, "amp": 0.04, "f": 0.3, "ph": 0.7},
+          {"art": "m_parrot", "type": "flap", "x": 12.0, "y": 21.4, "w": 2.2, "h": 1.5, "amp": 0.25, "f": 0.6, "ph": 0.3},
+          {"art": "m_parrot", "type": "flap", "x": 14.6, "y": 22.8, "w": 1.9, "h": 1.3, "amp": 0.22, "f": 0.7, "ph": 1.9, "col": "#F28C3A"},
+          {"art": "m_cloud", "type": "sway", "x": 6.4, "y": 12.0, "w": 4.8, "h": 11.6, "amp": 0.04, "f": 0.27, "ph": 2.2} ] },
+        {"id": "far jungle", "art": "ci_jungle", "z": 3.0, "h": 9.8},
+        {"id": "pyramid, shaded side", "art": "ci_shade", "z": 5.5, "w": 20.2, "x": 13.9, "h": 16.6},
+        {"id": "pyramid, nine terraces", "art": "ci_face", "z": 7.2, "w": 19.4, "h": 13.7},
+        {"id": "stairway and temple", "art": "ci_stairs", "z": 8.5, "w": 5.6, "h": 16.9, "landmark": true},
+        {"id": "lawn with far visitors", "art": "ci_lawn", "z": 11.0, "h": 4.0},
+        {"id": "jungle trees", "art": "ci_sides", "z": 14.0, "h": 17.4},
+        {"id": "visitors and guide", "art": "ci_people", "z": 18.5, "h": 8.2, "mechs": [
+          {"art": "m_flag", "type": "flutter", "x": 8.05, "y": 7.1, "w": 1.9, "h": 1.2, "kind": "plain", "col": "#F4C542", "col2": "#E2445B", "amp": 0.45, "f": 1.7},
+          {"art": "m_butterfly", "type": "flap", "x": 16.2, "y": 5.6, "w": 1.1, "h": 0.9, "amp": 0.2, "f": 0.8, "ph": 0.5},
+          {"art": "m_butterfly", "type": "flap", "x": 22.6, "y": 6.4, "w": 0.9, "h": 0.75, "amp": 0.25, "f": 0.9, "ph": 2.4, "col": "#F4C542"} ] },
+        {"id": "front leaves and toucan", "art": "ci_front", "z": 22.6, "h": 7.6, "mechs": [
+          {"art": "m_toucan", "type": "bob", "x": 21.6, "y": 2.7, "w": 4.2, "h": 4.6, "amp": 0.06, "f": 0.8, "rot": 0.035, "dz": 0.35} ] }
+      ]
+    },
+    {
+      "name": "Machu Picchu",
+      "plane": {"y78": 11.2},
+      "fact": "Built 2,430 m up in the Andes, with no mortar.",
+      "sky_piece": "mist strips and clouds, condors, no sun",
+      "tag": {"name": "MACHU PICCHU", "lines": [{"t": "2,430 m up", "big": true}, {"t": "in the Andes, built"}, {"t": "with no mortar"}]},
+      "colors": {"sky": "#A9CFE6", "sky2": "#CFE4EE", "mist": "#EDF4F3", "slate": "#6F8FA6", "slate2": "#93AEBE", "peak": "#2F6F52", "peak2": "#3F8A5E", "terrace": "#7DBB63", "terrace2": "#5FA356", "stone": "#CFC6B4", "stone2": "#A69C8A", "stoneD": "#7E7566", "thatch": "#C9A45C", "red": "#D5493A", "orange": "#F0983C", "llama": "#F3EBDD", "llama2": "#B98A5E", "tag": "#2F7A54"},
+      "ground": {"type": "grass", "base": "#6FB05C", "alt": "#63A453"},
+      "layers": [
+        {"id": "sky card", "art": "mp_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_cloud", "type": "sway", "x": 8.4, "y": 14.0, "w": 5.4, "h": 10.4, "amp": 0.04, "f": 0.3, "ph": 0.2},
+          {"art": "m_bird", "type": "sway", "x": 16.6, "y": 16.0, "w": 2.6, "h": 7.6, "amp": 0.05, "f": 0.4, "ph": 1.2, "col": "#2c2c33"},
+          {"art": "m_bird", "type": "sway", "x": 11.6, "y": 17.0, "w": 1.7, "h": 7.4, "amp": 0.05, "f": 0.5, "ph": 3.0, "col": "#2c2c33"},
+          {"art": "m_strip", "type": "slide", "kind": "mist", "x": 17.5, "y": 20.6, "w": 9.0, "h": 1.5, "amp": 1.4, "f": 0.13, "ph": 1.3, "pivot": "center", "dz": 0.45},
+          {"art": "m_cloud", "type": "sway", "x": 19.6, "y": 15.0, "w": 4.6, "h": 11.0, "amp": 0.04, "f": 0.25, "ph": 2.9} ] },
+        {"id": "snowy Andes", "art": "mp_andes", "z": 3.0, "h": 16.6},
+        {"id": "green mountains", "art": "mp_green", "z": 4.8, "h": 14.4, "mechs": [
+          {"art": "m_strip", "type": "slide", "kind": "mist", "x": 6.0, "y": 7.6, "w": 9.0, "h": 1.5, "amp": 1.3, "f": 0.16, "ph": 0.5, "pivot": "center", "dz": 0.45} ] },
+        {"id": "Huayna Picchu peak", "art": "mp_huayna", "z": 6.8, "h": 19.2, "landmark": true, "mechs": [
+          {"art": "m_strip", "type": "slide", "kind": "mist", "x": 16.0, "y": 9.6, "w": 10.0, "h": 1.6, "amp": 1.5, "f": 0.14, "ph": 2.4, "pivot": "center", "dz": 0.5} ] },
+        {"id": "stone city on the ridge", "art": "mp_ruins", "z": 9.2, "h": 11.2},
+        {"id": "farming terraces", "art": "mp_terraces", "z": 11.6, "h": 6.6},
+        {"id": "guardhouse", "art": "mp_guard", "z": 14.2, "h": 8.9},
+        {"id": "llamas and hiker", "art": "mp_llamas", "z": 18.6, "h": 8.6, "mechs": [
+          {"art": "m_llama", "type": "bob", "x": 7.6, "y": 2.6, "w": 5.6, "h": 6.0, "amp": 0.04, "f": 0.5, "rot": 0.02, "dz": 0.35} ] },
+        {"id": "front Inca walls", "art": "mp_front", "z": 22.6, "h": 6.6}
+      ]
+    },
+    {
+      "name": "The Taj Mahal",
+      "plane": {"y78": 6.9},
+      "fact": "20,000 workers took 22 years to build it.",
+      "sky_piece": "low dawn sun rising behind the minarets",
+      "tag": {"name": "THE TAJ MAHAL", "lines": [{"t": "20,000 workers", "big": true}, {"t": "took 22 years"}, {"t": "to build it"}]},
+      "colors": {"sky": "#F7CDBF", "sky2": "#FBE6CF", "sky3": "#CDB9E6", "marble": "#FCF7EE", "marble2": "#E8DFD2", "marble3": "#CFC5B8", "arch": "#BBA9CB", "archD": "#8C7BA6", "farTree": "#B5B0CC", "farRed": "#C99A8F", "river": "#DCE7EA", "red": "#B5523B", "gold": "#E9B949", "cypress": "#1F5F49", "cypress2": "#2F7D5C", "lawn": "#6DB56D", "magenta": "#D94088", "orange": "#F39A3A", "tag": "#8A4FA8"},
+      "ground": {"type": "plain", "art": "tj_ground", "base": "#6DB56D", "alt": "#62A963", "stone": "#EFE6D6", "water": "#3FA8A2", "water2": "#BFEDE4"},
+      "layers": [
+        {"id": "sky card", "art": "tj_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_disc", "type": "rise", "x": 20.4, "y": 8.4, "w": 8.6, "h": 8.6, "v": 0.3, "col": "#FFDFA0", "col2": "#FFEDC2", "col3": "#FFF8E4", "pivot": "center"},
+          {"art": "m_cloud", "type": "sway", "x": 6.6, "y": 12.6, "w": 4.6, "h": 10.4, "amp": 0.04, "f": 0.3, "ph": 1.4, "col": "#FFF6EE", "two": "#F8DDD6"},
+          {"art": "m_bird", "type": "sway", "x": 9.6, "y": 16.6, "w": 1.5, "h": 8.6, "amp": 0.05, "f": 0.5, "ph": 0.1, "col": "#6b5a86"},
+          {"art": "m_bird", "type": "sway", "x": 16.4, "y": 17.2, "w": 1.4, "h": 9.6, "amp": 0.05, "f": 0.45, "ph": 2.0, "col": "#6b5a86"},
+          {"art": "m_bird", "type": "sway", "x": 14.8, "y": 17.2, "w": 1.2, "h": 8.4, "amp": 0.06, "f": 0.52, "ph": 3.6, "col": "#6b5a86"},
+          {"art": "m_cloud", "type": "sway", "x": 19.4, "y": 14.0, "w": 4.2, "h": 11.4, "amp": 0.04, "f": 0.28, "ph": 0.4, "col": "#FFF6EE", "two": "#F8DDD6", "ch": 1.7} ] },
+        {"id": "far trees and river", "art": "tj_far", "z": 3.0, "h": 6.6},
+        {"id": "great dome and far minarets", "art": "tj_dome", "z": 5.2, "w": 16.8, "h": 19.4},
+        {"id": "the tomb with its great arch", "art": "tj_body", "z": 6.8, "w": 15.2, "h": 12.6, "landmark": true},
+        {"id": "near minarets", "art": "tj_minarets", "z": 8.4, "h": 16.2},
+        {"id": "marble platform", "art": "tj_plinth", "z": 9.8, "h": 3.6},
+        {"id": "garden with fountains", "art": "tj_garden", "z": 12.4, "h": 4.8},
+        {"id": "cypress row", "art": "tj_cyp1", "z": 15.0, "h": 9.8, "mechs": [
+          {"art": "m_strip", "type": "slide", "kind": "water", "x": 12.7, "y": 0, "w": 6.4, "h": 1.25, "amp": 0.5, "f": 0.35, "ph": 0, "dz": -0.3} ] },
+        {"id": "near cypresses and visitors", "art": "tj_cyp2", "z": 18.6, "h": 12.4, "mechs": [
+          {"art": "m_strip", "type": "slide", "kind": "water", "x": 12.7, "y": 0, "w": 8.0, "h": 1.9, "amp": 0.6, "f": 0.3, "ph": 2.5, "dz": -0.3} ] },
+        {"id": "marigolds and peacock", "art": "tj_front", "z": 22.6, "h": 6.6, "mechs": [
+          {"art": "m_peacock", "type": "bob", "x": 18.7, "y": 0.4, "w": 6.6, "h": 4.6, "amp": 0.04, "f": 0.6, "rot": 0.02, "dz": 0.35} ] }
+      ]
+    },
+    {
+      "name": "Christ the Redeemer",
+      "plane": {"y78": 8.2},
+      "fact": "Lightning hits it 3 to 5 times a year.",
+      "sky_piece": "storm cloud with a lightning bolt, grey clouds, no sun",
+      "tag": {"name": "CHRIST THE REDEEMER", "lines": [{"t": "lightning hits it"}, {"t": "3 to 5 times a year", "big": true}]},
+      "colors": {"sky": "#69C2EE", "sky2": "#A5DCF4", "sky3": "#DDF2F6", "sea": "#2C8DB6", "sea2": "#56B6D4", "sand": "#F3E2B6", "hillFar": "#6FB0A4", "green1": "#1D6B4D", "green2": "#2F8F5E", "green3": "#5BB96D", "rock": "#8A8F86", "statue": "#F1EEE1", "statue2": "#CFCBB9", "statue3": "#A9A594", "terrace": "#CFC7B4", "houses": ["#F27B4D", "#F7C64A", "#F29BB2", "#7FC8E8", "#FFFFFF", "#B9E0A5"], "tag": "#1F78B4"},
+      "ground": {"type": "jungle", "base": "#3F9A63", "alt": "#368B58"},
+      "layers": [
+        {"id": "sky card", "art": "cr_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_bolt", "type": "sway", "x": 19.4, "y": 10.4, "w": 7.0, "h": 12.8, "amp": 0.04, "f": 0.33, "ph": 1.1},
+          {"art": "m_cloud", "type": "sway", "x": 8.2, "y": 15.0, "w": 4.0, "h": 8.6, "amp": 0.045, "f": 0.3, "ph": 2.6, "ch": 1.6},
+          {"art": "m_bird", "type": "sway", "x": 9.8, "y": 18.6, "w": 1.6, "h": 7.4, "amp": 0.05, "f": 0.5, "ph": 0.4, "col": "#33333a"},
+          {"art": "m_bird", "type": "sway", "x": 16.2, "y": 16.4, "w": 1.4, "h": 6.4, "amp": 0.05, "f": 0.45, "ph": 2.2, "col": "#33333a"},
+          {"art": "m_cloud", "type": "sway", "x": 5.6, "y": 14.6, "w": 5.2, "h": 10.8, "amp": 0.04, "f": 0.27, "ph": 0.9},
+          {"art": "m_cloud", "type": "sway", "x": 13.6, "y": 17.6, "w": 4.0, "h": 9.8, "amp": 0.04, "f": 0.3, "ph": 3.2, "col": "#8E9BB1", "two": "#A9B4C6", "ch": 1.6} ] },
+        {"id": "bay with Sugarloaf", "art": "cr_bay", "z": 3.0, "h": 13.8, "mechs": [
+          {"art": "m_boat", "type": "slide", "x": 5.4, "y": 6.9, "w": 1.7, "h": 1.9, "amp": 1.8, "f": 0.12, "ph": 0.4, "dz": 0.35} ] },
+        {"id": "city by the beach", "art": "cr_city", "z": 4.8, "h": 8.0},
+        {"id": "green hills", "art": "cr_hills", "z": 6.6, "h": 12.6},
+        {"id": "Corcovado mountain", "art": "cr_peak", "z": 8.4, "h": 11.4},
+        {"id": "summit with the statue", "art": "cr_statue", "z": 9.8, "w": 11.0, "h": 19.9, "landmark": true},
+        {"id": "forest with the cog train", "art": "cr_forest", "z": 12.2, "h": 8.8, "mechs": [
+          {"art": "m_train", "type": "slide", "x": 6.6, "y": 3.55, "w": 3.0, "h": 1.1, "amp": 2.6, "f": 0.11, "ph": 0.0, "pivot": "center", "slope": 0.0926, "rotz": 0.092, "dz": 0.35} ] },
+        {"id": "hillside houses", "art": "cr_houses", "z": 15.2, "h": 8.2},
+        {"id": "lookout with visitors", "art": "cr_people", "z": 18.8, "h": 8.2},
+        {"id": "front leaves and toucan", "art": "cr_front", "z": 22.6, "h": 7.6, "mechs": [
+          {"art": "m_toucan", "type": "bob", "x": 3.6, "y": 2.8, "w": 4.2, "h": 4.6, "flip": true, "amp": 0.06, "f": 0.8, "rot": 0.035, "dz": 0.35} ] }
+      ]
+    }
+  ]
+}

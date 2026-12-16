@@ -1,0 +1,360 @@
+{
+  "_meta": {"generator": "pmf-skill", "version": "{{ toolkit_version }}", "do_not_edit": true},
+  "schema_version": "1.0",
+  "run": {
+    "run_id": "run-communities-2026-05-12",
+    "run_date": "2026-05-12",
+    "task": "communities",
+    "task_kind": "pmf_market_collector",
+    "target_segment_or_scope": "{{ primary_segment.display_name }} ({{ primary_segment.locales | join(', ') }})",
+    "decision_objective": "Identify three communities where a {{ primary_segment.display_name | lower }} demo of {{ product.display_name }} would be welcome.",
+    "recency_scope": "last 30 days",
+    "locale_or_language_scope": "{{ primary_segment.locales | join(', ') }}",
+    "assumptions": [
+      "Outreach is via lurking and answering questions, not promotion.",
+      "{{ product.display_name }} positioning ({{ product.value_prop }}) is acceptable to the target community.",
+      {% if product.is_ai_product -%}
+      "AI-assisted disclosure is expected, not optional."
+      {%- else -%}
+      "Manual workflow framing is preferred over heavy automation claims."
+      {%- endif %}
+    ]
+  },
+  "quality_summary": {
+    "overall_status": "accepted_finding",
+    "reason_codes": ["duplicate"],
+    "sources_checked": [
+      "src-primary-forum",
+      "src-secondary-social",
+      "src-discovery-forum",
+      "src-newsletter-recurring"
+    ],
+    "summary": "Two communities produced accepted evidence for {{ primary_segment.display_name | lower }}. One stayed on watchlist; one was rejected as duplicate of an earlier run; one returned no new information."
+  },
+  "sources": [
+    {
+      "id": "src-primary-forum",
+      "title": "Primary forum for {{ primary_segment.display_name | lower }}",
+      "url": "https://example.invalid/primary-forum",
+      "source_type": "forum",
+      "observed_date": "2026-05-12",
+      "notes": "Three discussions of the {{ product.display_name }} use case in last 14 days."
+    },
+    {
+      "id": "src-secondary-social",
+      "title": "Social posts from {{ primary_segment.display_name }} leads",
+      "url": "https://example.invalid/social-feed",
+      "source_type": "social",
+      "observed_date": "2026-05-12",
+      "notes": "Posts citing privacy and locale-specific preferences relevant to {{ product.value_prop | lower }}."
+    },
+    {
+      "id": "src-discovery-forum",
+      "title": "Adjacent discovery-triggered forum",
+      "url": "https://example.invalid/discovery-forum",
+      "source_type": "forum",
+      "observed_date": "2026-05-12",
+      "notes": "Weekly recurring requests that touch the {{ product.display_name }} workflow tangentially."
+    },
+    {
+      "id": "src-newsletter-recurring",
+      "title": "Industry newsletter recurring coverage",
+      "url": "https://example.invalid/newsletter",
+      "source_type": "newsletter",
+      "observed_date": "2026-05-12",
+      "notes": "Same workflow angle as prior run; no new audience evidence."
+    }
+  ],
+  "communities": [
+    {
+      "id": "comm-{{ primary_segment.id }}-primary-2026-05",
+      "name": "Primary community for {{ primary_segment.display_name }}",
+      "community_type": "forum",
+      "url_or_identifier": "https://example.invalid/primary-forum",
+      "audience_fit": "{{ primary_segment.description }}",
+      "jobs_or_pains_observed": [
+        "Doing the job {{ product.display_name }} addresses, the slow way.",
+        "Asking for tool recommendations that match the value prop: {{ product.value_prop }}"
+      ],
+      "problem_frames": ["existing_material", "recurring_production"],
+      "community_norms": "Active mod team. No promotion outside designated threads. Useful demos welcome inside answer threads.",
+      "entry_point": "Reply to the weekly 'tools you use' thread with a 60-second {{ product.display_name }} demo grounded in a real {{ primary_segment.display_name | lower }} workflow.",
+      "message_angle": {
+        "origin": "founder_originated",
+        "wording_or_angle": "I built a tiny workflow for {{ primary_segment.display_name | lower }} that delivers {{ product.value_prop | lower }}. Want to see the before/after?",
+        "funnel_stage": "solution_aware",
+        "channel_context": "Weekly community thread",
+        "proof_need": "Live before/after demo plus an exported artifact a {{ primary_segment.display_name | lower }} member can reuse.",
+        "objection_addressed": {% if product.is_ai_product -%}"AI output quality and source-material privacy."{%- else -%}"Workflow reliability and time investment."{%- endif %},
+        "confidence": "medium"
+      },
+      "outreach_risk": "low",
+      "people_or_profiles_to_ask": [
+        "Active weekly-thread participants",
+        "Community moderators who curate tool recommendations"
+      ],
+      "evidence_signals": [
+        {
+          "signal": "Three threads in 14 days discussing the same {{ product.display_name }} use case; two recommend stitching together adjacent tools.",
+          "source_ids": ["src-primary-forum"],
+          "confidence": "medium"
+        }
+      ],
+      "quality_gate": {
+        "status": "accepted_finding",
+        "reason_codes": [],
+        "decision_usefulness": "high",
+        "notes": "Specific job, real users, repeatable cadence; fits {{ product.display_name }} positioning."
+      },
+      "source_ids": ["src-primary-forum"],
+      "recommended_action": {
+        "action_type": "community_reply",
+        "action": "Reply to the next 'tools you use' thread with a 60-second {{ product.display_name }} demo and offer a private build for feedback.",
+        "rationale": "High-fit community; explicit job evidence; respectful entry point.",
+        "success_signal": "At least three substantive replies and one DM requesting the build within seven days."
+      }
+    },
+    {
+      "id": "comm-{{ primary_segment.id }}-locale-2026-05",
+      "name": "Locale-specific professional group ({{ primary_segment.locales | first }})",
+      "community_type": "professional_group",
+      "url_or_identifier": "https://example.invalid/locale-pro-group",
+      "audience_fit": "{{ primary_segment.display_name }} working in {{ primary_segment.locales | first | upper }} who handle private source material.",
+      "jobs_or_pains_observed": [
+        "Private workflow for {{ product.value_prop | lower }} that meets regional data expectations",
+        "Locale-credible output in {{ primary_segment.locales | join(' / ') }}"
+      ],
+      "problem_frames": ["existing_material"],
+      "community_norms": "Comment on existing posts before DM. Useful insights expected. Respect outreach limits.",
+      "entry_point": "Comment on a recent post discussing workflow risk with a concrete locale-grounded example, then offer a private {{ primary_segment.locales | first | upper }} demo.",
+      "message_angle": {
+        "origin": "founder_originated",
+        "wording_or_angle": "A workflow that delivers {{ product.value_prop | lower }} for {{ primary_segment.display_name | lower }}, with locale-credible output and predictable data handling.",
+        "funnel_stage": "problem_aware",
+        "channel_context": "Professional group comment plus follow-up DM",
+        "proof_need": "Private locale-specific demo and clear data-handling guarantee.",
+        "objection_addressed": "Data residency expectations in {{ primary_segment.locales | first | upper }}; output quality in the local language.",
+        "confidence": "medium"
+      },
+      "outreach_risk": "medium",
+      "people_or_profiles_to_ask": [
+        "Senior {{ primary_segment.display_name | lower }} leads posting about workflow pain",
+        "Operations leads at small-to-mid teams in the target locale"
+      ],
+      "evidence_signals": [
+        {
+          "signal": "Public posts citing data-residency and trust concerns as blockers for cloud-only tools in this segment.",
+          "source_ids": ["src-secondary-social"],
+          "confidence": "medium"
+        }
+      ],
+      "quality_gate": {
+        "status": "accepted_finding",
+        "reason_codes": [],
+        "decision_usefulness": "high",
+        "notes": "Names a decision objective the founder is actively considering for {{ product.display_name }}."
+      },
+      "source_ids": ["src-secondary-social"],
+      "recommended_action": {
+        "action_type": "direct_contact",
+        "action": "Send three personalized DMs to senior {{ primary_segment.display_name | lower }} leads with a private {{ primary_segment.locales | first | upper }} demo link and a one-question interview ask.",
+        "rationale": "Direct conversation is the fastest way to test the locale-credible trust angle for {{ product.display_name }}.",
+        "success_signal": "At least one reply scheduling a 20-minute interview within 14 days."
+      }
+    },
+    {
+      "id": "comm-{{ product.short_id }}-discovery-2026-05",
+      "name": "Discovery-triggered adjacency forum",
+      "community_type": "forum",
+      "url_or_identifier": "https://example.invalid/discovery-forum",
+      "audience_fit": "Power users asking how to accomplish a slice of what {{ product.display_name }} does end-to-end.",
+      "jobs_or_pains_observed": [
+        "One-off tasks adjacent to {{ product.value_prop | lower }}"
+      ],
+      "problem_frames": ["discovery_triggered"],
+      "community_norms": "No paid links. Concrete screenshots and use cases welcome.",
+      "entry_point": "Reply to the next adjacency-question thread with a focused workflow walkthrough.",
+      "message_angle": {
+        "origin": "user_originated",
+        "wording_or_angle": "Here is a fast path to the slice you are asking about; the full workflow extends naturally to {{ product.value_prop | lower }}.",
+        "funnel_stage": "problem_aware",
+        "channel_context": "Forum thread reply",
+        "proof_need": "Screenshot or short clip of the focused workflow.",
+        "objection_addressed": "Skepticism that {{ product.display_name }} is over-scoped for a one-off need.",
+        "confidence": "medium"
+      },
+      "outreach_risk": "low",
+      "people_or_profiles_to_ask": [
+        "Recent posters in adjacency-question threads"
+      ],
+      "evidence_signals": [
+        {
+          "signal": "Weekly recurring requests, but most posters pick a lighter tool when offered a heavier one.",
+          "source_ids": ["src-discovery-forum"],
+          "confidence": "low"
+        }
+      ],
+      "quality_gate": {
+        "status": "watchlist_candidate",
+        "reason_codes": ["low_product_fit"],
+        "decision_usefulness": "medium",
+        "notes": "Discovery-triggered jobs are partial-fit for {{ product.display_name }}; useful for messaging, weak for wedge selection."
+      },
+      "source_ids": ["src-discovery-forum"],
+      "recommended_action": {
+        "action_type": "message_test",
+        "action": "Test a landing-page headline aimed at the adjacency job and measure activation vs. drop-off for {{ product.display_name }}.",
+        "rationale": "Discovery-triggered users may convert to recurring users if the activation flow is fast enough.",
+        "success_signal": "Activation rate above 25% over 14 days."
+      }
+    },
+    {
+      "id": "comm-newsletter-recurring-2026-05",
+      "name": "Recurring industry newsletter",
+      "community_type": "newsletter",
+      "url_or_identifier": "https://example.invalid/newsletter",
+      "audience_fit": "Independent operators in adjacent segments exploring tools like {{ product.display_name }}.",
+      "jobs_or_pains_observed": [
+        "Operationalize {{ product.value_prop | lower }} without heavy setup"
+      ],
+      "problem_frames": ["recurring_production"],
+      "community_norms": "Editor-curated; cold pitches rarely succeed.",
+      "entry_point": "Pitch a guest contribution showing a real operator's workflow built on {{ product.display_name }}.",
+      "message_angle": {
+        "origin": "founder_originated",
+        "wording_or_angle": "How a {{ primary_segment.display_name | lower }} operator delivers {{ product.value_prop | lower }} in one workflow.",
+        "funnel_stage": "solution_aware",
+        "channel_context": "Editorial pitch",
+        "proof_need": "Concrete operator case study, not vendor pitch.",
+        "objection_addressed": "Time cost vs. value of adopting {{ product.display_name }}.",
+        "confidence": "low"
+      },
+      "outreach_risk": "medium",
+      "people_or_profiles_to_ask": [
+        "Newsletter editorial team"
+      ],
+      "evidence_signals": [
+        {
+          "signal": "Same workflow angle covered two issues ago; no new audience evidence this run.",
+          "source_ids": ["src-newsletter-recurring"],
+          "confidence": "low"
+        }
+      ],
+      "quality_gate": {
+        "status": "no_new_information",
+        "reason_codes": ["already_captured"],
+        "decision_usefulness": "low",
+        "notes": "Re-check next month; no new posts on the {{ product.display_name }} topic this run."
+      },
+      "source_ids": ["src-newsletter-recurring"],
+      "recommended_action": {
+        "action_type": "more_research",
+        "action": "Check this newsletter and adjacent indie-operator newsletters again on the next cadence cycle.",
+        "rationale": "Cadence-driven re-check; do not act this cycle.",
+        "success_signal": "New {{ product.display_name }}-relevant evidence in next month's run."
+      }
+    },
+    {
+      "id": "comm-rejected-generic-promo-2026-05",
+      "name": "Generic promo forum (rejected)",
+      "community_type": "forum",
+      "url_or_identifier": "https://example.invalid/generic-promo",
+      "audience_fit": "Mixed audience, mostly promotional; no recurring job that maps to {{ product.value_prop | lower }}.",
+      "jobs_or_pains_observed": [
+        "Generic product promotion"
+      ],
+      "problem_frames": ["non_fit"],
+      "community_norms": "Heavy promotion; low signal-to-noise.",
+      "entry_point": "None; would not improve PMF evidence quality for {{ product.display_name }}.",
+      "message_angle": {
+        "origin": "founder_originated",
+        "wording_or_angle": "(rejected) Generic '{{ product.display_name }}' promo not used.",
+        "funnel_stage": "unaware",
+        "channel_context": "Promo thread",
+        "proof_need": "n/a",
+        "objection_addressed": "n/a",
+        "confidence": "low"
+      },
+      "outreach_risk": "high",
+      "people_or_profiles_to_ask": [],
+      "evidence_signals": [
+        {
+          "signal": "Threads dominated by indistinguishable promo; no {{ primary_segment.display_name | lower }} jobs observed.",
+          "source_ids": [],
+          "confidence": "low"
+        }
+      ],
+      "quality_gate": {
+        "status": "rejected_candidate",
+        "reason_codes": ["generic", "promotional", "outside_target_segment"],
+        "decision_usefulness": "low",
+        "notes": "Rejected: no recurring job; high outreach risk; not persisted as a finding for {{ product.display_name }}."
+      },
+      "source_ids": [],
+      "recommended_action": {
+        "action_type": "ignore",
+        "action": "Do not engage with this community for {{ product.display_name }} PMF outreach.",
+        "rationale": "Generic promo channel; would damage positioning if used.",
+        "success_signal": "n/a"
+      }
+    }
+  ],
+  "source_performance": [
+    {
+      "source_id": "src-primary-forum",
+      "usefulness": "high",
+      "novelty": "medium",
+      "actionability": "high",
+      "noise_level": "low",
+      "recommended_registry_action": "promote",
+      "reason": "Highest-fit community for the {{ product.display_name }} primary wedge; promote to top-priority weekly check."
+    },
+    {
+      "source_id": "src-secondary-social",
+      "usefulness": "high",
+      "novelty": "high",
+      "actionability": "high",
+      "noise_level": "medium",
+      "recommended_registry_action": "promote",
+      "reason": "Direct evidence of locale-specific trust angle for {{ primary_segment.display_name | lower }}; promote from exploratory to active."
+    },
+    {
+      "source_id": "src-discovery-forum",
+      "usefulness": "medium",
+      "novelty": "low",
+      "actionability": "medium",
+      "noise_level": "medium",
+      "recommended_registry_action": "keep_active",
+      "reason": "Useful for messaging tests; lower priority than primary-wedge communities for {{ product.display_name }}."
+    },
+    {
+      "source_id": "src-newsletter-recurring",
+      "usefulness": "low",
+      "novelty": "low",
+      "actionability": "low",
+      "noise_level": "low",
+      "recommended_registry_action": "pause",
+      "reason": "No new evidence this cycle for {{ product.display_name }}; pause for one month."
+    }
+  ],
+  "founder_actions": [
+    {
+      "action_type": "community_reply",
+      "action": "Reply to the next primary-forum 'tools you use' thread with a 60-second {{ product.display_name }} demo grounded in a real {{ primary_segment.display_name | lower }} workflow.",
+      "rationale": "Primary-wedge community produced explicit job evidence.",
+      "success_signal": "At least three substantive replies and one DM requesting the build within seven days."
+    },
+    {
+      "action_type": "direct_contact",
+      "action": "Send three personalized DMs to senior {{ primary_segment.display_name | lower }} leads with a private {{ primary_segment.locales | first | upper }} {{ product.display_name }} demo link and a 20-minute interview ask.",
+      "rationale": "Tests the locale-credible trust angle directly.",
+      "success_signal": "At least one interview scheduled within 14 days."
+    },
+    {
+      "action_type": "message_test",
+      "action": "Test a landing-page headline that maps the discovery-triggered adjacency job to {{ product.display_name }}'s full workflow.",
+      "rationale": "Converts partial-fit traffic into recurring users if activation is fast.",
+      "success_signal": "Activation rate above 25% over 14 days."
+    }
+  ]
+}

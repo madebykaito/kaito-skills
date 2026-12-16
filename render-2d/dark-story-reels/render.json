@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "use": "make a dark story reel with sketch drawings",
+  "engine": "canvas",
+  "needs": ["python3", "chrome", "ffmpeg"],
+  "accounts": [],
+  "setup": "python3 scripts/setup.py",
+  "story": "<story>/story.json and <story>/scenes.js (python3 scripts/dark_story.py new <story> --title \"He ...\", or copy examples/smile)",
+  "render": "PY=\"${DARK_STORY_HOME:-$HOME/.cache/dark-story-reels}/venv/bin/python\"; \"$PY\" scripts/dark_story.py draw {story} && \"$PY\" scripts/dark_story.py build {story} && mkdir -p {out} && cp {story}/out/*.mp4 {out}/",
+  "draft": null,
+  "proof": {
+    "cmd": "sh scripts/proof.sh",
+    "out": "story/out/smile_proof_9x16.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": ["story", "horror", "ad"],
+  "look": "Greyscale loose-ink sketches, one accent colour, fast cuts, mid-screen word captions, dark sound bed"
+}

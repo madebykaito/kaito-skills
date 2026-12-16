@@ -1,0 +1,184 @@
+{
+  "title": "EXTREME EARTH",
+  "slug": "extreme_earth",
+  "cover": {"lines": ["EXTREME", "EARTH"], "hill": "#9DB4D0", "hill2": "#4E6D94"},
+  "turn": "right-to-left",
+  "turn_note": "the one setting for the direction pages turn. right-to-left = spine on the left when shut, the right-hand page turns over to the left, like a book in English. left-to-right mirrors the book, the cover art, the camera, the plane and the sound",
+  "wing": 38,
+  "wing_note": "how the scenes stand up: every layer is a folded card glued across the spine that opens sideways with the page. wing = how far its two halves swing back during a page turn, in degrees. 38 = the tested default (the scene opens along the whole turn). 64 = the double-doors look (it arrives folded almost shut and opens late). 0 = the first engine's motion (layers lie flat until the page is down, then tilt up from the page)",
+  "units": "centimetres. z = distance of a layer's hinge from the far edge of the open spread, toward the lens (1 = sky card at the back, 22.6 = front layer). x = centre of the layer on a 25.4 wide stage (12.7 = the fold in the middle). h = height of the layer's sheet, w = its width (25.4 if left out)",
+  "spreads": [
+    {
+      "name": "Mount Everest",
+      "plane": {"y78": 8.4},
+      "fact": "The highest mountain on Earth above sea level: 8,848.86 m, measured again in 2020.",
+      "sky_piece": "the summit's snow plume streaming in the wind, geese on wires, no sun",
+      "tag": {"name": "MOUNT EVEREST", "lines": [{"t": "the highest mountain"}, {"t": "8,848.86 m", "big": true}, {"t": "above sea level"}]},
+      "colors": {"sky": "#2E6DB4", "sky2": "#5E9BD6", "sky3": "#A9CFEA", "haze": "#D7E9F4", "far": "#9DB4D0", "farL": "#C4D4E6", "wall": "#6C7F9E", "rock": "#4E5D78", "rockD": "#39465E", "rockL": "#7385A3", "band": "#C9AE7A", "snow": "#FDFEFF", "snow2": "#DDE9F3", "ice": "#A8D2EA", "moraine": "#8C92A0", "tentY": "#F2B632", "tentO": "#EE7B30", "red": "#D8432F", "blue": "#2F6FD0", "green": "#3F9A5A", "yellow": "#F4C542", "yak": "#4A3528", "tag": "#1F5FA8"},
+      "ground": {"type": "snow", "base": "#E9F1F7", "alt": "#D6E4EF"},
+      "layers": [
+        {"id": "sky card", "art": "ev_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_bird", "type": "sway", "x": 4.6, "y": 12.6, "w": 2.0, "h": 8.4, "amp": 0.05, "f": 0.45, "ph": 0.3, "col": "#2c3140"},
+          {"art": "m_bird", "type": "sway", "x": 6.6, "y": 12.6, "w": 1.7, "h": 7.2, "amp": 0.06, "f": 0.5, "ph": 1.8, "col": "#2c3140"},
+          {"art": "m_bird", "type": "sway", "x": 3.0, "y": 12.6, "w": 1.5, "h": 6.6, "amp": 0.06, "f": 0.55, "ph": 3.4, "col": "#2c3140"},
+          {"art": "m_cloud", "type": "sway", "x": 21.6, "y": 12.6, "w": 4.6, "h": 7.4, "amp": 0.04, "f": 0.3, "ph": 2.2, "ch": 1.7} ] },
+        {"id": "far Himalaya", "art": "ev_far", "z": 3.0, "h": 15.0},
+        {"id": "Nuptse wall", "art": "ev_nuptse", "z": 5.0, "h": 14.6},
+        {"id": "Everest, South Col and Lhotse", "art": "ev_peak", "z": 7.0, "h": 20.6, "landmark": true, "mechs": [
+          {"art": "m_strip", "type": "slide", "kind": "mist", "x": 16.3, "y": 19.3, "w": 6.4, "h": 1.5, "amp": 0.5, "f": 0.16, "ph": 0.4, "pivot": "center", "dz": -0.35} ] },
+        {"id": "ridges and the Khumbu Icefall", "art": "ev_icefall", "z": 9.0, "h": 11.0},
+        {"id": "base camp tents on the moraine", "art": "ev_camp", "z": 11.5, "h": 6.4},
+        {"id": "cairn and prayer flags", "art": "ev_flags", "z": 14.5, "h": 11.0, "mechs": [
+          {"art": "m_flag", "type": "flutter", "x": 4.08, "y": 9.3, "w": 1.9, "h": 1.2, "kind": "pennant", "col": "#D8432F", "amp": 0.5, "f": 1.7} ] },
+        {"id": "climbers and a yak on a snow ridge", "art": "ev_climbers", "z": 18.5, "h": 8.6, "mechs": [
+          {"art": "m_yak", "type": "bob", "x": 16.0, "y": 2.5, "w": 6.4, "h": 4.8, "amp": 0.05, "f": 0.6, "rot": 0.015, "dz": 0.35} ] },
+        {"id": "front rocks and snow", "art": "ev_front", "z": 22.6, "h": 6.6}
+      ]
+    },
+    {
+      "name": "Challenger Deep",
+      "plane": {"y78": 18.0},
+      "fact": "The deepest known point of the sea floor: 10,935 m down. Everest would fit inside with 2 km of sea on top.",
+      "sky_piece": "the sea surface high above with a research ship sliding on it, a whale, fish on wires",
+      "tag": {"name": "CHALLENGER DEEP", "lines": [{"t": "deepest point: 10,935 m", "big": true}, {"t": "Everest would fit inside"}, {"t": "with 2 km of sea on top"}]},
+      "colors": {"sky": "#D5F0F5", "sea": "#8FD8EA", "sea2": "#4FA9D8", "sea3": "#2671B3", "sea4": "#17478A", "abyss": "#0E2A5C", "far": "#5568A8", "far2": "#6E82BF", "ghost": "#B9D2F0", "ghost2": "#EAF2FC", "wall": "#3A4686", "wall2": "#4B5A9E", "near": "#272F66", "near2": "#343E7C", "dark": "#191E47", "silt": "#8E93B8", "silt2": "#A9AED0", "sub": "#F2A52E", "sub2": "#E4572E", "lamp": "#FFF2A8", "pink": "#F4A9C0", "lilac": "#C9A9F0", "glow": "#7FF0E0", "tag": "#D9541E"},
+      "ground": {"type": "sand", "base": "#2A356E", "alt": "#222C5E"},
+      "layers": [
+        {"id": "the sea, from the surface down", "art": "cd_sea", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_ship", "type": "slide", "x": 7.6, "y": 19.5, "w": 4.6, "h": 2.4, "amp": 1.4, "f": 0.1, "ph": 0.6, "dz": 0.4},
+          {"art": "m_whale", "type": "slide", "x": 19.4, "y": 16.4, "w": 5.6, "h": 2.4, "amp": 1.2, "f": 0.09, "ph": 2.0, "pivot": "center", "dz": 0.4},
+          {"art": "m_fish", "type": "sway", "x": 4.2, "y": 12.6, "w": 2.2, "h": 5.4, "amp": 0.05, "f": 0.4, "ph": 0.2},
+          {"art": "m_fish", "type": "sway", "x": 6.2, "y": 12.6, "w": 1.8, "h": 4.2, "amp": 0.06, "f": 0.5, "ph": 1.7, "col": "#F4C542"},
+          {"art": "m_fish", "type": "sway", "x": 10.2, "y": 11.0, "w": 1.9, "h": 7.0, "amp": 0.05, "f": 0.45, "ph": 3.1, "col": "#F28C3A"} ] },
+        {"id": "far trench walls", "art": "cd_far", "z": 3.0, "h": 18.0},
+        {"id": "Everest for scale", "art": "cd_everest", "z": 5.0, "w": 15.0, "h": 17.2},
+        {"id": "trench walls", "art": "cd_walls", "z": 7.0, "h": 19.0},
+        {"id": "the deepest slot, with the submersible", "art": "cd_deep", "z": 9.0, "h": 11.4, "landmark": true, "mechs": [
+          {"art": "m_sub", "type": "bob", "x": 16.0, "y": 1.0, "w": 6.4, "h": 10.8, "amp": 0.12, "f": 0.35, "rot": 0.02, "dz": 0.4} ] },
+        {"id": "ledges with jellyfish", "art": "cd_ledge", "z": 11.5, "h": 7.2, "mechs": [
+          {"art": "m_jelly", "type": "bob", "x": 4.4, "y": 3.0, "w": 2.6, "h": 9.6, "amp": 0.14, "f": 0.4, "rot": 0.03, "dz": 0.4},
+          {"art": "m_jelly", "type": "bob", "x": 21.6, "y": 3.4, "w": 2.0, "h": 7.2, "amp": 0.12, "f": 0.5, "ph": 1.6, "rot": 0.03, "col": "#C9A9F0", "dz": 0.4} ] },
+        {"id": "silt slope with a snailfish", "art": "cd_slope", "z": 14.5, "h": 5.6, "mechs": [
+          {"art": "m_snailfish", "type": "slide", "x": 8.4, "y": 4.9, "w": 3.6, "h": 1.7, "amp": 1.3, "f": 0.12, "ph": 0.8, "pivot": "center", "dz": 0.4} ] },
+        {"id": "sea floor with sea cucumbers", "art": "cd_floor", "z": 18.5, "h": 4.8, "mechs": [
+          {"art": "m_amphipod", "type": "bob", "x": 6.2, "y": 3.5, "w": 1.5, "h": 1.0, "amp": 0.1, "f": 0.9, "rot": 0.1, "dz": 0.3},
+          {"art": "m_amphipod", "type": "bob", "x": 19.6, "y": 3.9, "w": 1.3, "h": 0.9, "amp": 0.1, "f": 1.1, "ph": 2.0, "rot": 0.1, "flip": true, "dz": 0.3} ] },
+        {"id": "front rocks with sea lilies", "art": "cd_front", "z": 22.6, "h": 6.6}
+      ]
+    },
+    {
+      "name": "Death Valley",
+      "plane": {"y78": 17.6},
+      "fact": "The hottest air ever measured on Earth: 56.7 °C, on 10 July 1913.",
+      "sky_piece": "a huge blazing sun that turns, heat haze sliding over the horizon, ravens",
+      "tag": {"name": "DEATH VALLEY", "lines": [{"t": "hottest air on record"}, {"t": "56.7 °C", "big": true}, {"t": "on 10 July 1913"}]},
+      "colors": {"sky": "#FFF0B5", "sky2": "#FFD27A", "sky3": "#F7A65A", "sun": "#FFE27A", "far": "#B58AA8", "far2": "#9A6F92", "bad": "#E3B55C", "bad2": "#C98A3C", "bad3": "#8E5A32", "dune": "#F0CF8E", "duneD": "#D9A95C", "salt": "#FBF6E9", "saltD": "#E3D9C3", "rock": "#7A4B36", "rockL": "#A0694A", "olive": "#8A8F4A", "olive2": "#6B7038", "red": "#D8362B", "glass": "#F4FBFF", "white": "#FDFBF4", "wood": "#8A6242", "tag": "#B8321F"},
+      "ground": {"type": "sand", "base": "#EAD9B0", "alt": "#DDC89A"},
+      "layers": [
+        {"id": "sky card", "art": "dv_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_disc", "type": "spin", "x": 6.4, "y": 17.6, "w": 8.4, "h": 8.4, "speed": 0.25, "col": "#FFE27A", "col2": "#FFEDA6", "col3": "#FFF8D8", "rays": 16, "rayCol": "#F7A93B"},
+          {"art": "m_bird", "type": "sway", "x": 20.4, "y": 12.0, "w": 2.0, "h": 8.4, "amp": 0.05, "f": 0.4, "ph": 0.5, "col": "#3a2a24"},
+          {"art": "m_bird", "type": "sway", "x": 22.6, "y": 12.0, "w": 1.6, "h": 7.0, "amp": 0.06, "f": 0.5, "ph": 2.3, "col": "#3a2a24"},
+          {"art": "m_haze", "type": "slide", "x": 8.0, "y": 12.6, "w": 9.0, "h": 1.2, "amp": 1.1, "f": 0.12, "ph": 0.3, "pivot": "center", "dz": 0.45},
+          {"art": "m_haze", "type": "slide", "x": 19.0, "y": 11.4, "w": 8.0, "h": 1.0, "amp": 1.0, "f": 0.1, "ph": 2.2, "pivot": "center", "dz": 0.45} ] },
+        {"id": "far Panamint mountains", "art": "dv_far", "z": 3.0, "h": 13.6},
+        {"id": "striped badlands", "art": "dv_badlands", "z": 5.0, "h": 11.2},
+        {"id": "sand dunes", "art": "dv_dunes", "z": 7.0, "h": 8.8},
+        {"id": "weather shelter and the thermometer", "art": "dv_thermo", "z": 9.0, "w": 13.4, "h": 17.4, "landmark": true},
+        {"id": "salt flat", "art": "dv_salt", "z": 11.5, "h": 4.6},
+        {"id": "rocks, mesquite and a coyote", "art": "dv_mesquite", "z": 14.5, "h": 9.6},
+        {"id": "visitors and a roadrunner", "art": "dv_people", "z": 18.5, "h": 8.4, "mechs": [
+          {"art": "m_roadrunner", "type": "bob", "x": 14.9, "y": 2.5, "w": 3.8, "h": 2.6, "amp": 0.05, "f": 1.4, "rot": 0.04, "dz": 0.35} ] },
+        {"id": "front rocks and desert holly", "art": "dv_front", "z": 22.6, "h": 6.4}
+      ]
+    },
+    {
+      "name": "Vostok Station",
+      "plane": {"y78": 18.0},
+      "fact": "The coldest air ever measured on Earth: −89.2 °C, on 21 July 1983.",
+      "sky_piece": "polar night: a crescent moon and stars on wires, green aurora curtains sliding",
+      "tag": {"name": "VOSTOK STATION", "lines": [{"t": "coldest air on record"}, {"t": "−89.2 °C", "big": true}, {"t": "on 21 July 1983"}]},
+      "colors": {"sky": "#141B4D", "sky2": "#27407A", "sky3": "#3F7C8C", "aurora": "#5FE3A1", "aurora2": "#3FBF9F", "aurora3": "#B8F5C8", "snow": "#EAF3FA", "snow2": "#C9DDEE", "snow3": "#A4C3E0", "ice": "#7FB5DD", "hut": "#D9482F", "hut2": "#EE7B30", "hut3": "#B8382A", "dark": "#2B2F45", "steel": "#8A93A8", "window": "#FFE08A", "white": "#FBFDFF", "yellow": "#F4C542", "green": "#2E9C7A", "tag": "#1F7C82"},
+      "ground": {"type": "snow", "base": "#E3EDF6", "alt": "#CFE0EE"},
+      "layers": [
+        {"id": "sky card", "art": "vo_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_aurora", "type": "slide", "x": 6.9, "y": 19.4, "w": 11.4, "h": 5.4, "amp": 0.6, "f": 0.1, "ph": 0.4, "pivot": "center", "dz": 0.4},
+          {"art": "m_moon", "type": "sway", "x": 20.6, "y": 9.0, "w": 2.7, "h": 12.2, "amp": 0.02, "f": 0.22, "ph": 0.6},
+          {"art": "m_star", "type": "sway", "x": 17.6, "y": 9.0, "w": 0.8, "h": 10.6, "amp": 0.03, "f": 0.5, "ph": 0.2},
+          {"art": "m_star", "type": "sway", "x": 23.2, "y": 9.0, "w": 0.75, "h": 9.4, "amp": 0.03, "f": 0.42, "ph": 2.0},
+          {"art": "m_star", "type": "sway", "x": 3.0, "y": 9.0, "w": 0.7, "h": 8.4, "amp": 0.04, "f": 0.6, "ph": 3.4},
+          {"art": "m_star", "type": "sway", "x": 15.4, "y": 9.0, "w": 0.6, "h": 8.0, "amp": 0.04, "f": 0.5, "ph": 1.3} ] },
+        {"id": "far ice plateau", "art": "vo_far", "z": 3.0, "h": 7.6},
+        {"id": "back huts, fuel tanks and masts", "art": "vo_back", "z": 5.0, "h": 13.0},
+        {"id": "the drilling tower", "art": "vo_tower", "z": 7.0, "w": 10.0, "h": 16.8, "landmark": true},
+        {"id": "main station hut", "art": "vo_station", "z": 9.0, "h": 8.2},
+        {"id": "snow drift with a tracked vehicle", "art": "vo_drift", "z": 11.5, "h": 5.0, "mechs": [
+          {"art": "m_snowcat", "type": "drive", "x": 15.4, "y": 2.4, "w": 5.2, "h": 3.2, "v": 0.6, "dz": 0.35} ] },
+        {"id": "marker poles and signpost", "art": "vo_poles", "z": 14.5, "h": 10.0, "mechs": [
+          {"art": "m_flag", "type": "flutter", "x": 3.36, "y": 8.3, "w": 1.8, "h": 1.1, "kind": "pennant", "col": "#EE7B30", "amp": 0.5, "f": 1.8},
+          {"art": "m_flag", "type": "flutter", "x": 22.06, "y": 7.3, "w": 1.6, "h": 1.0, "kind": "pennant", "col": "#F4C542", "amp": 0.5, "f": 1.6} ] },
+        {"id": "researchers and a weather balloon", "art": "vo_people", "z": 18.5, "h": 8.6, "mechs": [
+          {"art": "m_balloon", "type": "sway", "x": 18.3, "y": 6.8, "w": 2.6, "h": 6.4, "amp": 0.06, "f": 0.35, "ph": 0.5, "dz": 0.35} ] },
+        {"id": "front ice blocks and the thermometer", "art": "vo_front", "z": 22.6, "h": 6.8}
+      ]
+    },
+    {
+      "name": "Angel Falls",
+      "plane": {"y78": 19.2},
+      "fact": "The tallest waterfall on Earth: 979 m. 807 m of it is one single drop.",
+      "sky_piece": "a paper rainbow in the spray, mist sliding at the foot of the fall, macaws beside the cliff, clouds over the tabletop",
+      "tag": {"name": "ANGEL FALLS", "lines": [{"t": "tallest waterfall: 979 m", "big": true}, {"t": "807 m of it"}, {"t": "is one single drop"}]},
+      "colors": {"sky": "#5CC5D9", "sky2": "#A6E3E0", "sky3": "#E3F5DC", "far": "#8FBFB5", "far2": "#A9D1C6", "rock": "#C98A6B", "rock2": "#B06F55", "rockD": "#7E4A3B", "rockL": "#E3AE8E", "top": "#4E9A5A", "top2": "#6DB56D", "jungle1": "#0F6A4C", "jungle2": "#1F8F5C", "jungle3": "#45B56A", "water": "#FDFEFF", "water2": "#CDEBF5", "river": "#3E9FB8", "river2": "#8FD3E0", "red": "#E2445B", "orange": "#F28C3A", "yellow": "#F4C542", "wood": "#8A6242", "tag": "#1E7A45"},
+      "ground": {"type": "jungle", "base": "#3F9A63", "alt": "#368B58"},
+      "layers": [
+        {"id": "sky card", "art": "af_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_cloud", "type": "sway", "x": 4.8, "y": 12.0, "w": 5.0, "h": 9.4, "amp": 0.04, "f": 0.3, "ph": 0.7},
+          {"art": "m_cloud", "type": "sway", "x": 21.2, "y": 12.0, "w": 4.4, "h": 8.2, "amp": 0.04, "f": 0.27, "ph": 2.2, "ch": 1.7},
+          {"art": "m_parrot", "type": "flap", "x": 23.2, "y": 16.4, "w": 2.2, "h": 1.5, "amp": 0.25, "f": 0.6, "ph": 0.3},
+          {"art": "m_parrot", "type": "flap", "x": 2.2, "y": 17.6, "w": 1.9, "h": 1.3, "amp": 0.22, "f": 0.7, "ph": 1.9, "col": "#2F6FD0"} ] },
+        {"id": "far tepuis", "art": "af_far", "z": 3.0, "h": 13.6},
+        {"id": "back wall of Auyan-tepui", "art": "af_back", "z": 5.0, "h": 17.8},
+        {"id": "the cliff and the fall", "art": "af_cliff", "z": 7.0, "h": 19.0, "landmark": true, "mechs": [
+          {"art": "m_fall", "type": "bob", "x": 12.9, "y": 6.6, "w": 1.5, "h": 10.6, "amp": 0.35, "f": 0.7, "rot": 0.0, "dz": 0.3} ] },
+        {"id": "lower cascades, rainbow and mist", "art": "af_cascade", "z": 9.0, "h": 10.6, "mechs": [
+          {"art": "m_strip", "type": "slide", "kind": "mist", "x": 12.6, "y": 6.3, "w": 8.6, "h": 1.8, "amp": 0.8, "f": 0.14, "ph": 1.0, "pivot": "center", "dz": 0.45} ] },
+        {"id": "jungle canopy", "art": "af_jungle", "z": 11.5, "h": 8.0},
+        {"id": "river with a dugout canoe", "art": "af_river", "z": 14.5, "h": 5.0, "mechs": [
+          {"art": "m_canoe", "type": "slide", "x": 13.6, "y": 2.2, "w": 6.6, "h": 2.6, "amp": 1.2, "f": 0.1, "ph": 0.2, "dz": 0.35} ] },
+        {"id": "hikers on the river rocks", "art": "af_people", "z": 18.5, "h": 8.4, "mechs": [
+          {"art": "m_butterfly", "type": "flap", "x": 13.6, "y": 5.8, "w": 1.2, "h": 1.0, "amp": 0.2, "f": 0.8, "ph": 0.5, "col": "#2F8FE0"},
+          {"art": "m_butterfly", "type": "flap", "x": 21.8, "y": 6.6, "w": 0.9, "h": 0.75, "amp": 0.25, "f": 0.9, "ph": 2.4, "col": "#F4C542"} ] },
+        {"id": "front leaves and a toucan", "art": "af_front", "z": 22.6, "h": 7.6, "mechs": [
+          {"art": "m_toucan", "type": "bob", "x": 21.6, "y": 2.7, "w": 4.2, "h": 4.6, "amp": 0.06, "f": 0.8, "rot": 0.035, "dz": 0.35} ] }
+      ]
+    },
+    {
+      "name": "The Dead Sea",
+      "plane": {"y78": 11.4},
+      "fact": "Its shore is the lowest land on Earth: over 400 m below sea level.",
+      "sky_piece": "a low dusk sun sinking behind pink mountains, thin clouds, storks",
+      "tag": {"name": "THE DEAD SEA", "lines": [{"t": "the lowest land on Earth"}, {"t": "over 400 m", "big": true}, {"t": "below sea level"}]},
+      "colors": {"sky": "#BFA9E3", "sky2": "#F2B4C6", "sky3": "#FBD9B5", "sun": "#FFD98A", "far": "#C98FA8", "far2": "#B5749A", "farL": "#E0B3C2", "cliff": "#E3B98F", "cliff2": "#C99668", "cliffD": "#A8754E", "water": "#3FB8B0", "water2": "#7FD6CC", "water3": "#B9ECE2", "waterD": "#2A948F", "salt": "#FFFDF5", "salt2": "#E9E3D3", "sand": "#EBD3A6", "sand2": "#D9BC88", "palm": "#2F7D5C", "palm2": "#4E9A6A", "mud": "#6B5A4E", "red": "#D8432F", "yellow": "#F4C542", "blue": "#2F6FD0", "tag": "#A0457E"},
+      "ground": {"type": "sand", "base": "#E9D3A8", "alt": "#DDC393"},
+      "layers": [
+        {"id": "sky card", "art": "ds_sky", "z": 1.0, "w": 28.4, "stage": true, "h": 29.5, "mechs": [
+          {"art": "m_disc", "type": "rise", "x": 5.2, "y": 15.2, "w": 7.6, "h": 7.6, "v": -0.22, "col": "#FFD98A", "col2": "#FFE7B0", "col3": "#FFF5DC", "pivot": "center"},
+          {"art": "m_cloud", "type": "sway", "x": 18.6, "y": 12.0, "w": 5.2, "h": 9.0, "amp": 0.04, "f": 0.28, "ph": 1.2, "col": "#FFF3EC", "two": "#F6D3D6", "ch": 1.4},
+          {"art": "m_bird", "type": "sway", "x": 12.2, "y": 12.6, "w": 2.2, "h": 8.6, "amp": 0.05, "f": 0.4, "ph": 0.4, "col": "#5a4a6e"},
+          {"art": "m_bird", "type": "sway", "x": 14.4, "y": 12.6, "w": 1.8, "h": 7.4, "amp": 0.05, "f": 0.46, "ph": 2.2, "col": "#5a4a6e"},
+          {"art": "m_bird", "type": "sway", "x": 22.6, "y": 12.6, "w": 1.6, "h": 5.2, "amp": 0.06, "f": 0.52, "ph": 3.6, "col": "#5a4a6e"} ] },
+        {"id": "far mountains across the water", "art": "ds_far", "z": 3.0, "h": 13.2},
+        {"id": "cliffs and the far water", "art": "ds_cliffs", "z": 5.0, "h": 11.0},
+        {"id": "open water with salt islands", "art": "ds_water", "z": 7.0, "h": 8.2, "mechs": [
+          {"art": "m_strip", "type": "slide", "kind": "water", "x": 13.6, "y": 5.5, "w": 9.0, "h": 1.3, "amp": 0.6, "f": 0.3, "ph": 0.0, "col": "#58C6BC", "col2": "#D2F3EC", "dz": 0.3} ] },
+        {"id": "the floating reader", "art": "ds_float", "z": 9.0, "h": 8.6, "landmark": true, "mechs": [
+          {"art": "m_floater", "type": "bob", "x": 12.4, "y": 4.7, "w": 11.0, "h": 5.14, "amp": 0.09, "f": 0.45, "rot": 0.02, "dz": 0.35} ] },
+        {"id": "near water with salt mushrooms", "art": "ds_salt", "z": 11.5, "h": 6.0},
+        {"id": "salt shore, palms and a parasol", "art": "ds_shore", "z": 14.5, "h": 14.0},
+        {"id": "bathers and a camel on the beach", "art": "ds_people", "z": 18.5, "h": 8.6, "mechs": [
+          {"art": "m_camel", "type": "bob", "x": 18.4, "y": 2.45, "w": 6.4, "h": 5.6, "ch": 4.8, "col": "#C99A5C", "blanket": "#A0457E", "flip": true, "amp": 0.06, "f": 0.9, "rot": 0.012, "dz": 0.35} ] },
+        {"id": "front salt crystals and rocks", "art": "ds_front", "z": 22.6, "h": 6.4}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "mkt-content",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"article-content","domain":"writing","use":"draft blog posts, guides and long-form articles"},
+    {"name":"podcast-marketing","domain":"writing","use":"plan a podcast launch, guest pitches and show notes"},
+    {"name":"translation","domain":"writing","use":"translate or localize marketing content in other languages"},
+    {"name":"video-marketing","domain":"writing","use":"plan video strategy, scripts and short-form repurposing"},
+    {"name":"visual-content","domain":"writing","use":"plan social visuals, diagrams, carousels and aspect ratios"}
+  ]
+}

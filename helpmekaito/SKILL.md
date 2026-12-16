@@ -38,10 +38,11 @@ Read one `references/domains/<name>.md`, a second only if the request spans two.
 - `visual-styles`: a named look or effect, posters
 - `pages`: landing, pricing, agency, portfolio, booking pages
 - `seo-marketing`: SEO, content plans, conversion, analytics, outreach, ads
+- `go-to-market`: launches, campaigns, PMF, strategy, platforms
 - `video`: video from HTML, captions, voiceover
 - `media`: generated images and video, brand kits, local Reels
 - `engineering`: plans, QA, debugging, review, shipping, security, speed
-- `research`: literature, sources, research wiki, manuscripts
+- `research`: literature, sources, wiki, manuscripts
 - `business`: a brand the user runs: sales, posting, invoices, support
 
 ## 3. Choose
@@ -65,10 +66,10 @@ Multi-part: a one or two line plan (skill, model per part, what runs in parallel
 
 Each new fact goes to one home: rule or correction `printf '%s' "<text>" | sh $M capture correction|preference` (`global` only if the user said everywhere); repo fact `capture convention`; entity `pillars set entities "<section>" "<line>"`; wording habit `pillars set voice "Habits and knacks" "<line>"`; open work changed: rewrite `state.md` to a file, `pillars state --file <path>`. Never save status, ticket ids or git facts.
 
-Then `sh $M closeout saved|nothing_to_save|skipped --session <sid>`, `vote <id> +|-|0` each lesson it lists, capture lasting `inbox:` corrections and `inbox clear`, then `telemetry end --session <sid> --outcome done|partial|failed|abandoned [--retries <n>] [--correction "<text>"]`. More: [memory.md](references/memory.md).
+Then `sh $M closeout saved|nothing_to_save|skipped --session <sid>`, `vote <id> +|-|0` each lesson it lists, capture lasting `inbox:` corrections and `inbox clear`, then `telemetry end --session <sid> --outcome done|partial|failed|abandoned [--retries <n>] [--correction "<text>"]`.
 
 ## Rules
 
 - Commits, PRs, releases: git user only, no AI `Co-Authored-By` or "Generated with" lines.
-- "What can you do": the twelve domains, one line each, then ask.
+- "What can you do": the domains, one line each, then ask.
 - Adding or removing a skill: `scripts/check-routes.sh` must print `routes ok`.

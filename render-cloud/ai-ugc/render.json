@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "use": "make an AI UGC creator video that looks phone-filmed",
+  "engine": "cloud",
+  "needs": [
+    "python3",
+    "ffmpeg"
+  ],
+  "accounts": [
+    "VIDLAB_API_KEY",
+    "ELEVENLABS_API_KEY"
+  ],
+  "setup": "pip install -r scripts/requirements.txt",
+  "story": "project folder {out} holding start.jpg (720x1280), clips.json and optional script.txt (see references/talking-video.md)",
+  "render": "python3 scripts/talking/prompts.py {out} && python3 scripts/talking/gen.py {out} && python3 scripts/talking/scribe.py {out} && python3 scripts/talking/check_takes.py {out} --write-picks && python3 scripts/talking/voice.py {out} --voice \"$VOICE_ID\" && python3 scripts/talking/build.py {out} && python3 scripts/talking/finish.py {out}",
+  "draft": null,
+  "proof": null,
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "ad",
+    "ugc",
+    "product-demo",
+    "comedy"
+  ],
+  "look": "AI creator filmed on an iPhone front camera, real skin, plain rooms, dry phone-mic sound"
+}

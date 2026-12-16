@@ -12,6 +12,11 @@ Every script takes `--project <dir>`.
 | `research.json` | `video-script` | Verbatim audience phrases, facts with sources, hook patterns in the niche |
 | `script.json` | `video-script` | Hook candidates, the chosen hook, spoken lines |
 | `lines.json` | `video-script lines` | The lines `voiceover` reads: id, shown text, `provider_text` when it differs, tone, pause |
+| `render/kit.json` | `render-flow pick` | Current local kit name and project story path |
+| `storyboard.json` | the agent, checked by `render-flow` | Ordered `scenes` with unique `id`, `line_ids`, `duration_ms`, `visual` and `on_screen_text` |
+| `scene/` | the agent | Kit story file and its local assets |
+| `render/take-<n>.mp4` and `.json` | `render-flow render` | Whole picture and sidecar with kit, command, render seconds, size, fps, duration and draft flag |
+| `render/shots.json`, `render/takes/s01/clip-<n>.mp4`, `render/judge/s01/` | `render-flow`, `shot-judge` | One-shot view for judging the whole take. The original shot list keeps its line timings |
 | `look.json` | `art-direction` | Market, audience, palette, type, camera, light, grade, caption style |
 | `sheets/<id>.png`, `sheets/<id>.json`, `sheets/look-board.png` | `art-direction` | Character and product sheets (primary image and roles), the look board |
 | `shots.json` | `video-script`, then every stage | The shot list. The one file that drives generation |

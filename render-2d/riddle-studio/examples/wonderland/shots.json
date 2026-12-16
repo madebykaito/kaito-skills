@@ -1,0 +1,397 @@
+{
+ "music": {
+  "gain": 0.9,
+  "bpm": 76,
+  "root": 116.54,
+  "mood": "tense",
+  "end_swell": true
+ },
+ "cover": 0,
+ "hide_lines": [],
+ "shots": [
+  {
+   "fn": "S_open",
+   "at": 0,
+   "transition": "cut",
+   "what": "the hall of doors, the pool of tears, the title, the pocket-watch clock",
+   "beats": {
+    "minute": "minute",
+    "tears": [
+     "tears",
+     "splash",
+     0.5
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.3
+   },
+   "move": true
+  },
+  {
+   "fn": "S_doors",
+   "at": 3,
+   "transition": "dip",
+   "what": "the three doors circled, a ? over each, ONE LEADS TO THE GARDEN",
+   "beats": {
+    "d1": [
+     "doors",
+     "swish",
+     0.4
+    ],
+    "d2": 0.55,
+    "d3": 0.85,
+    "q": "only",
+    "garden": "garden"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_guards",
+   "at": 6,
+   "transition": "cut",
+   "what": "the Hatter tips his head, the Cat appears from its grin, the Queen glares",
+   "beats": {
+    "g1": [
+     "hatter",
+     "shimmer",
+     0.5
+    ],
+    "g2": [
+     "cat",
+     "shimmer",
+     0.5
+    ],
+    "g3": [
+     "queen",
+     "shimmer",
+     0.5
+    ],
+    "_g": "guard"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_rule",
+   "at": 10,
+   "transition": "cut",
+   "what": "EXACTLY ONE / TELLS THE TRUTH",
+   "beats": {
+    "truth": "tells"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_hatter",
+   "at": 12,
+   "transition": "zoom",
+   "what": "the Hatter: THE WAY OUT IS / NOT MY DOOR",
+   "beats": {
+    "says": [
+     "says",
+     null
+    ],
+    "l1": "way",
+    "l2": "is",
+    "not": [
+     "not",
+     "click",
+     0.5
+    ],
+    "end": "door"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   },
+   "focus": [
+    200,
+    900
+   ]
+  },
+  {
+   "fn": "S_cat",
+   "at": 15,
+   "transition": "slide_left",
+   "what": "the Cat: THE WAY OUT IS / THE HATTER'S DOOR",
+   "beats": {
+    "says": [
+     "says#2",
+     null
+    ],
+    "l1": "way#2",
+    "l2": [
+     "is#2",
+     "click",
+     0.5
+    ],
+    "end": "door#2"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_queen",
+   "at": 18,
+   "transition": "slide_left",
+   "what": "the Queen points at the Cat: THE CAT / IS LYING",
+   "beats": {
+    "says": [
+     "says#3",
+     null
+    ],
+    "l1": "cat#3",
+    "lying": [
+     "lying",
+     "click",
+     0.5
+    ],
+    "end": "lying",
+    "l2": "is#3"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_board",
+   "at": 20,
+   "transition": "cut",
+   "what": "the board: three claims, the rule, WHICH DOOR LEADS OUT?",
+   "beats": {
+    "c1": [
+     "so",
+     "pop",
+     0.5
+    ],
+    "c2": 0.25,
+    "c3": 0.5,
+    "q": "do"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.3
+   }
+  },
+  {
+   "fn": "S_pause",
+   "at": 22,
+   "transition": "cut",
+   "what": "PAUSE NOW, then ANSWER IN 3 2 1 over the board",
+   "beats": {
+    "pause": [
+     "pause",
+     "thud",
+     0.6
+    ],
+    "c3": [
+     "26.92s",
+     "blip",
+     0.7
+    ],
+    "c2": [
+     "27.92s",
+     "blip",
+     0.7
+    ],
+    "c1": [
+     "28.92s",
+     "blip",
+     0.8
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.4
+   },
+   "move": true
+  },
+  {
+   "fn": "S_pair",
+   "at": 24,
+   "transition": "dip",
+   "what": "the Hatter falls into shadow; THE CAT and THE QUEEN joined",
+   "beats": {
+    "pair": [
+     "cat#4",
+     "shimmer",
+     0.4
+    ],
+    "link": "queen#3"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_if1",
+   "at": 26,
+   "transition": "cut",
+   "what": "IF THE CAT IS HONEST: Cat TRUTH, Queen LIE",
+   "beats": {
+    "s": [
+     "truth#2",
+     "pop",
+     0.6
+    ],
+    "b": [
+     "lying#2",
+     "pop",
+     0.6
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_if2",
+   "at": 29,
+   "transition": "cut",
+   "what": "IF THE CAT IS LYING: Cat LIE, Queen TRUTH (she points)",
+   "beats": {
+    "s": [
+     "lies",
+     "pop",
+     0.6
+    ],
+    "b": [
+     "queen#5",
+     "pop",
+     0.6
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_either",
+   "at": 31,
+   "transition": "cut",
+   "what": "a brace under both: ONE OF THESE TWO / IS HONEST",
+   "beats": {
+    "brace": [
+     "one#4",
+     "swish",
+     0.4
+    ],
+    "txt": "honest"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_only",
+   "at": 34,
+   "transition": "cut",
+   "what": "ONLY ONE; the light swings to the Hatter",
+   "beats": {
+    "one": [
+     "only#2",
+     "thud",
+     0.5
+    ],
+    "hat": "one#6"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_hatterlie",
+   "at": 36,
+   "transition": "zoom",
+   "what": "the Hatter sweats, LYING stamped",
+   "beats": {
+    "liar": [
+     "lying#3",
+     "thud",
+     0.9
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   },
+   "focus": [
+    200,
+    900
+   ]
+  },
+  {
+   "fn": "S_opendoor",
+   "at": 38,
+   "transition": "dip",
+   "what": "the Hatter's door swings open onto the garden, light floods the pool",
+   "beats": {
+    "open": [
+     "way#4",
+     "whoosh",
+     0.5
+    ],
+    "light": [
+     "his",
+     "shimmer",
+     0.9
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.3
+   }
+  },
+  {
+   "fn": "S_escape",
+   "at": 41,
+   "transition": "cut",
+   "what": "Alice wades into the garden light, the clock stops, the Cat grins",
+   "beats": {
+    "nod": "all",
+    "_s": "told"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   },
+   "move": true
+  },
+  {
+   "fn": "S_end",
+   "at": 43,
+   "transition": "slide_left",
+   "what": "the Queen, smug, then the end card",
+   "beats": {
+    "smug": "just",
+    "_p": "people",
+    "card": [
+     "54.41s",
+     "ding",
+     0.4
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.15
+   }
+  }
+ ]
+}

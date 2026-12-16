@@ -1,0 +1,22 @@
+{
+  "_notes": "Rewrite everything below (see SKILL.md). One sentence per line; each | in 'say' starts the next drawing, so a line has as many shots as parts. Numbers as words. Delete this note.",
+  "slug": "story",
+  "title": "He Kept Feeding The Plant Under His Floor 🌱",
+  "voice": {"narrator": "am_liam+am_puck", "quote": "am_puck:0.7+am_liam:0.3", "quote_speed": 0.92, "speed": 1.0, "gap": 0.14,
+            "max_pause": 0.3, "target_wpm": 200},
+  "caption_font": "sans",
+  "accent": "glowing green",
+  "accent_hue": 120,
+  "music": {"key": "D", "seed": 7, "hits": [2], "sfx": []},
+  "characters": {
+    "man": "the man: a gaunt man in his 40s with a long face, stubble, messy dark hair, a grey cardigan and one distinctive feature"
+  },
+  "lines": [
+    {"say": "He kept feeding the plant under his floorboards | to make it grow faster.", "shots": [
+      {"id": "d01", "draw": "Close-up of the man kneeling over open floorboards, wide eyes, sweat, a strange plant below.", "focus": [[0.5, 0.42], [0.5, 0.55]]},
+      {"id": "d02", "draw": "Macro shot of the plant's leaves curling up toward his hand, its veins glowing green.", "focus": [[0.5, 0.5], [0.5, 0.5]]}]},
+    {"say": "Six days later, | it had grown into the walls.", "shots": [
+      {"id": "d03", "draw": "Close-up of the man frozen in his doorway, terrified.", "focus": [[0.5, 0.42], [0.5, 0.55]]},
+      {"id": "d04", "draw": "Wide shot of the living room wall with roots pushing out of the plaster.", "focus": [[0.5, 0.45], [0.5, 0.5]]}]}
+  ]
+}

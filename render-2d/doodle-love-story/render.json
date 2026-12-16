@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "use": "make a doodle office-romance episode with bubbles",
+  "engine": "canvas",
+  "needs": ["python3", "chrome", "ffmpeg"],
+  "accounts": [],
+  "setup": "python3 scripts/setup.py --install",
+  "story": "<story>/story.json (python3 scripts/new_story.py <story> --title \"12 - wren's copier\" --number 12, or copy examples/wrens-copier/story.json)",
+  "render": "python3 scripts/plan.py {story} && python3 scripts/render.py {story} frames && python3 scripts/sound.py {story} && python3 scripts/encode.py {story} && mkdir -p {out} && cp {story}/out/*.mp4 {out}/",
+  "draft": null,
+  "proof": {
+    "cmd": "mkdir -p \"$KIT_OUT/story\" && cp examples/wrens-copier/story.json \"$KIT_OUT/story/\" && python3 scripts/plan.py \"$KIT_OUT/story\" && python3 scripts/render.py \"$KIT_OUT/story\" frames && python3 scripts/encode.py \"$KIT_OUT/story\" --crf 28",
+    "out": "story/out/wrens_copier.mp4"
+  },
+  "voice": "none",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": ["story", "comedy", "romance", "loop"],
+  "look": "Black frame round a picture strip, thick-outline doodle characters, round speech bubbles, hard cuts, series card"
+}

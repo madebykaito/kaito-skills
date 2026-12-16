@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "use": "make an animated logic-riddle Short with a countdown",
+  "engine": "canvas",
+  "needs": [
+    "python3",
+    "chrome",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "python3 scripts/setup.py --project <folder>",
+  "story": "<folder>/script.json and shots.json, plus riddle/model.py and scenes/scenes.js; python3 scripts/new_short.py <folder> --slug <name> --title \"...\" --world wonderland makes them, examples/moon_gem is the worked copy",
+  "render": "PY=${PY:-python3}; [ -f \"$(dirname {story})/build/timing.json\" ] || \"$PY\" scripts/narrate.py --project \"$(dirname {story})\";  \"$PY\" scripts/plan.py --project \"$(dirname {story})\" && \"$PY\" renderer/render.py frames --project \"$(dirname {story})\" && \"$PY\" scripts/sound.py --project \"$(dirname {story})\" && \"$PY\" scripts/encode.py --project \"$(dirname {story})\" && cp \"$(dirname {story})\"/out/*.mp4 {out}/",
+  "draft": null,
+  "proof": {
+    "cmd": "sh scripts/proof.sh",
+    "out": "moon_gem/out/moon_gem_9x16.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "python3 scripts/import_voice.py --project <folder> --audio voice/voice.wav",
+  "aspect": "9:16",
+  "fits": [
+    "riddle",
+    "story",
+    "puzzle",
+    "ad"
+  ],
+  "look": "Dark painted storybook scenes with light pools, hand-lettered clues, a countdown clock and a cast of public-domain or metal-guardian characters."
+}

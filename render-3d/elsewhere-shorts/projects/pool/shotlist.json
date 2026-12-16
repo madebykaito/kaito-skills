@@ -1,0 +1,5 @@
+{ "title": "What If You Dug a Hole in Your Backyard?", "fps": 30, "audio": "vo.mp3",
+  "shots": [
+    { "scene": "cutaway", "dur": 6, "depth": 6, "fill": false, "title": ["DIG", "DEEPER"], "vo": "What if you dug a hole in your backyard and never stopped?" },
+    { "scene": "cutaway", "dur": 6, "depth": 7, "fill": true, "vo": "Six feet down the soil turns to clay, and the water table starts seeping in." }
+  ] }

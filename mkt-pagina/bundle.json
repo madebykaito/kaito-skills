@@ -1,0 +1,9 @@
+{
+  "name": "mkt-pagina",
+  "source": "[kostja94/pagina](https://github.com/kostja94/pagina) commit `5b6dd692389e0d46c78dd6073a000ef4ace1b358`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"page-builder","domain":"frontend","use":"build one new page inside an existing site: about, blog, legal"},
+    {"name":"page-content-adapter","domain":"frontend","use":"adapt shared section copy across existing pages"}
+  ]
+}

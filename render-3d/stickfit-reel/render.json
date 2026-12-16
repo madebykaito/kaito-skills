@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "use": "make a stickman A vs B gym comparison reel in Blender",
+  "engine": "blender",
+  "needs": [
+    "blender",
+    "python3",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "python3 -m pip install numpy pillow",
+  "story": "runs/<name>/plan.json (copy examples/light-vs-heavy/plan.json)",
+  "render": "python3 scripts/make.py {story} && mkdir -p {out} && cp \"$(dirname {story})/video.mp4\" {out}/video.mp4",
+  "draft": "python3 scripts/make.py {story} --preview && mkdir -p {out} && cp \"$(dirname {story})/video_preview.mp4\" {out}/video.mp4",
+  "proof": {
+    "cmd": "R=\"${KIT_OUT:-out}/light-vs-heavy\" && rm -rf \"$R\" && mkdir -p \"$R\" && cp examples/light-vs-heavy/plan.json \"$R/plan.json\" && python3 scripts/make.py \"$R/plan.json\" --preview",
+    "out": "light-vs-heavy/video_preview.mp4"
+  },
+  "voice": "none",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "comparison",
+    "explainer",
+    "science",
+    "fitness"
+  ],
+  "look": "faceless white mannequins under spotlights on a near-black stage, result bars and chips"
+}

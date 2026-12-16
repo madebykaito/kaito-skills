@@ -1,0 +1,9 @@
+{
+ "pills": [
+  {"text": "Little Willie · September 1915", "beat": "willie", "seconds": 3.4},
+  {"text": "Flers-Courcelette · September 1916", "beat": "flers", "seconds": 3.4}
+ ],
+ "cuts": {"default": "whip"},
+ "whip_frames": 3,
+ "music_db": -21
+}

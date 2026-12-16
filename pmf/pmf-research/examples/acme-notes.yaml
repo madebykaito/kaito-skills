@@ -1,0 +1,45 @@
+# Example PMF Skill Toolkit configuration.
+# Run `pmf-skill generate --config examples/acme-notes.yaml --output pmf-acme-notes-out/`
+# to render the corresponding skill package.
+
+schema_version: "1.0"
+
+product:
+  display_name: "Acme Notes"
+  short_id: "acme-notes"
+  value_prop: "Note-taking app for product designers."
+  is_ai_product: false
+
+segments:
+  - id: "product-designers"
+    display_name: "Product designers"
+    is_primary: true
+    description: "Solo designers and small in-house teams at SaaS companies."
+    locales: ["en"]
+
+competitors:
+  - id: "notion"
+    display_name: "Notion"
+    url: "https://www.notion.so"
+    notes: "Dominant general-purpose workspace; weakest on design-specific flows."
+  - id: "obsidian"
+    display_name: "Obsidian"
+    url: "https://obsidian.md"
+
+regions: ["GLOBAL"]
+
+source_seeds:
+  - id: "designer-news"
+    source_type: "community"
+    url_or_locator: "https://news.layers.cc"
+    notes: "Designer-leaning HN-style aggregator."
+
+collectors:
+  - id: "communities"
+  - id: "competitors"
+  - id: "market-behavior"
+  - id: "search-trends"
+
+metadata:
+  author_name: "Acme Notes Founder"
+  license: "MIT"

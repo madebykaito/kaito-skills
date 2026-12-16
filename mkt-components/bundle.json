@@ -1,0 +1,10 @@
+{
+  "name": "mkt-components",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"brand-visual-generator","domain":"frontend","use":"define brand colors, type, logo spacing and contrast"},
+    {"name":"favicon-generator","domain":"frontend","use":"generate or audit favicons and touch icons"},
+    {"name":"url-slug-generator","domain":"frontend","use":"write or audit a page's URL slug"}
+  ]
+}

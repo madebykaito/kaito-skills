@@ -1,0 +1,52 @@
+{
+  "title": "Kevin",
+  "voice": "Reed (English (US))",
+  "rate": 195,
+  "cast": {
+    "him": { "shirt": "#f28a22", "pants": "#2b5fcf", "hair": "bald" },
+    "her": { "shirt": "#8d4fd2", "pants": "#35434f", "hair": "bob", "hairColor": "#7a4526" }
+  },
+  "beats": [
+    { "say": "Your girlfriend is a fucking lunatic.",
+      "shot": { "set": "living", "cam": "close", "on": "her", "angle": -8,
+        "her": { "pos": [0.55, -1.2], "yaw": -12, "face": "smirk", "arms": "hips" },
+        "him": { "pos": [-0.5, -2.1], "yaw": 18, "face": "deadpan", "arms": "cross" } } },
+    { "say": "You buy her a robot vacuum. She names it Kevin.",
+      "shots": [
+        { "cam": "two", "push": 0.1,
+          "her": { "pos": [0.65, -1.5], "yaw": -20, "face": "smile", "arms": "present" },
+          "him": { "pos": [-0.65, -1.5], "yaw": 20, "face": "deadpan", "arms": "down" },
+          "props": [ { "type": "vacuum", "name": "kevin", "pos": [0, -0.7], "yaw": 15, "bow": true } ] },
+        { "word": 9, "cam": "prop", "on": "kevin", "dist": 1.2, "angle": 10 } ] },
+    { "say": "You ask if she's cheating on you with a vacuum.",
+      "shot": { "cam": "close", "on": "him", "angle": 12,
+        "him": { "pos": [-0.65, -1.5], "yaw": 25, "face": "annoyed", "arms": "cross", "look": 12 } } },
+    { "say": "She says, don't be ridiculous. Kevin would never.",
+      "shot": { "cam": "close", "on": "her", "angle": -14,
+        "her": { "pos": [0.65, -1.5], "yaw": -30, "face": "smirk", "arms": "hips", "look": -10 } } },
+    { "say": "Last week, your side of the bed disappears.",
+      "shot": { "set": "bedroom", "cam": "iso", "center": [0, 0.4, -2.2], "dist": 11,
+        "her": { "spot": "bedL", "face": "dreamy" },
+        "props": [ { "type": "dock", "name": "dock", "pos": [0.5, -3.3], "y": 0.6, "size": 2.1 },
+                   { "type": "vacuum", "name": "kevin", "pos": [0.5, -2.4], "y": 0.62, "size": 1.6, "yaw": 0 } ] } },
+    { "say": "Kevin needed a bigger charging dock.",
+      "shot": { "cam": "iso", "center": [0.3, 0.6, -2.9], "dist": 6, "angle": 30, "push": 0.12 } },
+    { "say": "You sleep on the couch now.",
+      "shot": { "set": "living", "cam": "two", "frame": ["him"], "dist": 1.1, "drop": 0.1,
+        "him": { "spot": "couchLie", "face": "deadpan" }, "her": { "pose": "off" }, "props": [] } },
+    { "say": "Tonight she has big news. Kevin's going to be a dad.",
+      "shots": [
+        { "cam": "close", "on": "her", "angle": -6,
+          "her": { "pos": [0.6, -1.4], "yaw": -18, "face": "smile", "arms": "down" },
+          "him": { "pos": [-0.6, -1.6], "yaw": 20, "face": "deadpan", "arms": "down" } },
+        { "word": 5, "cam": "close", "on": "him", "angle": 10, "him": { "pos": [-0.6, -1.6], "yaw": 20, "face": "shock", "arms": "down" } } ] },
+    { "say": "She bought him a tiny handheld vacuum. On your card.",
+      "shot": { "cam": "two", "push": 0.12,
+        "her": { "pos": [0.6, -1.4], "yaw": -18, "face": "dreamy", "arms": "hold", "hold": "handheld" },
+        "him": { "pos": [-0.6, -1.6], "yaw": 20, "face": "annoyed", "arms": "cross" },
+        "props": [ { "type": "vacuum", "name": "kevin", "pos": [0.05, -0.75], "yaw": -10, "tie": true } ] } },
+    { "say": "Congratulations. You're paying child support to a vacuum.",
+      "shot": { "cam": "close", "on": "him", "angle": 8, "push": 0.22,
+        "him": { "pos": [-0.6, -1.6], "yaw": 20, "face": "deadpan", "arms": "cross" } } }
+  ]
+}

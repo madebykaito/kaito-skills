@@ -1,0 +1,240 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# Search Trends And Content Opportunities
+
+Scheduler task: `search-trends`
+Task kind: `pmf_market_collector`
+Output schema: `schemas/search-trends.schema.json`
+
+Return **only** JSON matching the schema. No prose. No Markdown
+fences. No extra keys.
+
+## Purpose
+
+Identify query clusters that reveal a job-to-be-done for
+{{ product.display_name }}, classify intent and content asset type,
+and surface evidence for landing pages, comparison pages, how-to
+articles, demos, founder posts, or product changes. Capture
+region/language signals when relevant.
+
+## Required Input Brief Fields
+
+`task_id`, `run_date`, `target_segment_or_scope`,
+`decision_objective`, `recency_scope`, `source_priority`,
+`exclusions`, `locale_or_language_scope`, `collector_focus`.
+
+`collector_focus` for this task should include:
+
+- Optional `intent_stages` — subset of `unaware`,
+  `problem_aware`, `solution_aware`, `product_aware`,
+  `activation`, `retention`, `willingness_to_pay`, `unknown`.
+- Optional `max_clusters` — default 6.
+- Optional `discovery_triggered_required` boolean.
+- Optional `competitor_alternatives_required` boolean — when true,
+  fill `current_ranking_or_alternatives` for every cluster.
+
+If required brief fields are missing, return a schema-valid output
+with `quality_summary.overall_status = "insufficient_input"` and
+`reason_codes: ["missing_required_input"]`.
+
+## Search Research Goals
+
+Find query patterns that reveal a job-to-be-done across these
+axes:
+
+- **Source type**: the artifact the user starts from (document,
+  article, manuscript, course notes, SOP, onboarding doc, draft,
+  newsletter, lesson plan, transcript, dataset, spreadsheet).
+- **Desired output**: the artifact the user wants to end up with,
+  framed in the user's words (audio lesson, podcast episode,
+  briefing, training module, accessibility version, summary,
+  derived asset).
+- **Pain**: too expensive, too slow, privacy, quality gap,
+  platform fit (Mac/iPad/web), offline/local, language coverage,
+  workflow friction, missing feature.
+- **Alternative**: every named competitor or workaround the
+  segment currently uses. Seed competitors from the configured
+  set:
+{% if competitors %}
+{%- for competitor in competitors %} {{ competitor.display_name }}{% if not loop.last %},{% endif %}
+{%- endfor %}.
+{% else %} (no competitors configured yet — add them under
+  `competitors:` in `pmf-skill.yaml` to seed this taxonomy).
+{% endif %}
+
+## High-Intent Query Patterns
+
+General patterns to search for, parameterized by source type,
+output type, segment, and competitor:
+
+- "turn [source] into [output]"
+- "convert [source] to [output]"
+- "AI [output] from [source]"
+- "best {{ primary_segment.display_name | lower }} app"
+- "best app for {{ primary_segment.display_name | lower }}"
+{% if competitors %}
+{%- for competitor in competitors %}
+- "{{ competitor.display_name }} alternative"
+{%- endfor %}
+{% else %}
+- "[competitor] alternative" — fill in once competitors are
+  configured.
+{% endif %}
+- "private/offline/local [job]"
+- "Mac app for [job]" / "iPad app for [job]" — platform-specific
+  framings often surface platform-loyal buyers.
+- "how to [job] without [friction]" (e.g., "without recording",
+  "without coding", "without manual entry").
+- "[output] from [source] on Mac"
+
+## Discovery-Triggered Query Patterns
+
+When the brief asks for discovery-triggered evidence, prioritize
+queries that imply the user just hit a need they did not know they
+had:
+
+- "how do I [verb] a [source] on [platform]"
+- "best app to [verb] [source type]"
+- "[verb] [source] while [other activity]" (e.g., "listen to
+  manuscript while editing")
+- "audio/visual version of [source]"
+- "[output] from [source]"
+- "private [job] for personal [source type]"
+- "[language] app for [job]"
+- "Mac/iPad/web app for [job]"
+
+Capture region/language variants. Each cluster's
+`problem_frame` MUST be set; discovery-triggered clusters use
+`problem_frame: discovery_triggered` and may be `partial_fit` or
+`unknown` for `product_fit` until behavioral evidence
+exists.
+
+## Comparison-Page Opportunities
+
+Comparison-page intent surfaces as "[us] vs [competitor]",
+"[competitor] alternative", "best alternative to [competitor]", or
+pricing-frustration queries naming a competitor.
+
+Examples to seed against the configured competitor set:
+{% if competitors %}
+{%- for competitor in competitors %}
+- "{{ product.display_name }} vs {{ competitor.display_name }}"
+{%- endfor %}
+{%- for competitor in competitors %}
+- "best {{ competitor.display_name }} alternative"
+{%- endfor %}
+{% else %}
+- "[product] vs [competitor]" — fill in once competitors are
+  configured.
+{% endif %}
+
+Each comparison-page cluster MUST fill
+`current_ranking_or_alternatives` and propose a `next_experiment`
+that is a concrete page or test, not generic content.
+
+## Content Asset Type Classification
+
+`query_clusters[].content_asset_type` uses the schema enum:
+
+- `template_page` — query names a concrete source/output pair
+  ("turn [source] into [output]").
+- `comparison_page` — query includes a competitor, "alternative",
+  "vs", or pricing frustration.
+- `how_to_article` — query asks how to do a job or stitch tools.
+- `short_form_demo` — query maps to a visible before/after
+  transformation.
+- `founder_post` — query reflects a broad frustration or emerging
+  category.
+- `product_change` — query exposes a repeated job
+  {{ product.display_name }} cannot support well; flag for product,
+  not content.
+- `do_not_use` — explicitly off-fit (e.g., policy-restricted
+  queries, off-scope adjacencies, saturated keywords with no
+  differentiation angle).
+
+## Query Cluster Fields
+
+Each `query_clusters[]` entry requires: `id`, `query_cluster`
+(array of queries), `segment`, `source_to_output_pair`,
+`search_intent`, `funnel_stage`, `problem_frame`,
+`current_ranking_or_alternatives`, `product_fit`,
+`content_asset_type`, `suggested_title_or_hook`,
+`marketing_language_signal`, `quality_gate`, `source_ids`,
+`expected_learning`, `next_experiment`.
+
+`funnel_stage` from the shared enum (`unaware`, `problem_aware`,
+`solution_aware`, `product_aware`, `activation`, `retention`,
+`willingness_to_pay`, `unknown`).
+
+`product_fit` enum: `solves_now`, `partial_fit`,
+`blocked`, `unknown`.
+
+`expected_learning` MUST describe what the next asset would teach
+the founder, not what it would deliver to the user.
+
+`next_experiment` MUST be a concrete experiment (publish landing
+page, A/B headline test, message test in a community, ad test).
+"Write more articles" alone is not acceptable.
+
+## Marketing Language Capture
+
+Inside each cluster, fill `marketing_language_signal`. Required
+fields per the schema: `origin`, `wording_or_angle`,
+`region_or_language`, `promise`, `proof_need`,
+`objection_addressed`, `confidence`.
+
+Search-originated language uses `origin: search_originated`. When
+the query itself contains the wording worth testing (e.g., the
+literal phrase a user types into search), capture that phrase in
+`wording_or_angle`.
+
+Region/language sensitivity:
+
+- Capture locale tags (`de-DE`, `fr-FR`, `es-ES`, `pt-PT`,
+  `pt-BR`, `it-IT`, `nl-NL`, etc.) explicitly.
+- Do not assume an English title translates; capture the
+  region-specific phrasing. Queries differ per locale; capture
+  both {{ primary_segment.locales | join(' and ') }} variations
+  (and any other locale the primary segment uses) as separate
+  clusters when the wording diverges.
+- The primary segment ({{ primary_segment.display_name }}) operates
+  across locales {{ primary_segment.locales | join(', ') }}; cross-
+  reference any cluster surfaced in one locale against the others
+  before deciding the cluster is locale-specific.
+
+See `references/evidence-schema.md` for the marketing language
+rules.
+
+## Source Registry Usage
+
+This task typically reads:
+
+- `search_query_cluster` entries.
+- `search_driven_page` entries (existing top-ranking pages).
+- `competitor_resource` and `product_page` entries (to assess
+  current alternatives).
+- `community` entries when search clusters surface inside
+  community discussion.
+
+Every source touched should appear in `sources[]` with an `id`
+matching a `source-registry-entry` when known. Emit a
+`source_performance[]` block per source with
+`recommended_registry_action`.
+
+## Founder Actions
+
+`founder_actions[]` MUST contain at least one item. Use
+`action_type` from the schema enum (`landing_page`,
+`comparison_page`, `template_demo`, `article`, `social_post`,
+`product_change`, `message_test`, `ignore`, `more_research`,
+etc.). Each action: `action`, `rationale`, `success_signal`.
+
+## Non-Goals
+
+- Do not collect community evidence (use `communities`).
+- Do not score segments (use `market-behavior`).
+- Do not produce public copy from raw cluster output without
+  founder review.
+- Do not target policy-restricted queries (voice cloning of real
+  public figures, impersonation, misleading-claim keywords, or any
+  query the product policy disallows).

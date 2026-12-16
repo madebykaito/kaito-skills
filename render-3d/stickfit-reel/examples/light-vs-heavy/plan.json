@@ -1,0 +1,28 @@
+{
+  "name": "light-vs-heavy",
+  "style": "toon",
+  "fps": 30,
+  "duration": 16.0,
+  "colors": {"a": "#85D3FA", "b": "#F2742F"},
+  "title": "{a:Light} vs {b:heavy}.",
+  "subtitle": "Which builds more muscle?",
+  "sides": [
+    {"label": "Light", "sub": "25–35 reps", "color": "a", "exercise": "squat",
+     "params": {"depth": 1.0, "plates": "light"}, "tempo": [0.26, 0.0, 0.26, 0.04]},
+    {"label": "Heavy", "sub": "8–12 reps", "color": "b", "exercise": "squat",
+     "params": {"depth": 1.0, "plates": "heavy"}, "tempo": [1.0, 0.12, 0.88, 0.25]}
+  ],
+  "timeline": {"subtitle_at": 0.9, "title_out": 2.0, "verdict": 10.6, "outro": 15.0},
+  "weeks": {"start": 2.0, "each": 1.0, "count": 8},
+  "metrics": [
+    {"name": "Muscle", "values": [9.5, 9.3], "chip": "Tie", "chip_color": "w", "at": 10.9},
+    {"name": "Strength", "values": [8.8, 19.6], "chip": "Heavy wins", "chip_color": "b", "at": 11.8},
+    {"name": "Endurance", "values": [16.6, -1.2], "chip": "Light wins", "chip_color": "a", "at": 12.8}
+  ],
+  "verdict": {"title": "Same muscle.", "lines": [
+    {"text": "Heavy: more strength.", "color": "b", "at": 11.8},
+    {"text": "Light: more endurance.", "color": "a", "at": 12.8}]},
+  "source": {"text": "Schoenfeld et al., 2015 · 8 weeks · trained men · every set to failure", "at": 13.4},
+  "cover_t": 1.4,
+  "music": {"bpm": 100, "seed": 3}
+}

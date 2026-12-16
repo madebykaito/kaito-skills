@@ -1,0 +1,399 @@
+{
+ "music": {
+  "gain": 0.9,
+  "bpm": 72,
+  "root": 110.0,
+  "mood": "tense",
+  "end_swell": true
+ },
+ "cover": 0,
+ "shots": [
+  {
+   "fn": "S_open",
+   "at": 0,
+   "transition": "cut",
+   "move": true,
+   "what": "the flooded temple hall at night: water pouring from the vault, moonlight, the title, the clock appears",
+   "beats": {
+    "minute": "minute",
+    "temple": "temple",
+    "water": [
+     "water",
+     "splash",
+     0.5
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.35
+   }
+  },
+  {
+   "fn": "S_doors",
+   "at": 3,
+   "transition": "dip",
+   "what": "the three doors, circled by hand one after another, a question mark over each",
+   "beats": {
+    "d1": [
+     "doors",
+     "swish",
+     0.4
+    ],
+    "d2": 0.55,
+    "d3": 0.85,
+    "q": "only",
+    "out": "outside"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.3
+   }
+  },
+  {
+   "fn": "S_guards",
+   "at": 6,
+   "transition": "cut",
+   "what": "a guardian in front of each door: gold, silver, bronze, eyes lighting up one by one",
+   "beats": {
+    "g1": [
+     "guardian",
+     "shimmer",
+     0.5
+    ],
+    "g2": [
+     "stands",
+     "shimmer",
+     0.5
+    ],
+    "g3": [
+     "door",
+     "shimmer",
+     0.5
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_rule",
+   "at": 8,
+   "transition": "cut",
+   "what": "EXACTLY ONE / TELLS THE TRUTH lettered over the three guardians",
+   "beats": {
+    "one": "one#3",
+    "truth": "tells"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_gold",
+   "at": 10,
+   "transition": "zoom",
+   "focus": [
+    200,
+    900
+   ],
+   "what": "close on Gold: eyes glow, THE WAY OUT / IS NOT MY DOOR, NOT underlined",
+   "beats": {
+    "says": [
+     "says",
+     null
+    ],
+    "l1": "way",
+    "l2": "is",
+    "not": [
+     "not",
+     "click",
+     0.6
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_silver",
+   "at": 13,
+   "transition": "slide_left",
+   "what": "close on Silver: THE WAY OUT / IS GOLD'S DOOR",
+   "beats": {
+    "says": [
+     "says#2",
+     null
+    ],
+    "l1": "way#2",
+    "l2": "is#2",
+    "gold": [
+     "golds",
+     "click",
+     0.6
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_bronze",
+   "at": 16,
+   "transition": "slide_left",
+   "what": "close on Bronze: SILVER IS LYING",
+   "beats": {
+    "says": [
+     "says#3",
+     null
+    ],
+    "l1": "silver#2",
+    "lying": [
+     "lying",
+     "click",
+     0.6
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_board",
+   "at": 18,
+   "transition": "cut",
+   "what": "all three claims over their guardians, the rule, WHICH DOOR?",
+   "beats": {
+    "c1": [
+     "so",
+     "pop",
+     0.5
+    ],
+    "c2": 0.25,
+    "c3": 0.5,
+    "q": "do"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.3
+   }
+  },
+  {
+   "fn": "S_pause",
+   "at": 20,
+   "transition": "cut",
+   "move": true,
+   "what": "the same board with PAUSE NOW, then ANSWER IN 3, 2, 1 in the silence",
+   "beats": {
+    "pause": [
+     "pause",
+     "thud",
+     0.6
+    ],
+    "c3": [
+     "25.95s",
+     "blip",
+     0.7
+    ],
+    "c2": [
+     "26.95s",
+     "blip",
+     0.7
+    ],
+    "c1": [
+     "27.95s",
+     "blip",
+     0.8
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.4
+   }
+  },
+  {
+   "fn": "S_pair",
+   "at": 22,
+   "transition": "dip",
+   "what": "Gold falls into darkness; Silver and Bronze lit, a hand line joins them",
+   "beats": {
+    "pair": [
+     "silver#3",
+     "shimmer",
+     0.4
+    ],
+    "link": "bronze#2"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_if1",
+   "at": 24,
+   "transition": "cut",
+   "what": "Silver ticked TRUTH, Bronze crossed LIE",
+   "beats": {
+    "s": [
+     "truth#2",
+     "pop",
+     0.6
+    ],
+    "b": [
+     "lying#2",
+     "pop",
+     0.6
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_if2",
+   "at": 27,
+   "transition": "cut",
+   "what": "the marks flip: Silver LIE, Bronze TRUTH",
+   "beats": {
+    "s": [
+     "lies",
+     "pop",
+     0.6
+    ],
+    "b": [
+     "bronze#4",
+     "pop",
+     0.6
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_either",
+   "at": 29,
+   "transition": "cut",
+   "what": "a brace under both: ONE OF THESE TWO IS HONEST",
+   "beats": {
+    "brace": [
+     "one#4",
+     "swish",
+     0.4
+    ],
+    "txt": "honest"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_only",
+   "at": 32,
+   "transition": "cut",
+   "what": "ONLY ONE: the honest one is used up, the light swings to Gold alone",
+   "beats": {
+    "one": [
+     "only#2",
+     "thud",
+     0.5
+    ],
+    "gold": "one#6"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_goldlie",
+   "at": 34,
+   "transition": "zoom",
+   "focus": [
+    200,
+    900
+   ],
+   "what": "close on Gold: eyes turn red, LIAR stamped",
+   "beats": {
+    "liar": [
+     "lying#3",
+     "thud",
+     0.9
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_opendoor",
+   "at": 36,
+   "transition": "dip",
+   "what": "Gold's stone door sinks into the floor and daylight floods the hall",
+   "beats": {
+    "open": [
+     "way#4",
+     "rumble",
+     0.9
+    ],
+    "light": [
+     "golds#2",
+     "shimmer",
+     0.9
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.3
+   }
+  },
+  {
+   "fn": "S_escape",
+   "at": 39,
+   "transition": "cut",
+   "move": true,
+   "what": "you wade into the light, the clock stops, Silver nods",
+   "beats": {
+    "nod": "all",
+    "stop": [
+     "silver#6",
+     "ding",
+     0.5
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_end",
+   "at": 41,
+   "transition": "slide_left",
+   "what": "Bronze alone in the dark hall, eyes narrowed, then the end card",
+   "beats": {
+    "smug": "just",
+    "card": [
+     "53.95s",
+     "ding",
+     0.4
+    ],
+    "_p": "people"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.15
+   }
+  }
+ ],
+ "hide_lines": []
+}

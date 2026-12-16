@@ -1,0 +1,22 @@
+{
+ "slug": "moon_gem",
+ "title": "Can you solve the|stolen moon gem riddle?",
+ "voice": "am_liam+am_puck", "speed": 0.85,
+ "gap": 0.22, "max_pause": 0.3, "tail": 1.7,
+ "lines": [
+  {"say": "You have one minute | to find out | who stole | the moon gem."},
+  {"say": "Three guardians. | One of them | took it."},
+  {"say": "The thief | always lies. | The other two | always tell the truth.", "pause": 0.15},
+  {"say": "Gold says: | Bronze took it."},
+  {"say": "Silver says: | Gold is | telling the truth."},
+  {"say": "Bronze says: | Silver took it.", "pause": 0.15},
+  {"say": "So which one | stole the gem?"},
+  {"say": "Pause now | and solve it yourself.", "pause": 3.6},
+  {"say": "Silver backs Gold up. | So if one | of them lies, | they both do."},
+  {"say": "But there's | only one liar."},
+  {"say": "So Gold and Silver | must both be honest."},
+  {"say": "And Gold says | Bronze took it.", "pause": 0.2},
+  {"say": "Bronze is | the thief."},
+  {"say": "Blaming Silver | was a very | bold move."}
+ ]
+}

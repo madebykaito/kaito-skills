@@ -1,0 +1,38 @@
+{
+ "s04": {
+  "who": "BARBER",
+  "text": "You'll catch a cold out there. Come in.",
+  "file": "vo/s04.wav",
+  "dur": 2.943
+ },
+ "s06": {
+  "who": "BARBER",
+  "text": "First one's free.",
+  "file": "vo/s06.wav",
+  "dur": 1.671
+ },
+ "s11": {
+  "who": "OLD_BARBER",
+  "text": "We're closed, son.",
+  "file": "vo/s11.wav",
+  "dur": 2.027
+ },
+ "s12": {
+  "who": "MAN",
+  "text": "I know. Sit down.",
+  "file": "vo/s12.wav",
+  "dur": 1.861
+ },
+ "s14": {
+  "who": "OLD_BARBER",
+  "text": "How much do I owe you?",
+  "file": "vo/s14.wav",
+  "dur": 2.075
+ },
+ "s15": {
+  "who": "MAN",
+  "text": "First one's free.",
+  "file": "vo/s15.wav",
+  "dur": 0.967
+ }
+}

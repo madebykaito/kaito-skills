@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "use": "make a low-poly couple story reel with red-box captions",
+  "engine": "three",
+  "needs": [
+    "node",
+    "chrome",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "npm ci --ignore-scripts --no-audit --no-fund",
+  "story": "a plan JSON of narration beats and shots; copy examples/vacuum.json",
+  "render": "node scripts/make.mjs --plan {story} --out {out}/couple-story.mp4",
+  "draft": "node scripts/make.mjs --plan {story} --width 540 --fps 15 --out {out}/draft.mp4",
+  "proof": {
+    "cmd": "node scripts/make.mjs --plan examples/vacuum.json --width 540 --fps 15 --limit 6 --out \"$KIT_OUT/couple-story-proof.mp4\"",
+    "out": "$KIT_OUT/couple-story-proof.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "one file per beat in a folder named by \"voiceDir\" in the plan (1.wav, 2.wav), or --audio voice.wav with an \"at\" time from words.json on every beat",
+  "aspect": "9:16",
+  "fits": [
+    "story",
+    "comedy",
+    "relationship"
+  ],
+  "look": "low-poly 3D cartoon couple, deadpan close-ups, isometric room cutaways, two-line captions with a red word box"
+}

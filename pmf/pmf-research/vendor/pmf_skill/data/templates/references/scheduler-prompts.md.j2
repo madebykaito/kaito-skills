@@ -1,0 +1,223 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# Scheduler Prompts And Daily Run Set
+
+Support reference. Do not produce standalone scheduler output from
+this file. Use it when wiring up a scheduled runner (Codex,
+Claude, or any JSON-only/schema-enforced agent) so that each run is
+focused, task-specific, and schema-compliant.
+
+## Daily Run Set
+
+Run each enabled PMF market collector once per day as an independent
+job. Capability-intelligence collectors (such as `open-model-updates`,
+when present) run on their own cadence — typically weekly or
+event-driven, not part of the daily rotation.
+
+| Task | Frequency | Notes |
+|---|---|---|
+{%- for collector in collectors %}
+{%- if collector.task_kind == "capability_intelligence" %}
+| `{{ collector.effective_id }}` | weekly + event-driven | Capability intelligence; runs off the daily rotation. Schema: `schemas/{{ collector.effective_id }}.schema.json`. |
+{%- else %}
+| `{{ collector.effective_id }}` | daily (rotate seed sets / segments / clusters) | One scheduled job per day. Brief MUST match `schemas/scheduler-task-brief.schema.json`. Output MUST match `schemas/{{ collector.effective_id }}.schema.json`. |
+{%- endif %}
+{%- endfor %}
+
+There is no combined `daily-intelligence` slot. The scheduler must
+assign exactly one `task_id` per run and provide a brief matching
+`schemas/scheduler-task-brief.schema.json`.
+
+## Routing Verification
+
+Before scheduling a new task or registering an unfamiliar
+`task_id`:
+
+1. Confirm the `task_id` appears in `SKILL.md`'s task table and in
+   the Daily Run Set table above.
+2. Confirm the matching `references/<task>.md` exists and declares
+   the schema.
+3. Confirm the schema validates with `jq empty`.
+4. Confirm a representative sample under `samples/` validates
+   against the schema (if a validator is installed).
+5. If `task_id` is a support reference (e.g. `product-context`,
+   `evidence-schema`, `source-registry`) or the removed
+   `daily-intelligence`, refuse the schedule.
+
+## Scheduler Task Brief
+
+Every run receives a brief matching
+`schemas/scheduler-task-brief.schema.json`. Required brief fields:
+
+- `task_id` — one of the routable IDs in the Daily Run Set table.
+- `run_date` (ISO date)
+- `target_segment_or_scope` — segment ID from `pmf-skill.yaml` or a
+  scope label.
+- `decision_objective` — one-sentence statement of the decision the
+  run informs for {{ product.display_name }}.
+- `recency_scope` — e.g., "last 30 days" or "since 2026-01-01".
+- `source_priority` — ordered list of source IDs or labels to weight.
+- `exclusions` — array of out-of-scope topics or sources.
+- `locale_or_language_scope` — BCP-47 tag(s) constraining the search.
+- `collector_focus` — object whose shape is task-specific; carries
+  per-task tuning knobs (segments, hypothesis IDs, max-counts).
+
+If the brief is missing required fields and no per-task default
+applies, the collector returns a schema-valid output with
+`quality_summary.overall_status = "insufficient_input"` and a
+`reason_codes` entry of `missing_required_input`.
+
+## Sample Briefs
+
+The following sample briefs show the expected shape for each enabled
+collector. They are illustrative — substitute live values for
+`run_date`, `source_priority`, and any task-specific `collector_focus`
+tuning before scheduling.
+
+{% for collector in collectors %}
+### Sample Brief: `{{ collector.effective_id }}`
+
+```json
+{
+  "task_id": "{{ collector.effective_id }}",
+  "run_date": "<YYYY-MM-DD>",
+  "target_segment_or_scope": "{{ primary_segment.id }}",
+  "decision_objective": "Inform a {{ product.display_name }} decision relevant to the `{{ collector.effective_id }}` collector for the {{ primary_segment.display_name }} segment.",
+  "recency_scope": "last 30 days",
+  "source_priority": [
+{%- for seed in source_seeds[:3] %}
+    "{{ seed.id }}"{% if not loop.last %},{% endif %}
+{%- endfor %}
+  ],
+  "exclusions": [
+    "paid-promo or sponsored placements"
+  ],
+  "locale_or_language_scope": "{{ primary_segment.locales | join(', ') }}",
+  "collector_focus": {
+    "collector": "{{ collector.effective_id }}",
+    "task_kind": "{{ collector.task_kind }}"
+{%- if collector.effective_id == "competitors" and competitors | length > 0 %},
+    "seed_competitors": [
+{%- for competitor in competitors[:4] %}
+      "{{ competitor.display_name }}"{% if not loop.last %},{% endif %}
+{%- endfor %}
+    ]
+{%- endif %}
+  }
+}
+```
+
+{% endfor %}
+
+The first sample is the canonical shape; later samples reuse the same
+structure with collector-specific `collector_focus` tuning. The
+runner MUST validate every brief against
+`schemas/scheduler-task-brief.schema.json` before invoking the
+collector.
+
+## Focused Per-Task Prompts
+
+Each scheduled runner should send a single short instruction that
+names the skill, the task, the brief, and the schema. The agent
+should refuse to mix tasks. Use one of these patterns depending on
+runner.
+
+### Codex Schema-Enforced Example
+
+```sh
+codex exec \
+  --sandbox read-only \
+  --output-schema {{ skill_dir_name }}/schemas/{{ collectors[0].effective_id }}.schema.json \
+  --output-last-message Docs/PMF/raw/$(date -u +%Y-%m-%d)-{{ collectors[0].effective_id }}.json \
+  "Use the {{ skill_dir_name }} skill for task {{ collectors[0].effective_id }}. Brief: <inline JSON brief>. Output only JSON matching the schema."
+```
+
+### Claude JSON-Only Example
+
+```sh
+claude -p --bare --output-format json \
+  "Use {{ skill_dir_name }}/SKILL.md for task {{ collectors[0].effective_id }}. Brief: <inline JSON brief>. Read product context and the {{ collectors[0].effective_id }} reference only. Output ONLY valid JSON matching {{ skill_dir_name }}/schemas/{{ collectors[0].effective_id }}.schema.json. No prose, no markdown fences." \
+  | jq -r '.result' | jq .
+```
+
+The same patterns apply to every other enabled collector — substitute
+the `task_id` and the matching `schemas/<task>.schema.json` path.
+
+## Hypothesis Validation Prompts
+
+When a belief or hypothesis flagged in `evidence-schema.md` (or your
+live `Docs/PMF/hypotheses.md`) needs fresh evidence, fire a focused
+brief whose `decision_objective` names the hypothesis and whose
+`collector_focus` narrows scope:
+
+```json
+{
+  "task_id": "market-behavior",
+  "decision_objective": "Validate hypothesis: '<one-sentence hypothesis statement for {{ product.display_name }}>'.",
+  "collector_focus": {
+    "hypothesis_id": "<hypothesis-id-from-hypotheses.md>",
+    "evidence_categories": ["privacy_objection", "purchase_decision", "data_residency"]
+  }
+}
+```
+
+The collector's findings tie back to the hypothesis via
+`validation_signal_links` (or the schema-equivalent field), so a single
+brief produces evidence that survives later analysis runs.
+
+## Coverage-Gap Prompt
+
+When a coverage-gap review (see `evidence-schema.md`) flags a
+missing data category, fire a brief whose `decision_objective` names
+the gap and whose `collector_focus.coverage_gap` carries the
+classification:
+
+```json
+{
+  "task_id": "market-behavior",
+  "decision_objective": "Coverage gap: <data-category> for <segment-id>.",
+  "collector_focus": {
+    "coverage_gap": "requires_validation_signal",
+    "data_category": "<willingness_to_pay | adoption_friction | trust_objection | ...>",
+    "segment": "{{ primary_segment.id }}"
+  }
+}
+```
+
+The collector may return `quality_status: insufficient_input` if the
+gap cannot be filled by public data. That itself is useful
+evidence: it tells the founder a validation-signal collector or a
+direct interview is needed.
+
+## Segment Comparison Prompt
+{% if phases %}
+When the product is phased, scope the comparison to the **active phase** first{% if active_phase %} (`{{ active_phase.id }}`){% endif %}: score the primary hypothesis against its same-phase peers, and widen to later-phase segments only when that phase moves into focus.
+{% endif %}
+To compare the primary wedge against challenger segments, fire a
+`market-behavior` brief whose `collector_focus` includes a segment
+list and requires scorecards:
+
+```json
+{
+  "task_id": "market-behavior",
+  "decision_objective": "Score primary wedge ({{ primary_segment.id }}) vs. challenger segments to decide quarterly focus for {{ product.display_name }}.",
+  "collector_focus": {
+    "segments_to_score": [
+{%- for segment in segments %}
+      "{{ segment.id }}"{% if not loop.last %},{% endif %}
+{%- endfor %}
+    ],
+    "scorecard_required": true
+  }
+}
+```
+
+Alternative pattern — run the same collector once per segment and
+compare outputs offline:
+
+```
+Brief: run task {{ collectors[0].effective_id }} once with
+target_segment_or_scope="<segment_a>" and once with "<segment_b>".
+Output two separate JSON files. Then summarize differences in a
+short prose note.
+```

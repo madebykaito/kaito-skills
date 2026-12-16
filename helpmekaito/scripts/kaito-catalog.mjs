@@ -9,7 +9,7 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const hasSkill = (dir) => statSync(join(dir, 'SKILL.md'), { throwIfNoEntry: false })?.isFile();
 
 // Where a skill's route is filed, in the order the routing tables use. router is only helpmekaito.
-export const DOMAINS = ['writing', 'frontend', 'motion', 'interface-rules', 'visual-styles', 'pages', 'seo-marketing',
+export const DOMAINS = ['writing', 'frontend', 'motion', 'interface-rules', 'visual-styles', 'pages', 'seo-marketing', 'go-to-market',
   'video', 'media', 'engineering', 'research', 'business'];
 export const ROUTER_DOMAIN = 'router';
 export const MAX_USE = 110;

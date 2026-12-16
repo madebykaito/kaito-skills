@@ -366,6 +366,25 @@ test_after_hook_keeps_the_task_ceiling() {
   [ "$b" -gt 1000 ] && [ $((h + b)) -le 3001 ] || { echo "  hook $h + load $b"; exit 1; }
 }
 
+test_after_hook_prints_the_core_rules_the_hook_cut() {
+  long_core
+  hook=$(pl load --core preferences); out=$(pl load --after-hook --task 'tidy the notes')
+  has "$hook" '- Rule 0 about'; hasnt "$out" '- Rule 0 about'   # printed by the hook: not repeated
+  n=$(grep -c '^- Rule [0-9]* about' "$H/preferences.md")
+  cut=$(printf '%s\n' "$out" | grep -c '^- Rule [0-9]* about')
+  [ "$cut" -gt 0 ] || { echo "  no cut rule loaded"; exit 1; }
+  # every confirmed core rule reaches the session once, through the hook or the routed load
+  i=0; while [ $i -lt "$n" ]; do
+    grep -q "^- Rule $i about" "$H/preferences.md" || { i=$((i + 1)); continue; }
+    line=$(grep "^- Rule $i about" "$H/preferences.md" | head -n 1)
+    case "$line" in *'(inferred)') i=$((i + 1)); continue ;; esac
+    h=$(printf '%s\n' "$hook" | grep -cF -- "$line"); o=$(printf '%s\n' "$out" | grep -cF -- "$line")
+    [ $((h + o)) -eq 1 ] || { echo "  rule $i: hook $h, load $o"; exit 1; }
+    i=$((i + 1))
+  done
+  has "$out" 'preferences#Before acting'
+}
+
 test_export_matches_load() {
   filled; budget '{"entities":600,"voice":300}'
   for task in 'send Lumen Tea the proofs by email' 'instagram caption'; do

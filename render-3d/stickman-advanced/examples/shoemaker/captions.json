@@ -1,0 +1,557 @@
+[
+{
+"text": "In 1906,",
+"s": 0.0,
+"e": 0.78
+},
+{
+"text": "a broke",
+"s": 0.78,
+"e": 1.38
+},
+{
+"text": "shoemaker",
+"s": 1.38,
+"e": 1.82
+},
+{
+"text": "robbed a town",
+"s": 1.82,
+"e": 2.52
+},
+{
+"text": "hall,",
+"s": 2.52,
+"e": 3.24
+},
+{
+"text": "and ten real",
+"s": 3.24,
+"e": 3.7
+},
+{
+"text": "soldiers",
+"s": 3.7,
+"e": 4.2
+},
+{
+"text": "helped him do",
+"s": 4.2,
+"e": 4.9
+},
+{
+"text": "it.",
+"s": 4.9,
+"e": 5.2
+},
+{
+"text": "You see,",
+"s": 5.2,
+"e": 5.62
+},
+{
+"text": "Wilhelm Voigt",
+"s": 5.62,
+"e": 6.28
+},
+{
+"text": "was",
+"s": 6.28,
+"e": 6.4
+},
+{
+"text": "fifty-seven,",
+"s": 6.4,
+"e": 7.34
+},
+{
+"text": "just out of",
+"s": 7.34,
+"e": 7.74
+},
+{
+"text": "prison,",
+"s": 7.74,
+"e": 8.24
+},
+{
+"text": "and couldn't",
+"s": 8.24,
+"e": 8.52
+},
+{
+"text": "get a",
+"s": 8.52,
+"e": 8.7
+},
+{
+"text": "passport.",
+"s": 8.7,
+"e": 9.415
+},
+{
+"text": "So he bought",
+"s": 9.415,
+"e": 9.775
+},
+{
+"text": "an old",
+"s": 9.775,
+"e": 10.015
+},
+{
+"text": "captain's",
+"s": 10.015,
+"e": 10.535
+},
+{
+"text": "uniform,",
+"s": 10.535,
+"e": 11.235
+},
+{
+"text": "piece by",
+"s": 11.235,
+"e": 11.615
+},
+{
+"text": "piece,",
+"s": 11.615,
+"e": 12.135
+},
+{
+"text": "secondhand.",
+"s": 12.135,
+"e": 12.903
+},
+{
+"text": "Then he put",
+"s": 12.903,
+"e": 13.203
+},
+{
+"text": "it on and",
+"s": 13.203,
+"e": 13.763
+},
+{
+"text": "waited outside",
+"s": 13.763,
+"e": 14.323
+},
+{
+"text": "an army",
+"s": 14.323,
+"e": 14.823
+},
+{
+"text": "barracks.",
+"s": 14.823,
+"e": 15.6
+},
+{
+"text": "Four soldiers",
+"s": 15.6,
+"e": 16.2
+},
+{
+"text": "marched past.",
+"s": 16.2,
+"e": 17.4
+},
+{
+"text": "He barked one",
+"s": 17.4,
+"e": 17.94
+},
+{
+"text": "order,",
+"s": 17.94,
+"e": 18.16
+},
+{
+"text": "and they",
+"s": 18.16,
+"e": 18.46
+},
+{
+"text": "followed him.",
+"s": 18.46,
+"e": 19.281
+},
+{
+"text": "He grabbed six",
+"s": 19.281,
+"e": 19.901
+},
+{
+"text": "more at a",
+"s": 19.901,
+"e": 20.481
+},
+{
+"text": "shooting",
+"s": 20.481,
+"e": 20.681
+},
+{
+"text": "range,",
+"s": 20.681,
+"e": 21.461
+},
+{
+"text": "and took them",
+"s": 21.461,
+"e": 21.881
+},
+{
+"text": "by train to",
+"s": 21.881,
+"e": 22.521
+},
+{
+"text": "a town near",
+"s": 22.521,
+"e": 23.081
+},
+{
+"text": "Berlin.",
+"s": 23.081,
+"e": 23.791
+},
+{
+"text": "He marched",
+"s": 23.791,
+"e": 24.051
+},
+{
+"text": "into the town",
+"s": 24.051,
+"e": 24.651
+},
+{
+"text": "hall,",
+"s": 24.651,
+"e": 25.231
+},
+{
+"text": "put a guard",
+"s": 25.231,
+"e": 25.631
+},
+{
+"text": "on every door,",
+"s": 25.631,
+"e": 26.591
+},
+{
+"text": "and arrested",
+"s": 26.591,
+"e": 26.871
+},
+{
+"text": "the mayor.",
+"s": 26.871,
+"e": 27.673
+},
+{
+"text": "Where is your",
+"s": 27.673,
+"e": 28.173
+},
+{
+"text": "warrant?",
+"s": 28.173,
+"e": 29.028
+},
+{
+"text": "Voigt pointed",
+"s": 29.028,
+"e": 29.708
+},
+{
+"text": "at his",
+"s": 29.708,
+"e": 29.908
+},
+{
+"text": "soldiers.",
+"s": 29.908,
+"e": 30.768
+},
+{
+"text": "That was his",
+"s": 30.768,
+"e": 31.108
+},
+{
+"text": "warrant.",
+"s": 31.108,
+"e": 31.74
+},
+{
+"text": "Then he took",
+"s": 31.74,
+"e": 32.14
+},
+{
+"text": "over three",
+"s": 32.14,
+"e": 32.6
+},
+{
+"text": "thousand marks",
+"s": 32.6,
+"e": 33.34
+},
+{
+"text": "from the cash",
+"s": 33.34,
+"e": 33.98
+},
+{
+"text": "box,",
+"s": 33.98,
+"e": 34.8
+},
+{
+"text": "and signed the",
+"s": 34.8,
+"e": 35.38
+},
+{
+"text": "receipt with",
+"s": 35.38,
+"e": 35.94
+},
+{
+"text": "his prison",
+"s": 35.94,
+"e": 36.3
+},
+{
+"text": "warden's name.",
+"s": 36.3,
+"e": 37.366
+},
+{
+"text": "He sent the",
+"s": 37.366,
+"e": 37.746
+},
+{
+"text": "mayor to",
+"s": 37.746,
+"e": 38.126
+},
+{
+"text": "Berlin,",
+"s": 38.126,
+"e": 38.826
+},
+{
+"text": "told the rest",
+"s": 38.826,
+"e": 39.266
+},
+{
+"text": "to stand still",
+"s": 39.266,
+"e": 40.006
+},
+{
+"text": "for half an",
+"s": 40.006,
+"e": 40.526
+},
+{
+"text": "hour,",
+"s": 40.526,
+"e": 40.946
+},
+{
+"text": "and walked",
+"s": 40.946,
+"e": 41.126
+},
+{
+"text": "off.",
+"s": 41.126,
+"e": 41.727
+},
+{
+"text": "And the",
+"s": 41.727,
+"e": 41.887
+},
+{
+"text": "passport",
+"s": 41.887,
+"e": 42.127
+},
+{
+"text": "office was not",
+"s": 42.127,
+"e": 43.127
+},
+{
+"text": "even in that",
+"s": 43.127,
+"e": 43.687
+},
+{
+"text": "building.",
+"s": 43.687,
+"e": 44.318
+},
+{
+"text": "Ten days later",
+"s": 44.318,
+"e": 44.958
+},
+{
+"text": "he was caught.",
+"s": 44.958,
+"e": 46.098
+},
+{
+"text": "But the story",
+"s": 46.098,
+"e": 46.458
+},
+{
+"text": "went around",
+"s": 46.458,
+"e": 46.978
+},
+{
+"text": "the world,",
+"s": 46.978,
+"e": 47.638
+},
+{
+"text": "and even the",
+"s": 47.638,
+"e": 48.058
+},
+{
+"text": "Kaiser",
+"s": 48.058,
+"e": 48.298
+},
+{
+"text": "reportedly",
+"s": 48.298,
+"e": 48.778
+},
+{
+"text": "laughed.",
+"s": 48.778,
+"e": 49.713
+},
+{
+"text": "Nobody had",
+"s": 49.713,
+"e": 50.213
+},
+{
+"text": "asked who he",
+"s": 50.213,
+"e": 50.793
+},
+{
+"text": "was.",
+"s": 50.793,
+"e": 51.473
+},
+{
+"text": "In Prussia,",
+"s": 51.473,
+"e": 52.153
+},
+{
+"text": "a captain's",
+"s": 52.153,
+"e": 52.653
+},
+{
+"text": "coat was all",
+"s": 52.653,
+"e": 53.313
+},
+{
+"text": "the proof you",
+"s": 53.313,
+"e": 53.813
+},
+{
+"text": "needed.",
+"s": 53.813,
+"e": 54.381
+},
+{
+"text": "He got out",
+"s": 54.381,
+"e": 54.781
+},
+{
+"text": "early,",
+"s": 54.781,
+"e": 55.381
+},
+{
+"text": "and for years",
+"s": 55.381,
+"e": 55.881
+},
+{
+"text": "he posed for",
+"s": 55.881,
+"e": 56.641
+},
+{
+"text": "photos in the",
+"s": 56.641,
+"e": 57.401
+},
+{
+"text": "uniform.",
+"s": 57.401,
+"e": 58.165
+},
+{
+"text": "And today,",
+"s": 58.165,
+"e": 58.805
+},
+{
+"text": "a bronze",
+"s": 58.805,
+"e": 59.125
+},
+{
+"text": "statue of him",
+"s": 59.125,
+"e": 59.905
+},
+{
+"text": "stands guard",
+"s": 59.905,
+"e": 60.565
+},
+{
+"text": "outside the",
+"s": 60.565,
+"e": 61.185
+},
+{
+"text": "town hall he",
+"s": 61.185,
+"e": 61.785
+},
+{
+"text": "robbed.",
+"s": 61.785,
+"e": 62.395
+}
+]

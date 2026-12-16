@@ -276,6 +276,10 @@ Examples:
 - "Get the Complete Checklist"
 - "See Pricing for My Team"
 
+When the visitor arrives from a campaign, carry the same promise, audience qualifier, and offer terms into the hero. Put renewal terms, mandatory fees, or other conditions beside the decision they affect. Use a visible action label that describes the result and keep its text in the accessible name.
+
+For a short-form draft, use [the claim and conversion checks](references/claim-and-conversion-checks.md).
+
 ### On a Page You Build, the CTA Works
 
 When the deliverable is a built page (HTML, a component, a template), the primary CTA is a control a visitor can use: a link to the destination the brief or brand supplies (a URL, or `tel:` / `mailto:` when that is what the brief gives), or a form's own submit button. A placeholder (`#`, `example.com`, "TBD") is not a destination.
@@ -375,9 +379,8 @@ For headlines and CTAs, provide 2-3 options:
 - **copy-editing**: For polishing existing copy (use after your draft)
 - **cro**: If page structure/strategy needs work, not just copy
 - **emails**: For email copywriting
-- **popups**: For popup and modal copy
+- **better-writing** for interface labels, errors, and confirmations
+- **article-content** for a new long-form article or guide
 - **ab-testing**: To test copy variations
 
-**If the [designskills](https://github.com/zstvns/design-skills) library is installed**, hand off the visual work:
-
-- **web-design**: For designing and building the page from the finished copy
+- **landing-page** or **pricing-page** for the page structure

@@ -1,0 +1,141 @@
+{
+  "job": "Mount a 65 inch TV on drywall with an in-wall power kit",
+  "hook": [
+    "How to mount",
+    "A TV on the wall"
+  ],
+  "hook_seconds": 3.0,
+  "cover_at": 0.4,
+  "image_model": "higgsfield seedream_5_0_flash 2k (0.5 credits); start photo gpt_image_2_6 medium 1k (1 credit)",
+  "video_model": "higgsfield wan3_0 480p, no audio (0.75 credits per second)",
+  "steps": [
+    {
+      "photo": "photos/01.png",
+      "what": "wide: blank wall, walnut console, drill and mount box on it, TV box leaning on the right",
+      "prompt": "A real, unedited iPhone photo, vertical, taken by a handyman before a job. An ordinary lived-in living room in a suburban house. The camera faces a blank warm white painted drywall wall straight on, from standing height about 3 meters back, so the whole wall and the floor are in frame. Under the middle of the wall stands a low walnut TV console. On top of the console: a yellow and black cordless drill and a small unopened cardboard box for a TV wall mount. A large flat cardboard shipping box for a 65 inch TV leans against the wall to the right of the console. One white power outlet low on the wall above the console. Light oak floor, the corner of a grey sofa armrest in the bottom left corner, daylight from a window out of frame on the left, soft shadows. Nothing hangs on the wall: no TV, no art, no shelves. Phone camera look: 1x lens, slight noise, natural slightly cool white balance, not staged, not a render. No people, no text, no logos."
+    },
+    {
+      "photo": "photos/02.png",
+      "what": "wide: blue tape line with pencil marks, level on the console",
+      "edit": "a straight horizontal strip of blue painter's tape now runs across the empty wall, centered above the console, at about one third from the top of the photo, a little wider than the console. Two small pencil X marks are drawn on the tape where the studs are, about 40 cm apart, centered. A long silver aluminium bubble level lies flat on top of the console next to the drill."
+    },
+    {
+      "photo": "photos/03.png",
+      "what": "close (zoom.py crop of 02): two openings cut in the drywall, pieces and dust on the console",
+      "crop": {
+        "cx": 0.5,
+        "top": 0.255,
+        "width": 0.46
+      },
+      "edit": "two clean rectangular openings have been cut into the drywall, each about the size of a phone held sideways, with the dark empty wall cavity visible inside. The upper opening is exactly centered left to right, at the middle height of this photo. The lower opening is directly below the upper one, centered left to right, a hand width above the console top, to the right of the white outlet and not touching it; the outlet stays whole on the plain wall. The two cut-out drywall rectangles lie flat on the console next to the cardboard box, with a little white drywall dust on the console top."
+    },
+    {
+      "photo": "photos/04.png",
+      "what": "close: white in-wall power kit plates in both openings, cord plugged in",
+      "edit": "each of the two wall openings is now closed by a white plastic in-wall TV power kit plate that fits the opening exactly, screwed flush to the wall. The upper plate has a recessed white power outlet and a small brush grommet slot for cables. The lower plate has a recessed power inlet and a small brush grommet slot. A short black power cord runs from the lower plate down into the white wall outlet. The drywall pieces and the dust on the console are gone, the console top is clean."
+    },
+    {
+      "photo": "photos/05.png",
+      "what": "close: black wall bracket bolted on, tape gone, mount box open and empty",
+      "edit": "a black powder-coated steel TV wall mount bracket is now bolted flat to the wall, centered left to right, where the blue tape was: a wide flat wall plate with two horizontal rails and rows of slots, about 70 percent of the photo width and about one sixth of the photo height, held by four silver lag bolts. The blue tape and the pencil marks are removed. The upper white power plate stays fully visible just below the bracket. The cardboard box on the console is now open and empty, its flaps standing up."
+    },
+    {
+      "photo": "photos/06.png",
+      "what": "wide (zoom.py paste of 05 into 02, then edited): the TV hangs on the wall, screen off, boxes gone",
+      "paste": "05 into 02",
+      "edit": "a large 65 inch flat-screen TV with thin black bezels now hangs on the wall mount, centered left to right above the console, its screen black and switched off, with a soft reflection of the window light on the glass. The TV covers the black bracket and the upper white plate completely. The bottom edge of the TV is a little above the lower white plate, which stays visible. The two leftover pieces of blue tape on the wall are removed. The tall cardboard TV box on the right side and the small open box on the console are gone."
+    },
+    {
+      "photo": "photos/07.png",
+      "what": "wide: tools gone, soundbar, plant, books and candle on the console",
+      "edit": "the drill and the level are gone from the console. A slim black soundbar now sits on the console, centered under the TV. A small green plant in a white ceramic pot stands on the left end of the console, and two stacked hardcover books with a small candle on top sit on the right end. The black power cord is neatly tucked so it runs straight down behind the console."
+    },
+    {
+      "photo": "photos/08.png",
+      "what": "wide: TV on (mountain lake), warm afternoon light, candle lit",
+      "edit": "the TV is now switched on and shows a bright, sharp nature photo that fills the whole screen edge to edge: a turquoise mountain lake with pine trees and snowy peaks at sunrise. The light in the room is now warm late-afternoon sunlight from the window on the left, with a soft warm glow on the wall. The candle is lit."
+    }
+  ],
+  "clips": [
+    {
+      "from": 0,
+      "to": 1,
+      "seconds": 5,
+      "file": "clips/01.mp4",
+      "prompt": "Handheld phone video of a living room wall, the camera stays still with a little natural hand shake. A roll of blue painter's tape rolls across the wall by itself, laying a straight horizontal strip, and two small pencil X marks draw themselves on the tape. A long silver level slides onto the console by itself. Nobody is in the shot, no hands, no people. Real materials, realistic physics, smooth motion.",
+      "trim": [
+        0,
+        4.2
+      ]
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "seconds": 6,
+      "file": "clips/02.mp4",
+      "preview": true,
+      "prompt": "Handheld phone video. The camera walks slowly toward the wall and stops close to it. While it moves, two rectangular pieces of drywall cut themselves out of the wall and drop onto the console, leaving clean dark openings and a little white dust. Nobody is in the shot, no hands, no people. Real materials, realistic physics, smooth motion."
+    },
+    {
+      "from": 2,
+      "to": 3,
+      "seconds": 5,
+      "file": "clips/03.mp4",
+      "prompt": "Handheld phone video, close on the wall, the camera stays still with a little natural hand shake. Two white in-wall power kit plates fly in and press into the two wall openings by themselves and small screws spin in. Then a short black power cord slides out of the lower plate, curls down and its plug pushes itself into the white wall outlet right below it. The drywall pieces and the dust on the console slide off and disappear. Nobody is in the shot, no hands, no people. Real materials, realistic physics, smooth motion.",
+      "trim": [
+        0.3,
+        null
+      ],
+      "note": "take 2: take 1 (6 s) had the cord pop into place in the last half second",
+      "speed": 1.1
+    },
+    {
+      "from": 3,
+      "to": 4,
+      "seconds": 5,
+      "file": "clips/04.mp4",
+      "prompt": "Handheld phone video of a wall, the camera stays on the wall with a little natural hand shake. The flaps of the small cardboard box on the console fold open by themselves, a black steel TV wall mount bracket rises out of the box, floats up and presses flat against the wall, and four silver bolts spin into it by themselves. The blue tape peels off the wall by itself and drifts away. Nobody is in the shot, no hands, no people. Real materials, realistic physics, smooth motion."
+    },
+    {
+      "from": 4,
+      "to": 5,
+      "seconds": 6,
+      "file": "clips/05.mp4",
+      "preview": true,
+      "prompt": "Handheld phone video. The camera pulls back from the wall to show the whole room. A large flat-screen TV slides in from the right side of the frame, lifts up by itself and hooks onto the black wall bracket, settling flat against the wall and covering it. The empty cardboard box on the console folds flat and slides out of frame. Nobody is in the shot, no hands, no people. Real materials, realistic physics, smooth motion.",
+      "speed": 1.3
+    },
+    {
+      "from": 5,
+      "to": 6,
+      "seconds": 6,
+      "file": "clips/06.mp4",
+      "prompt": "Handheld phone video of a living room, the camera stays still with a little natural hand shake. The drill and the level slide off the console and out of frame by themselves. A slim black soundbar slides in and settles on the console under the TV, a small potted plant and a stack of books with a candle slide into place on the ends of the console. The black cord tucks itself neatly down. Nobody is in the shot, no hands, no people. Real materials, realistic physics, smooth motion.",
+      "trim": [
+        0.6,
+        4.2
+      ],
+      "speed": 1.15
+    },
+    {
+      "from": 6,
+      "to": 7,
+      "seconds": 6,
+      "file": "clips/07.mp4",
+      "prompt": "Handheld phone video of a living room, the camera stays still with a little natural hand shake. The TV switches on: the black screen lights up with a bright picture of a turquoise mountain lake. The sunlight from the window slowly turns warm and golden, and the candle on the console lights itself. Nobody is in the shot, no hands, no people. Smooth, realistic motion.",
+      "hold": 1.0,
+      "trim": [
+        0.3,
+        null
+      ],
+      "speed": 1.2
+    }
+  ],
+  "music": {
+    "file": "music/m_738.mp3",
+    "start": 0,
+    "lufs": -14,
+    "fade": 1.2,
+    "credit": "Mixkit, Hip Hop 02 (Mixkit free license)"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "slug": "smile",
+  "title": "He Practiced Smiling In The Mirror Every Morning 🪞",
+  "voice": {"narrator": "am_liam+am_puck", "quote": "am_puck:0.7+am_liam:0.3", "quote_speed": 0.9, "speed": 1.05, "gap": 0.14,
+            "max_pause": 0.3, "target_wpm": 200},
+  "caption_font": "sans",
+  "accent": "glowing red",
+  "accent_hue": 0,
+  "music": {"key": "C", "seed": 5, "hits": [4, 13, 15, 20],
+            "sfx": [{"word": "taps,", "type": "taps"}, {"word": "scrape.", "type": "scrape"}, {"word": "pulled", "type": "whoosh"}]},
+  "characters": {
+    "man": "the man: a thin office worker in his 30s with a long narrow face, a big hooked nose, heavy eye bags, neat dark hair parted on the left, a small dark mole on his left cheek, a white shirt and a dark tie",
+    "reflection": "his reflection: exactly the same man as in a mirror (hair parted on the right, the mole on his right cheek), with a frozen, too-wide grin",
+    "boss": "his boss: a heavyset bald man in his 50s with a round face, a thick mustache and a grey suit",
+    "coworker": "his coworker: a woman in her 30s with a short dark bob haircut and a cardigan"
+  },
+  "lines": [
+    {"say": "He practiced smiling in the bathroom mirror | every morning to look friendlier at work.", "shots": [
+      {"id": "d01", "draw": "Close-up of the man in his bathroom forcing a huge smile at the mirror, sweat on his forehead, tiled wall behind him.", "focus": [[0.5, 0.48], [0.5, 0.38]]},
+      {"id": "d02", "draw": "Over-the-shoulder shot from behind the man's head: in the bathroom mirror his reflection grins back, too wide.", "focus": [[0.56, 0.36], [0.45, 0.5]]}]},
+    {"say": "He would hold the widest smile he could | for exactly sixty seconds.", "shots": [
+      {"id": "d03", "draw": "Extreme close-up of the man's straining grin, every tooth showing, sweat drops, blush marks, wide bulging eyes.", "focus": [[0.5, 0.5], [0.5, 0.36]]},
+      {"id": "d04", "draw": "Macro shot of a plain wristwatch on his wrist, the second hand at the top. The watch face has tick marks only, no digits.", "focus": [[0.5, 0.48], [0.5, 0.48]]}]},
+    {"say": "After three weeks, | his coworkers said he looked happier than he had in years.", "shots": [
+      {"id": "d05", "draw": "Medium shot of the man at his office desk behind a computer monitor, grinning at nobody.", "focus": [[0.5, 0.4], [0.5, 0.55]]},
+      {"id": "d06", "draw": "Two-shot of his coworker and his boss smiling and nodding at him across the office.", "focus": [[0.3, 0.55], [0.72, 0.5]]}]},
+    {"say": "But one morning, | his reflection kept smiling after he stopped.", "shots": [
+      {"id": "d07", "draw": "Close-up of the man at the bathroom mirror with a tired, blank face, heavy eye bags.", "focus": [[0.5, 0.44], [0.5, 0.5]]},
+      {"id": "d08", "draw": "Over-the-shoulder shot: the man's head in the foreground, his reflection in the mirror still grinning widely while he is not.", "focus": [[0.4, 0.34], [0.55, 0.5]]}]},
+    {"say": "Only for a second.", "shots": [
+      {"id": "d09", "draw": "Extreme close-up of one of the man's eyes, bulging, a tiny pupil, a sweat drop next to it.", "focus": [[0.5, 0.5], [0.5, 0.5]]}]},
+    {"say": "He told himself he was tired, | so he tried it again.", "shots": [
+      {"id": "d10", "draw": "Close-up of the man with a tired face, eyes half closed, head tilted.", "focus": [[0.5, 0.44], [0.5, 0.55]]},
+      {"id": "d11", "draw": "Close-up of the man forcing a nervous smile again, sweating, eyes glancing sideways at the mirror frame.", "focus": [[0.46, 0.45], [0.5, 0.55]]}]},
+    {"say": "This time, it stopped smiling two full seconds after him.", "shots": [
+      {"id": "d12", "draw": "The mirror fills the frame: the reflection grins even wider and stares straight at the viewer; the back of the man's head is small in the corner.", "focus": [[0.5, 0.36], [0.5, 0.5]]}]},
+    {"say": "The next day, it was five.", "shots": [
+      {"id": "d13", "draw": "Close-up of the reflection inside the mirror frame, frozen grin, unblinking eyes, a streak of light across the glass.", "focus": [[0.5, 0.42], [0.5, 0.5]]}]},
+    {"say": "That weekend, he covered every mirror in the house with bath towels.", "shots": [
+      {"id": "d14", "draw": "Wide shot of a hallway wall with three mirrors of different sizes, each covered with a hanging bath towel.", "focus": [[0.5, 0.45], [0.3, 0.4]]}]},
+    {"say": "\"I'm done playing,\" he whispered.", "shots": [
+      {"id": "d15", "draw": "Close-up of the man whispering, angry brows, sweat.", "focus": [[0.5, 0.46], [0.5, 0.55]]}]},
+    {"say": "That night, | he heard tapping coming from under the bathroom towel.", "shots": [
+      {"id": "d16", "draw": "Top-down shot of the man lying in bed in the dark, the blanket pulled up, eyes wide open.", "focus": [[0.5, 0.4], [0.5, 0.55]]},
+      {"id": "d17", "draw": "The dark bathroom: the mirror above the sink covered by a towel.", "focus": [[0.5, 0.36], [0.5, 0.5]]}]},
+    {"say": "Three soft taps, | then a long scrape.", "shots": [
+      {"id": "d18", "draw": "Extreme close-up of the towel over the mirror: three fingertips push the cloth out from behind.", "focus": [[0.5, 0.45], [0.5, 0.45]]},
+      {"id": "d19", "draw": "Close-up of the man in the dark doorway, terrified, mouth open, sweat flying.", "focus": [[0.5, 0.45], [0.5, 0.55]]}]},
+    {"say": "He pulled the towel down.", "shots": [
+      {"id": "d20", "draw": "The towel falling away from the mirror with speed lines, the dark glass behind it.", "focus": [[0.5, 0.42], [0.5, 0.5]]}]},
+    {"say": "His reflection was already waiting, grinning, | with its palm pressed flat against the glass.", "shots": [
+      {"id": "d21", "draw": "Close-up of the reflection in the mirror with a huge grin, its pupils glowing red.", "focus": [[0.5, 0.42], [0.5, 0.5]]},
+      {"id": "d22", "draw": "Close-up of the reflection's open palm pressed flat against the inside of the glass, the grinning face behind it, pupils glowing red.", "focus": [[0.5, 0.42], [0.5, 0.3]]}]},
+    {"say": "It mouthed two words. | \"Switch places.\"", "shots": [
+      {"id": "d23", "draw": "Extreme close-up of the reflection's grinning mouth, every tooth, its pupils glowing red above.", "focus": [[0.5, 0.5], [0.5, 0.4]]},
+      {"id": "d24", "draw": "Split by the mirror's frame: on the left the man screaming in terror, on the right inside the glass his reflection grinning, pupils glowing red.", "focus": [[0.3, 0.42], [0.72, 0.42]]}]},
+    {"say": "The next morning, he went to work | smiling wider than he ever had.", "shots": [
+      {"id": "d25", "draw": "Wide shot of the man walking into the office with an enormous grin, coworkers' desks around him.", "focus": [[0.5, 0.36], [0.5, 0.5]]},
+      {"id": "d26", "draw": "Close-up of the man's enormous grin, his pupils faintly glowing red.", "focus": [[0.5, 0.44], [0.5, 0.5]]}]},
+    {"say": "His boss said he had never seen him so happy.", "shots": [
+      {"id": "d27", "draw": "Close-up of the boss smiling, a little unsure, one sweat drop.", "focus": [[0.5, 0.42], [0.5, 0.5]]}]},
+    {"say": "But his hair was parted on the other side now, | and the mole on his cheek had moved.", "shots": [
+      {"id": "d28", "draw": "Close-up of the top of the man's head: his hair is now parted on the right.", "focus": [[0.5, 0.36], [0.5, 0.5]]},
+      {"id": "d29", "draw": "Extreme close-up of his cheek: the small dark mole is now on his right cheek.", "focus": [[0.5, 0.5], [0.5, 0.5]]}]},
+    {"say": "At home, he uncovered every mirror | except the one in the bathroom.", "shots": [
+      {"id": "d30", "draw": "The hallway again: the three mirrors uncovered, the towels in a pile on the floor.", "focus": [[0.5, 0.45], [0.3, 0.4]]},
+      {"id": "d31", "draw": "The bathroom mirror taped shut with crossed strips of tape.", "focus": [[0.5, 0.4], [0.5, 0.5]]}]},
+    {"say": "He kept that one taped shut, | because every morning, | the man behind the glass was still practicing his smile.", "shots": [
+      {"id": "d32", "draw": "Extreme close-up of the tape strips over the dark glass.", "focus": [[0.5, 0.45], [0.5, 0.45]]},
+      {"id": "d33", "draw": "The taped mirror in the morning light, a narrow gap between two strips of tape.", "focus": [[0.5, 0.4], [0.5, 0.5]]},
+      {"id": "d34", "draw": "Through the gap in the tape: the real man trapped inside the glass (hair parted on the left, mole on his left cheek), tears running, forcing a trembling smile, both palms on the glass.", "focus": [[0.5, 0.42], [0.5, 0.55]]}]}
+  ]
+}

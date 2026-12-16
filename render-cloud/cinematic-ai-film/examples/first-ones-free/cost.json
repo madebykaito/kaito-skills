@@ -1,0 +1,20 @@
+{
+  "video_usd": 1.4,
+  "cast_usd": 0.03,
+  "stills_usd": 0.54,
+  "clips_usd": 0.75,
+  "music_usd": 0.08,
+  "paid_calls": 34,
+  "elevenlabs_chars": 130,
+  "film_seconds": 52.3,
+  "buckets": {
+    "video": {
+      "usd": 1.4,
+      "calls": 34
+    },
+    "research": {
+      "usd": 0.21,
+      "calls": 7
+    }
+  }
+}

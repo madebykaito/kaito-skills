@@ -1,0 +1,251 @@
+{
+ "title": "FIRST ONE'S FREE",
+ "logline": "A barber gives a soaked kid his first haircut for free. Twenty-two years later the kid comes back to the closing shop and gives the old man the same deal.",
+ "style": "Photoreal cinematic film still that fills the whole vertical frame edge to edge (no white or black borders, no letterbox, no picture inside a picture), shot on 35mm Kodak film with a 50mm lens, shallow depth of field, soft natural light, warm practical lamps, muted warm colors, gentle film grain, realistic skin with pores and fine lines, real ordinary faces, natural expressions, no makeup look. No text, no letters, no numbers, no signs with writing, no logos, no watermark.",
+ "motion_suffix": "Slow, subtle, realistic motion like a real film camera. Natural blinking and breathing. Mouths stay closed, nobody talks. Faces and clothes stay exactly the same as the first frame. No text appears.",
+ "cast_sheet": "A 2 by 2 grid of four separate head-and-shoulders portrait photos with thin white gaps between them, each on a plain warm grey studio backdrop, soft window light from the left, the face looking slightly off camera. Top left: BOY. Top right: MAN, the same person as BOY grown up, he must clearly be the same face: same eyes, same nose, same freckles, same scar. Bottom left: BARBER. Bottom right: OLD_BARBER, the same person as BARBER 25 years older, clearly the same face.",
+ "cast": {
+  "BOY": "an 8 year old boy, thin, dark brown messy hair, brown eyes, freckles across his nose, a small pale scar through his left eyebrow, an oversized faded red hoodie.",
+  "MAN": "a 30 year old man, the BOY grown up: dark brown hair neatly cut, brown eyes, faint freckles, the same small pale scar through his left eyebrow, short stubble, a charcoal wool coat over a white shirt.",
+  "BARBER": "a barber in his early 60s, olive skin, salt and pepper hair combed back, a thick grey mustache, kind tired eyes, a white shirt with rolled sleeves and a dark brown vest.",
+  "OLD_BARBER": "the same barber at 85: thin white hair, a white mustache, deeper wrinkles, a thinner face, reading glasses on a cord around his neck, a beige cardigan over a white shirt.",
+  "SHOP": "a tiny old-fashioned barbershop: one vintage red leather barber chair, a big mirror in a dark wooden frame, warm lamp light, a black and white checkered floor, rain on the front window."
+ },
+ "people": [
+  "BOY",
+  "MAN",
+  "BARBER",
+  "OLD_BARBER"
+ ],
+ "voices": {
+  "BARBER": {
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "name": "Bill",
+   "tags": "[warmly]"
+  },
+  "OLD_BARBER": {
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "name": "Bill",
+   "tags": "[tired, quiet]"
+  },
+  "MAN": {
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "name": "Will",
+   "tags": "[softly, holding back tears]"
+  }
+ },
+ "music": {
+  "prompt": "Instrumental only, no vocals. Slow, intimate, heartbreaking film score: a soft felt piano melody, warm cello and quiet strings that slowly swell, 68 bpm, gentle and hopeful at the end, like the score of a short film about a lifetime.",
+  "align": "end"
+ },
+ "shots": [
+  {
+   "id": "s01",
+   "secs": 3.2,
+   "cast": [
+    "BOY",
+    "SHOP"
+   ],
+   "image": "Night, heavy rain. Seen from INSIDE the barbershop through the rain-streaked front window: a small soaked boy stands outside on the sidewalk, close to the glass, looking in at the warm light. Raindrops and water streaks on the glass in the foreground, the boy's face lit warm from inside, the dark blue street behind him.",
+   "motion": "Rain streams down the glass, the boy blinks and shivers slightly, his breath fogs the glass a little.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s02",
+   "secs": 2.6,
+   "cast": [
+    "BOY"
+   ],
+   "image": "Extreme close-up of a small wet child's open palm holding three small coins, raindrops on the skin, the red hoodie sleeve at the edge of frame, night street lights blurred behind, warm light from a shop window on the hand.",
+   "motion": "Raindrops fall on the palm, the small fingers tremble slightly.",
+   "amb": "rain"
+  },
+  {
+   "id": "s03",
+   "secs": 3.0,
+   "cast": [
+    "BARBER",
+    "SHOP"
+   ],
+   "image": "Inside the empty barbershop at night: the barber sweeps cut hair from the checkered floor with a broom, he stops and looks up toward the front window, a gentle surprised look. The red chair and the mirror behind him, warm lamp light.",
+   "motion": "He stops sweeping and slowly lifts his head toward the window, his face softens.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s04",
+   "secs": 3.6,
+   "cast": [
+    "BOY"
+   ],
+   "line": {
+    "who": "BARBER",
+    "text": "You'll catch a cold out there. Come in."
+   },
+   "image": "Close-up of the soaked boy's face outside at night in the rain, wet hair stuck to his forehead, warm light from an opened door falls across his face, he looks up at someone just out of frame with shy hopeful eyes.",
+   "motion": "Rain falls, he looks up, blinks, a tiny shy smile starts. His lips stay closed.",
+   "amb": "rain"
+  },
+  {
+   "id": "s05",
+   "secs": 3.0,
+   "cast": [
+    "BOY",
+    "BARBER",
+    "SHOP"
+   ],
+   "image": "Wide shot from behind the red barber chair: the small boy sits in the big chair under a black cape that is far too big for him, his feet dangle high above the footrest. The barber stands behind him. Both are seen from the front in the big mirror, warm lamp light.",
+   "motion": "The barber settles the cape on the boy's shoulders, the boy's dangling feet swing a little.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s06",
+   "secs": 3.2,
+   "cast": [
+    "BOY",
+    "BARBER"
+   ],
+   "line": {
+    "who": "BARBER",
+    "text": "First one's free."
+   },
+   "image": "Close-up of hands only, no faces: the boy's small hand holds out three coins on an open palm under the black cape; the barber's big older hand gently closes the small fingers over the coins. Warm lamp light, shallow depth of field.",
+   "motion": "The big hand slowly folds the small fingers closed over the coins and rests on them for a moment.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s07",
+   "secs": 2.6,
+   "cast": [
+    "BARBER"
+   ],
+   "image": "Close-up of the barber's face reflected in the mirror, a small warm smile under his grey mustache, he holds a comb and scissors near the boy's dark hair, which is soft and out of focus in the foreground.",
+   "motion": "He snips gently with the scissors and smiles to himself.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s08",
+   "secs": 3.6,
+   "still": true,
+   "cast": [
+    "BOY",
+    "MAN"
+   ],
+   "image": "Close-up of the corner of the old wooden mirror frame: a row of five faded instant photos tucked into the frame, each one shows the same boy with freckles and a small scar sitting in the same red barber chair, getting older in each photo: about 8, 11, 14, 17 and 21 years old. Warm lamp light, shallow depth of field, the photos slightly curled and sun faded.",
+   "move": "push",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s09",
+   "secs": 3.2,
+   "cast": [
+    "MAN",
+    "SHOP"
+   ],
+   "card": "twenty-two years later",
+   "image": "Night, rain, many years later. The same tiny barbershop from the outside, its paint faded, the lights dim, cardboard boxes stacked inside the window, a plain white paper sheet taped on the glass. A man in a charcoal wool coat stands at the door under the rain, looking in.",
+   "motion": "Rain falls, the man stands still, then slowly reaches for the door handle.",
+   "amb": "rain"
+  },
+  {
+   "id": "s10",
+   "secs": 3.0,
+   "cast": [
+    "OLD_BARBER",
+    "SHOP"
+   ],
+   "image": "Inside the half-packed empty barbershop: the old barber sits alone in his own red barber chair, cardboard boxes around him, he stares at the floor, one lamp on, the big mirror behind him.",
+   "motion": "He sits very still, breathing slowly, then lifts his eyes toward the door.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s11",
+   "secs": 3.4,
+   "cast": [
+    "MAN"
+   ],
+   "line": {
+    "who": "OLD_BARBER",
+    "text": "We're closed, son."
+   },
+   "image": "Close-up of the man in the doorway at night, rain behind him, warm lamp light on his face, his eyes wet, looking at someone inside with a quiet, emotional look. The small scar through his left eyebrow is visible.",
+   "motion": "He swallows, his eyes glisten, he holds the look. His lips stay closed.",
+   "amb": "rain"
+  },
+  {
+   "id": "s12",
+   "secs": 3.0,
+   "cast": [
+    "MAN"
+   ],
+   "line": {
+    "who": "MAN",
+    "text": "I know. Sit down."
+   },
+   "image": "Close-up of hands only: the man's hands, the charcoal coat sleeve, pick up an old pair of steel scissors and a black comb from a worn wooden counter, warm lamp light.",
+   "motion": "His hands lift the scissors and the comb slowly from the counter.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s13",
+   "secs": 3.2,
+   "cast": [
+    "MAN",
+    "OLD_BARBER",
+    "SHOP"
+   ],
+   "image": "Wide shot from behind the red barber chair: the old barber sits in the chair under a black cape, the man stands behind him gently combing his thin white hair. Both are seen from the front in the big mirror, boxes in the background, warm lamp light.",
+   "motion": "The man combs the white hair slowly and carefully, the old man watches him in the mirror.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s14",
+   "secs": 3.2,
+   "cast": [
+    "OLD_BARBER",
+    "MAN"
+   ],
+   "line": {
+    "who": "OLD_BARBER",
+    "text": "How much do I owe you?"
+   },
+   "image": "Close-up of hands only, no faces: the old barber's thin wrinkled hand holds out three coins on an open palm from under the black cape; the younger man's hand gently closes the old fingers over the coins. Warm lamp light, shallow depth of field.",
+   "motion": "The younger hand slowly folds the old fingers closed over the coins and rests on them.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s15",
+   "secs": 3.8,
+   "cast": [
+    "OLD_BARBER"
+   ],
+   "line": {
+    "who": "MAN",
+    "text": "First one's free."
+   },
+   "image": "Close-up of the old barber's face in the mirror, his eyes filling with tears, his lips trembling into a small smile as he recognizes someone, warm lamp light, soft background.",
+   "motion": "His eyes fill with tears and he slowly smiles, a single tear runs down. His lips stay closed.",
+   "amb": "rain-in"
+  },
+  {
+   "id": "s16",
+   "secs": 4.5,
+   "still": true,
+   "cast": [
+    "MAN",
+    "OLD_BARBER"
+   ],
+   "title": true,
+   "image": "Close-up of the corner of an old wooden mirror frame in a barbershop, warm lamp light, shallow depth of field. Tucked into the frame is a row of faded old instant photos of a freckled boy growing up in a red barber chair. At the end of the row is one new, bright instant photo: it shows MAN standing behind OLD_BARBER, who sits in the red barber chair under a black cape, both smiling at the camera.",
+   "move": "pull",
+   "amb": "rain-in"
+  }
+ ],
+ "refs": {
+  "BOY": "refs/boy.png",
+  "MAN": "refs/man.png",
+  "BARBER": "refs/barber.png",
+  "OLD_BARBER": "refs/old_barber.png"
+ },
+ "cover": "s15",
+ "title_y": 1630
+}

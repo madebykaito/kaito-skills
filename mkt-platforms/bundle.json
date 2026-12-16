@@ -1,0 +1,16 @@
+{
+  "name": "mkt-platforms",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"github","domain":"go-to-market","use":"improve GitHub repo discovery, README and topics"},
+    {"name":"grokipedia-recommendations","domain":"go-to-market","use":"draft factual correction requests for Grokipedia"},
+    {"name":"linkedin-posts","domain":"go-to-market","use":"write organic LinkedIn posts and PDF carousels"},
+    {"name":"medium-posts","domain":"go-to-market","use":"write and cross-post Medium stories with canonicals"},
+    {"name":"pinterest-posts","domain":"go-to-market","use":"create Pinterest Pins and boards for visual search"},
+    {"name":"reddit-posts","domain":"go-to-market","use":"write organic Reddit posts and comments within rules"},
+    {"name":"tiktok-captions","domain":"go-to-market","use":"write TikTok scripts and SEO captions for reach"},
+    {"name":"twitter-x-posts","domain":"go-to-market","use":"write X posts, threads and build-in-public updates"},
+    {"name":"youtube-seo","domain":"go-to-market","use":"optimize YouTube titles, thumbnails and chapters"}
+  ]
+}

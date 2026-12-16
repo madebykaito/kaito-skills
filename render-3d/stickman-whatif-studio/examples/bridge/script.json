@@ -1,0 +1,62 @@
+{
+ "title": "Why Soldiers Break Step on Bridges",
+ "voice": "am_liam+am_puck",
+ "speed": 1.22,
+ "pause": 0.08,
+ "lines": [
+  {
+   "text": "Soldiers are ordered to stop marching in step whenever they cross a bridge, because of one day in 1831."
+  },
+  {
+   "text": "You see, seventy-four soldiers were marching home across a fancy iron chain bridge."
+  },
+  {
+   "text": "Then they felt it. The whole bridge was bouncing, perfectly in time with their boots."
+  },
+  {
+   "text": "And instead of slowing down, they loved it."
+  },
+  {
+   "text": "Somebody started whistling a marching tune, and they stomped along to make it bounce even more."
+  },
+  {
+   "text": "Left! Right! Left! Right!",
+   "voice": "bm_george",
+   "speed": 1.15,
+   "who": "sergeant"
+  },
+  {
+   "text": "What nobody knew was that one chain was held down by a single badly made bolt."
+  },
+  {
+   "text": "And every stomp yanked it a little harder."
+  },
+  {
+   "text": "Then, with a loud crack, it snapped."
+  },
+  {
+   "text": "An iron column toppled, and one corner of the bridge dropped into the river, throwing about forty soldiers off."
+  },
+  {
+   "text": "Luckily, the water was only two feet deep, and nobody died."
+  },
+  {
+   "text": "Every bridge has a rhythm it likes to swing at, and seventy-four men stepping together kept pushing it in time."
+  },
+  {
+   "text": "So the army made a new rule. When you reach a bridge, break step."
+  },
+  {
+   "text": "There's still a sign on London's Albert Bridge telling all troops to break step."
+  },
+  {
+   "text": "Then in 2000, London opened a new footbridge, and on day one, it started to wobble."
+  },
+  {
+   "text": "Ninety thousand people crossed it, and without noticing, they fell into step with the sway."
+  },
+  {
+   "text": "Two days later it was shut for almost two years, because you can tell soldiers to break step, but not ninety thousand strangers."
+  }
+ ]
+}

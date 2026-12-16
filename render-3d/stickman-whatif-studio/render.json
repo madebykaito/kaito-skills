@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "use": "make a stickman what-if explainer in Blender",
+  "engine": "blender",
+  "needs": ["blender", "python3", "ffmpeg"],
+  "accounts": [],
+  "setup": "python3 kit/setup.py",
+  "story": "story/ with script.json, cast.json and scene.py (copy examples/bridge); PY and BLENDER are the python and blender paths in kit/env.json",
+  "render": "PY kit/chars.py {story} && PY kit/voice.py {story} && BLENDER -b --factory-startup --python kit/render.py -- {story} && PY kit/finish.py {story} --out {out}/final.mp4",
+  "draft": "PY kit/chars.py {story} && PY kit/voice.py {story} && BLENDER -b --factory-startup --python kit/render.py -- {story} --preview && PY kit/finish.py {story} --out {out}/draft.mp4",
+  "proof": {
+    "cmd": "sh kit/proof.sh",
+    "out": "proof.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": ["explainer", "history", "story", "comedy"],
+  "look": "flat white-headed stick people in saturated 3D sets, fast moving camera, white captions"
+}

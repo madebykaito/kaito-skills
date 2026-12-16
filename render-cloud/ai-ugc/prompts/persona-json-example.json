@@ -1,0 +1,137 @@
+{
+ "meta": {
+  "purpose": "IDENTITY image of an invented person: the look (kind of setting, camera, light, colour) is read from a real reference photo, the person exists only in 'subject'",
+  "persona": "persona A, about 24",
+  "aspect_ratio": "9:16",
+  "style": "real unedited phone front-camera selfie",
+  "look_reference": "<link to the real photo you took the look from, for your notes only>",
+  "look_reference_note": "look only (setting type, camera, light, colour); the person in the photo was not described or copied"
+ },
+ "subject": "An invented woman who looks about 21, Black American. Medium-deep warm brown skin, even and healthy with a natural soft sheen on the forehead and nose. Shoulder-length natural 3C curls, dark brown with slightly lighter sun-faded ends, defined but a little frizzy, parted on the side. Full natural brows, soft and unshaped. Large dark-brown almond eyes, natural short lashes. Rounded button nose. Full lips in their natural brown-rose matte colour. High round cheeks with a dimple low on her left cheek that shows even at rest, soft heart-shaped jaw. One small flat beauty mark on her right cheekbone. Small plain gold stud in each ear. She is genuinely good-looking in a real, girl-next-door way, the kind of face people stop scrolling for: clear healthy bare skin, bright rested eyes, well-proportioned features, yet an actual person and not a model. Only the marks named here, no others.",
+ "scene": {
+  "setting": "front seat of a parked car in the late afternoon, engine off",
+  "background": "dark charcoal headliner filling the top of the frame, grey cloth seat and headrest behind, a small strip of rear side window showing bright green foliage, the back seat in deep shade",
+  "props": "seat belt across the chest"
+ },
+ "camera": {
+  "device": "phone front camera, an ordinary selfie",
+  "lens_feel": "wide front lens about 40 cm away, mild wide-angle stretch, deep focus",
+  "angle": "phone at eye level, pointing straight at the face",
+  "framing": "vertical 9:16, head and shoulders: the whole head inside the frame with a little room above the hair, face in the upper-middle, hair visible at both sides, shoulders and upper chest in the bottom third"
+ },
+ "pose": {
+  "posture": "upright and relaxed, head straight and square to the lens, shoulders level-ish, not posed",
+  "hands": "out of frame; one shoulder slightly raised from holding the phone",
+  "expression": "rested and at ease, mouth closed with lips together, the faintest friendly hint at the corners of the mouth, eyes looking straight into the lens, brows relaxed; nothing in front of the face"
+ },
+ "wardrobe": {
+  "type": "plain heather-grey ribbed tank under an open, washed olive overshirt",
+  "note": "ordinary everyday clothes, slightly rumpled, no logos or print"
+ },
+ "lighting": {
+  "sources": "low direct sun coming through the windscreen and side window; no artificial light",
+  "direction": "warm sun from the front and low on one side: face evenly and softly lit, the ends of the hair and one shoulder caught by a hard orange sun patch",
+  "colour_temperature": "about 4300K, golden late-afternoon",
+  "contrast": "medium-high: bright warm subject against a dark interior"
+ },
+ "colour_grading": {
+  "overall_cast": "warm golden subject against a neutral near-black car interior; plain ungraded phone colour",
+  "shadow_tint": "neutral charcoal going slightly warm (#1f1d1c to #3a3836)",
+  "highlight_tint": "orange-gold where direct sun hits (#d98a45 to #f1c08a)",
+  "saturation": "medium, about 35 percent, concentrated in skin and sunlit hair",
+  "black_level": "deep but not crushed interior blacks, sun patch near clipping",
+  "palette": [
+   {
+    "hex": "#262423",
+    "where": "headliner, the dominant background"
+   },
+   {
+    "hex": "#5c5b59",
+    "where": "seat cloth in light"
+   },
+   {
+    "hex": "#3a3836",
+    "where": "seat in shade"
+   },
+   {
+    "hex": "#d98a45",
+    "where": "sun patch on hair ends and shoulder"
+   },
+   {
+    "hex": "#f1c08a",
+    "where": "brightest sunlit edge"
+   },
+   {
+    "hex": "#cf9a7c",
+    "where": "sunlit skin mid-tone"
+   },
+   {
+    "hex": "#7f9c4e",
+    "where": "foliage in the rear window"
+   },
+   {
+    "hex": "#d9d8d4",
+    "where": "pale fabric in light"
+   }
+  ]
+ },
+ "skin": "bare skin with no makeup, healthy and rested, exactly as described in subject, seen through this photo's light and colour cast (a camera cast, not blush); natural matte lips; real but gentle texture, not retouched and not exaggerated",
+ "imperfections": [
+  "a real phone front-camera photo, slightly soft: fine detail a little smeared, no crisp individual eyelashes or pores",
+  "fine sensor noise in the mid-tones and shadows",
+  "focus slightly imperfect",
+  "slightly crooked hand-held framing",
+  "her hair slightly untidy with a few flyaways",
+  "background ordinary and unstyled"
+ ],
+ "negative": [
+  "burned-in captions or any text",
+  "subtitles",
+  "emoji",
+  "watermark",
+  "logos",
+  "any readable letters, signage, labels, posters, screens with text",
+  "phone interface",
+  "blush",
+  "pink cheeks from makeup",
+  "lip gloss",
+  "glossy lips",
+  "eyeliner",
+  "false lashes",
+  "filled or laminated brows",
+  "contour",
+  "makeup glow",
+  "airbrushed or plastic skin",
+  "beauty filter",
+  "perfectly symmetrical face",
+  "runway-model or editorial look",
+  "posed head tilt",
+  "duck face or pout",
+  "grey or teal 'AI' colour grade",
+  "HDR halos",
+  "studio or ring light",
+  "rim light",
+  "shallow depth of field bokeh",
+  "DSLR look",
+  "crisp razor-sharp detail",
+  "film grain",
+  "vignette",
+  "extra fingers",
+  "fused or deformed hands",
+  "oversized hand or arm near the lens",
+  "hand covering the face",
+  "a phone visible in frame",
+  "mirror selfie",
+  "other people",
+  "harsh ID-photo look",
+  "tired or ill look",
+  "extra moles, spots, scars or blemishes that are not named in the subject",
+  "styled salon hair",
+  "glam look",
+  "hands in frame",
+  "open mouth",
+  "smile showing teeth",
+  "sunglasses or anything covering the face",
+  "head cropped at the top"
+ ]
+}

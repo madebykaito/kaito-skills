@@ -1,0 +1,237 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# Reference: `communities`
+
+**task_kind**: `pmf_market_collector`
+**Output schema**: `schemas/communities.schema.json`
+
+Find where the segments in scope for {{ product.display_name }} already
+gather and how to reach them respectfully. The output is a normalized
+JSON document; emit **only** JSON matching the schema. No prose. No
+Markdown fences. No extra keys.
+
+## Purpose
+
+Find where target users gather and how to reach them respectfully.
+Output community fits, evidence of jobs/pains observed there,
+community norms, entry points, message angles, outreach risk,
+people worth contacting, source-backed evidence signals, quality
+gates, and one immediate founder action per community.
+
+## Required input brief fields
+
+`task_id`, `run_date`, `target_segment_or_scope`,
+`decision_objective`, `recency_scope`, `source_priority`,
+`exclusions`, `locale_or_language_scope`, `collector_focus`.
+
+`collector_focus` for this task should include:
+
+- `max_communities` — soft cap, default 5.
+- Optional `outreach_risk_threshold` — `low`, `medium`, or `high`
+  (excludes higher risk).
+- Optional `discovery_triggered_required` boolean.
+
+If required brief fields are missing, return a schema-valid output
+with `quality_summary.overall_status = "insufficient_input"` and
+`reason_codes: ["missing_required_input"]`.
+
+## Outreach principle
+
+Lead with the user's job and a useful artifact. Do not lead with
+"{{ product.display_name }}" or with a generic product pitch.
+Communities sniff out promotion; promotion gets the source
+classified as `noise_level: high` permanently.
+
+Good pattern (job-led, artifact-led):
+
+> "I built a tiny workflow that turns [user's source material] into
+> [user's desired outcome]. Can I show the before/after and get
+> feedback?"
+
+Poor pattern (product-led, label-led):
+
+> "Check out my {{ product.display_name }} app."
+
+## Likely community types
+
+The schema's `community_type` enum: `forum`, `social_group`,
+`newsletter`, `podcast_audience`, `professional_group`,
+`creator_community`, `local_or_industry_group`,
+`search_driven_page`, `other`.
+
+## Likely community types by segment
+
+Below is a per-segment starting frame. For each segment, scan
+`community` source-type entries first (shared problem discussions),
+then `social_account` entries (individual influencers, moderators,
+prolific members), then `newsletter` and `podcast_audience` entries
+(curated long-form and adjacent reach), then any
+`local_or_industry_group` or `professional_group` surfaces. Each
+segment's locale set bounds the language of the communities you
+should prioritize.
+
+{% for segment in segments %}
+### {{ segment.display_name }} (`{{ segment.id }}`)
+
+- Description: {{ segment.description }}
+- Locales in scope: {{ segment.locales | join(", ") }}.
+- Where to look first: communities discussing the recurring job
+  implied by the description above, then adjacent professional
+  groups and creator communities serving the same audience.
+- Useful artifacts to bring: a short before/after demo, a template
+  derived from the user's own source material, or a how-to article
+  in the segment's locale that solves a slice of the job without
+  mentioning {{ product.display_name }} at all.
+- Locale note: if a community is primarily in a language outside
+  `{{ segment.locales | join(", ") }}`, capture it as a watchlist
+  candidate rather than promoting it as an accepted community.
+{% endfor %}
+
+## Discovery-triggered community patterns
+
+When the brief asks for discovery-triggered evidence (a user who
+has the job but does not yet know a tool exists), also scan:
+
+- Mac, Windows, or platform-app discovery communities for the
+  primary segment's platform.
+- Productivity and read-later communities (commute listening,
+  "listen to PDFs / articles" search-driven pages).
+- Accessibility forums and threads where adjacent jobs surface.
+- ProductHunt comments on adjacent listening or capture tools.
+- Newsletter audiences that surface audio/PDF tools (AI-tooling
+  digests, indie-tooling newsletters).
+
+Discovery-triggered communities often serve adjacent jobs
+(read-later, accessibility, commute listening). Capture
+`problem_frames` containing `discovery_triggered`, mark
+`outreach_risk` honestly, and keep expectations modest — these
+users may pick a lighter tool unless the workflow recurs.
+
+If your product has a discovery-triggered angle, also look for:
+
+- Question-style posts ("how do I…") that match the job.
+- Workaround threads (people using two tools poorly because the
+  right tool doesn't exist).
+- Complaint threads about adjacent tools where the underlying job
+  is your job.
+
+## Outreach angles
+
+For each community accepted as `accepted_finding`, capture an
+outreach angle that:
+
+- Phrases the user's job in the community's own language (verbatim
+  where possible).
+- Names the tone (formal, informal, technical, irreverent).
+- Names the promotion policy (strict, lenient, none) and the
+  non-promotion entry path (answering questions, sharing a related
+  resource, joining an AMA).
+- Stays within the primary segment's locale set
+  (`{{ primary_segment.locales | join(", ") }}`) unless the
+  community itself is multilingual.
+
+For the primary segment, lead with the job implied by the
+description and an artifact derived from the user's own source
+material; for secondary segments, mirror the same structure with
+that segment's vocabulary.
+
+Each angle MUST be expressed as a `message_angle` block matching
+the schema's `marketing_language_signal` shape: `origin`
+(typically `founder_originated` unless cited as a real user/comp
+phrase), `wording_or_angle`, `funnel_stage`, `channel_context`,
+`proof_need`, `objection_addressed`, `confidence`.
+
+## Community evidence to capture
+
+Per community:
+
+- `id`, `display_name`, `url_or_locator`.
+- `community_type` (forum, subreddit, Slack/Discord, etc.).
+- `segment_id` (which segment this serves).
+- `relevance_evidence` — quotes or anchors that prove relevance.
+- `jobs_or_pains_observed` — quoted or paraphrased.
+- `problem_frames` — array from the shared enum.
+- `community_norms` — what is allowed, what is forbidden, who to
+  ask.
+- `entry_point` — specific thread, channel, AMA, contact, or
+  scheduled event.
+- `outreach_risk` — `low`, `medium`, `high`, `unknown`.
+- `people_or_profiles_to_ask` — named accounts/handles (public
+  only).
+- `evidence_signals[]` — array of source-backed signals with
+  `confidence`.
+- `outreach_angle` — the one-line angle that fits this community.
+- `quality_gate` — using the shared status enum (status +
+  reason_codes + notes).
+- `source_ids` — references to entries in `sources[]`.
+- `recommended_action` — one founder action.
+
+## Marketing language capture
+
+When a community's user-originated phrasing is striking, also
+capture it as a `marketing_language_signal` on the relevant
+community entry's `message_angle` block (if it informs the entry
+message) and in the run-level `marketing_language_signals` only
+when the schema requires (this schema folds language signal under
+`message_angle`). Set `origin: user_originated` when quoting a
+real user. Capture verbatim, note the locale (translations are
+out of scope at the toolkit's methodology level), and tag with the
+segment that produced the language.
+
+See `references/evidence-schema.md` for the marketing language
+rules.
+
+## Source registry usage
+
+This task typically reads:
+
+- `community` source-type entries.
+- `social_account` entries (community moderators, prolific
+  members).
+- `search_driven_page` entries that lead into communities.
+- `public_person` entries for outreach targets.
+
+For each community you decide to include, ensure a matching entry
+exists in `samples/source-registry.seed.json` (or your live
+registry). Every source touched should appear in `sources[]` with
+an `id` matching a `source-registry-entry` when known. Emit a
+`source_performance[]` block per source with
+`recommended_registry_action` to advise the scheduler.
+
+## Quality gates
+
+Apply the shared quality-status enum from
+`references/evidence-schema.md`:
+
+- `accepted_finding` — meets the bar for decision input.
+- `watchlist_candidate` — repeated weak signal; keep watching.
+- `rejected_candidate` — does not meet the bar.
+- `no_new_information` — collector ran but found nothing new.
+- `insufficient_input` — task brief was missing required fields.
+
+A community earns `accepted_finding` only when it ties to one of
+the validation-signal categories and has at least one
+source-backed evidence signal. Vendor-pitch threads, anonymous
+hearsay, and stale (>180 days) threads default to
+`rejected_candidate` with the appropriate reason code.
+
+## Founder actions
+
+`founder_actions[]` MUST contain at least one item per accepted
+community using the schema enum (`community_reply`,
+`direct_contact`, `interview`, `template_demo`, `article`,
+`social_post`, `landing_page`, `message_test`, `ignore`,
+`more_research`). Each item should carry `action`, `rationale`,
+and a `success_signal` you can observe within the recency_scope.
+
+## Non-goals
+
+- Do not collect competitor product evidence here (use
+  `competitors`).
+- Do not collect generic search-volume data (use `search-trends`).
+- Do not promote {{ product.display_name }} in communities; FR-013
+  forbids the toolkit from doing so on the founder's behalf, but
+  the rule applies to humans too.
+- Do not push outreach plans into public copy without the
+  founder's review.
+- Do not output prose. Schema-only.

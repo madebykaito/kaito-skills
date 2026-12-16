@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "use": "make a 7-second seamless looping cartoon Short",
+  "engine": "canvas",
+  "needs": ["python3", "playwright", "chrome"],
+  "accounts": [],
+  "setup": "python3 scripts/setup.py",
+  "story": "<folder>/loop.json plus <folder>/loop.html: python3 scripts/new_loop.py <folder> --title \"...\" copies the blob template, then loop.json holds the beats and sound cues and loop.html draws draw(t)",
+  "render": "PY=${PY:-python3}; \"$PY\" scripts/make.py --folder \"$(dirname {story})\" && \"$PY\" scripts/seam_check.py --folder \"$(dirname {story})\" && cp -R \"$(dirname {story})/out/.\" {out}/",
+  "draft": null,
+  "proof": {
+    "cmd": "PY=${PY:-python3}; W=\"${KIT_OUT:-out}/blob\"; rm -rf \"$W\" && mkdir -p \"$W\" && cp -R examples/blob/. \"$W\" && \"$PY\" scripts/make.py --folder \"$W\" && \"$PY\" scripts/seam_check.py --folder \"$W\"",
+    "out": "blob/out/loop.mp4"
+  },
+  "voice": "none",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": ["loop", "comedy", "story"],
+  "look": "One chunky toy-like character on a flat colour set, canvas-drawn, with synthesized pop and whoosh sounds."
+}

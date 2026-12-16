@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "use": "make a 50 second lecture-style explainer reel with a teacher",
+  "engine": "canvas",
+  "needs": ["python3", "node", "npm", "chrome", "ffmpeg"],
+  "accounts": [],
+  "setup": "sh scripts/setup.sh <work>",
+  "story": "<work>/story.json (copy examples/claude_skills_story.json; the shape is in explainer_prompt.md)",
+  "render": "sh scripts/make.sh \"$(dirname {story})\" {out}",
+  "draft": null,
+  "proof": {
+    "cmd": "sh scripts/proof.sh",
+    "out": "claude_skills.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": ["explainer", "tutorial", "product-demo", "loop"],
+  "look": "Cream paper, Anton titles, halftone wipes, cards and stamps, a lip-synced cartoon teacher bottom right"
+}

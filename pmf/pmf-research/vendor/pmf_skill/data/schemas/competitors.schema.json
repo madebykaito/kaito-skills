@@ -1,0 +1,1023 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PMF Competitors Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run",
+    "quality_summary",
+    "sources",
+    "competitors",
+    "differentiator_hypotheses",
+    "belief_updates",
+    "hypotheses_to_validate",
+    "source_performance",
+    "founder_actions"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "run": {
+      "$ref": "#/$defs/run"
+    },
+    "quality_summary": {
+      "$ref": "#/$defs/quality_summary"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "competitors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "alternative_category",
+          "audience_profile",
+          "jobs_to_be_done",
+          "positioning",
+          "pricing_or_packaging",
+          "distribution_channels",
+          "success_signals",
+          "failure_signals",
+          "user_complaints",
+          "parity_decisions",
+          "voice_capability_signals",
+          "marketing_language_signals",
+          "outreach_signals",
+          "pmf_proxy_signals",
+          "gap_analysis",
+          "product_advantages",
+          "product_blockers",
+          "quality_gate",
+          "source_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "alternative_category": {
+            "type": "string",
+            "enum": [
+              "ai_audio_studio",
+              "ai_voice_tts_platform",
+              "ai_reader_app",
+              "read_later_audio_tool",
+              "document_to_audio_overview",
+              "podcast_or_video_production_tool",
+              "elearning_voiceover_tool",
+              "built_in_platform_tool",
+              "generic_ai_plus_tts_workflow",
+              "manual_service",
+              "other"
+            ]
+          },
+          "audience_profile": {
+            "$ref": "#/$defs/audience_profile"
+          },
+          "jobs_to_be_done": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "positioning": {
+            "type": "string"
+          },
+          "pricing_or_packaging": {
+            "type": "string"
+          },
+          "distribution_channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "success_signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/competitor_signal"
+            }
+          },
+          "failure_signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/competitor_signal"
+            }
+          },
+          "user_complaints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/competitor_signal"
+            }
+          },
+          "parity_decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/parity_decision"
+            }
+          },
+          "voice_capability_signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/voice_capability_signal"
+            }
+          },
+          "marketing_language_signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/marketing_language_signal"
+            }
+          },
+          "outreach_signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/outreach_signal"
+            }
+          },
+          "pmf_proxy_signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/pmf_proxy_signal"
+            }
+          },
+          "gap_analysis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/gap_analysis_item"
+            }
+          },
+          "product_advantages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "product_blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quality_gate": {
+            "$ref": "#/$defs/quality_gate"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "differentiator_hypotheses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/differentiator_hypothesis"
+      }
+    },
+    "belief_updates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/belief_update"
+      }
+    },
+    "hypotheses_to_validate": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hypothesis"
+      }
+    },
+    "source_performance": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source_performance"
+      }
+    },
+    "founder_actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/founder_action"
+      }
+    },
+    "_meta": {
+      "type": "object",
+      "description": "Ownership marker written by pmf-skill. Optional; consumers may ignore."
+    }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "run_date",
+        "task",
+        "task_kind",
+        "target_segment_or_scope",
+        "decision_objective",
+        "recency_scope",
+        "locale_or_language_scope",
+        "assumptions"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "run_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "task": {
+          "type": "string",
+          "const": "competitors"
+        },
+        "task_kind": {
+          "type": "string",
+          "const": "pmf_market_collector"
+        },
+        "target_segment_or_scope": {
+          "type": "string"
+        },
+        "decision_objective": {
+          "type": "string"
+        },
+        "recency_scope": {
+          "type": "string"
+        },
+        "locale_or_language_scope": {
+          "type": "string"
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "url",
+        "source_type",
+        "observed_date",
+        "notes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_type": {
+          "type": "string"
+        },
+        "observed_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "audience_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stated_audiences",
+        "inferred_audiences",
+        "age_or_cohort_signals",
+        "user_problems",
+        "copy_claims",
+        "feature_promises",
+        "marketing_channels",
+        "strategic_wedge",
+        "product_overlap",
+        "confidence"
+      ],
+      "properties": {
+        "stated_audiences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inferred_audiences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "age_or_cohort_signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claim",
+              "basis"
+            ],
+            "properties": {
+              "claim": {
+                "type": "string"
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "source_backed",
+                  "inferred",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        },
+        "user_problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "copy_claims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "feature_promises": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketing_channels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strategic_wedge": {
+          "type": "string"
+        },
+        "product_overlap": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/level"
+        }
+      }
+    },
+    "competitor_signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signal",
+        "signal_type",
+        "source_ids",
+        "observed_date",
+        "confidence",
+        "directionality"
+      ],
+      "properties": {
+        "signal": {
+          "type": "string"
+        },
+        "signal_type": {
+          "type": "string"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "observed_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "confidence": {
+          "$ref": "#/$defs/level"
+        },
+        "directionality": {
+          "type": "string",
+          "enum": [
+            "directional",
+            "verified_current",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "parity_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feature_or_capability",
+        "classification",
+        "affected_segment",
+        "evidence",
+        "recommended_action"
+      ],
+      "properties": {
+        "feature_or_capability": {
+          "type": "string"
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "table_stakes_parity",
+            "optional_parity",
+            "differentiator_threat",
+            "irrelevant_to_current_wedge",
+            "anti_pattern",
+            "better_product_opportunity"
+          ]
+        },
+        "affected_segment": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "recommended_action": {
+          "type": "string"
+        }
+      }
+    },
+    "voice_capability_signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signal_type",
+        "voice_quality_claim",
+        "language_or_locale",
+        "quality_tier_or_limit",
+        "affected_job",
+        "willingness_to_pay_implication",
+        "parity_classification",
+        "source_ids",
+        "confidence"
+      ],
+      "properties": {
+        "signal_type": {
+          "type": "string",
+          "enum": [
+            "vendor_claim",
+            "third_party_coverage",
+            "app_store_metadata",
+            "user_praise",
+            "user_complaint",
+            "release_signal",
+            "inference"
+          ]
+        },
+        "voice_quality_claim": {
+          "type": "string"
+        },
+        "language_or_locale": {
+          "type": "string"
+        },
+        "voice_library_or_cloning": {
+          "type": "string"
+        },
+        "quality_tier_or_limit": {
+          "type": "string"
+        },
+        "affected_job": {
+          "type": "string"
+        },
+        "willingness_to_pay_implication": {
+          "type": "string"
+        },
+        "parity_classification": {
+          "type": "string",
+          "enum": [
+            "table_stakes_parity",
+            "paid_upgrade_pressure",
+            "provider_strategy_input",
+            "script_or_editorial_mitigation",
+            "non_critical_current_wedge",
+            "differentiator_hypothesis"
+          ]
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "$ref": "#/$defs/level"
+        }
+      }
+    },
+    "marketing_language_signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "wording_or_angle",
+        "segment",
+        "job",
+        "funnel_stage",
+        "region_or_language",
+        "channel_context",
+        "promise",
+        "proof_claim",
+        "objection_addressed",
+        "confidence",
+        "caution_flags"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "enum": [
+            "competitor_originated",
+            "user_originated",
+            "search_originated",
+            "founder_originated",
+            "validation_backed"
+          ]
+        },
+        "wording_or_angle": {
+          "type": "string"
+        },
+        "segment": {
+          "type": "string"
+        },
+        "job": {
+          "type": "string"
+        },
+        "funnel_stage": {
+          "type": "string"
+        },
+        "region_or_language": {
+          "type": "string"
+        },
+        "channel_context": {
+          "type": "string"
+        },
+        "promise": {
+          "type": "string"
+        },
+        "proof_claim": {
+          "type": "string"
+        },
+        "objection_addressed": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/level"
+        },
+        "caution_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "outreach_signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel",
+        "target_segment",
+        "funnel_stage",
+        "job_or_problem",
+        "message_angle",
+        "cta",
+        "offer",
+        "proof_used",
+        "friction_reducer",
+        "evidence_strength",
+        "relevance_to_product",
+        "ethical_or_community_constraints"
+      ],
+      "properties": {
+        "channel": {
+          "type": "string"
+        },
+        "target_segment": {
+          "type": "string"
+        },
+        "funnel_stage": {
+          "type": "string"
+        },
+        "job_or_problem": {
+          "type": "string"
+        },
+        "message_angle": {
+          "type": "string"
+        },
+        "cta": {
+          "type": "string"
+        },
+        "offer": {
+          "type": "string"
+        },
+        "proof_used": {
+          "type": "string"
+        },
+        "friction_reducer": {
+          "type": "string"
+        },
+        "evidence_strength": {
+          "$ref": "#/$defs/level"
+        },
+        "relevance_to_product": {
+          "$ref": "#/$defs/level"
+        },
+        "ethical_or_community_constraints": {
+          "type": "string"
+        }
+      }
+    },
+    "pmf_proxy_signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signal_type",
+        "signal",
+        "status",
+        "source_ids",
+        "observed_date"
+      ],
+      "properties": {
+        "signal_type": {
+          "type": "string",
+          "enum": [
+            "adoption",
+            "activation",
+            "retention",
+            "willingness_to_pay",
+            "referral",
+            "community_pull",
+            "integration_demand",
+            "user_workaround",
+            "complaint_pattern",
+            "pricing_confidence",
+            "public_traction_claim"
+          ]
+        },
+        "signal": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "directional",
+            "validated",
+            "contradicted",
+            "unknown"
+          ]
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "observed_date": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "gap_analysis_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gap_type",
+        "affected_segment",
+        "job",
+        "current_workaround",
+        "user_evidence",
+        "severity",
+        "product_advantage_or_dependency",
+        "validation_question",
+        "recommended_founder_action"
+      ],
+      "properties": {
+        "gap_type": {
+          "type": "string",
+          "enum": [
+            "product_capability",
+            "workflow",
+            "onboarding",
+            "pricing",
+            "trust",
+            "privacy",
+            "localization",
+            "accessibility",
+            "distribution",
+            "proof",
+            "support",
+            "switching_friction"
+          ]
+        },
+        "affected_segment": {
+          "type": "string"
+        },
+        "job": {
+          "type": "string"
+        },
+        "current_workaround": {
+          "type": "string"
+        },
+        "user_evidence": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/level"
+        },
+        "product_advantage_or_dependency": {
+          "type": "string"
+        },
+        "validation_question": {
+          "type": "string"
+        },
+        "recommended_founder_action": {
+          "type": "string",
+          "enum": [
+            "exploit_now",
+            "validate",
+            "build",
+            "watch",
+            "ignore",
+            "do_not_use"
+          ]
+        }
+      }
+    },
+    "differentiator_hypothesis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "advantage",
+        "target_segment",
+        "compared_against",
+        "supporting_evidence",
+        "counter_evidence",
+        "product_dependency",
+        "validation_test"
+      ],
+      "properties": {
+        "advantage": {
+          "type": "string"
+        },
+        "target_segment": {
+          "type": "string"
+        },
+        "compared_against": {
+          "type": "string"
+        },
+        "supporting_evidence": {
+          "type": "string"
+        },
+        "counter_evidence": {
+          "type": "string"
+        },
+        "product_dependency": {
+          "type": "string"
+        },
+        "validation_test": {
+          "type": "string"
+        }
+      }
+    },
+    "belief_update": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "belief",
+        "category",
+        "evidence",
+        "counter_evidence",
+        "confidence",
+        "suggested_status",
+        "next_evidence_needed"
+      ],
+      "properties": {
+        "belief": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "counter_evidence": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/level"
+        },
+        "suggested_status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "active",
+            "supported",
+            "contradicted",
+            "retired",
+            "validated"
+          ]
+        },
+        "next_evidence_needed": {
+          "type": "string"
+        }
+      }
+    },
+    "hypothesis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "hypothesis",
+        "decision_affected",
+        "risk_if_wrong",
+        "next_validation_action"
+      ],
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "hypothesis": {
+          "type": "string"
+        },
+        "decision_affected": {
+          "type": "string"
+        },
+        "risk_if_wrong": {
+          "type": "string"
+        },
+        "next_validation_action": {
+          "type": "string"
+        }
+      }
+    },
+    "quality_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overall_status",
+        "reason_codes",
+        "sources_checked",
+        "summary"
+      ],
+      "properties": {
+        "overall_status": {
+          "$ref": "#/$defs/quality_status"
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources_checked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "quality_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason_codes",
+        "decision_usefulness",
+        "notes"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/quality_status"
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decision_usefulness": {
+          "$ref": "#/$defs/level"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "quality_status": {
+      "type": "string",
+      "enum": [
+        "accepted_finding",
+        "watchlist_candidate",
+        "rejected_candidate",
+        "no_new_information",
+        "insufficient_input"
+      ]
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "unknown"
+      ]
+    },
+    "source_performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "usefulness",
+        "novelty",
+        "actionability",
+        "noise_level",
+        "recommended_registry_action",
+        "reason"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string"
+        },
+        "usefulness": {
+          "$ref": "#/$defs/level"
+        },
+        "novelty": {
+          "$ref": "#/$defs/level"
+        },
+        "actionability": {
+          "$ref": "#/$defs/level"
+        },
+        "noise_level": {
+          "$ref": "#/$defs/level"
+        },
+        "recommended_registry_action": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "founder_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_type",
+        "action",
+        "rationale",
+        "success_signal"
+      ],
+      "properties": {
+        "action_type": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "success_signal": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

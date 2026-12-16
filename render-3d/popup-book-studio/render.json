@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "use": "make a paper pop-up book Short about places or things",
+  "engine": "three",
+  "needs": [
+    "python3",
+    "chrome"
+  ],
+  "accounts": [],
+  "setup": "python scripts/setup.py, then export PY=<the python path it prints>",
+  "story": "a book folder with book.json, art/*.js and sources.md; python scripts/new_book.py FOLDER --title \"X\" starts one",
+  "render": "mkdir -p {out} && ([ {story} -ef {out} ] || cp -R {story}/. {out}/) && cd {out} && $PY engine/make.py all",
+  "draft": null,
+  "proof": {
+    "cmd": "rm -rf \"$KIT_OUT/book\" && $PY scripts/new_book.py \"$KIT_OUT/book\" --starter && cd \"$KIT_OUT/book\" && $PY engine/make.py render --fmt 9x16 --frames 0-89 --workers 2 && $PY engine/make.py sound && $PY engine/make.py encode --fmt 9x16 && ffmpeg -y -loglevel error -i out/7_wonders_9x16.mp4 -t 3 -c copy out/proof.mp4",
+    "out": "$KIT_OUT/book/out/proof.mp4"
+  },
+  "voice": "none",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "explainer",
+    "geography",
+    "travel",
+    "history"
+  ],
+  "look": "paper pop-up book on a wooden table, cut-paper scenes fanning out of the spine, hand-lettered fact tags"
+}

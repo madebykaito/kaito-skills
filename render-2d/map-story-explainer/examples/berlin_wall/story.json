@@ -1,0 +1,2628 @@
+{
+ "slug": "berlin_wall",
+ "title": "The Berlin Wall opened by mistake",
+ "format": {
+  "w": 1920,
+  "h": 1080,
+  "fps": 30
+ },
+ "lines": [
+  {
+   "id": "L1",
+   "text": "In 1961, East Germany walled in West Berlin."
+  },
+  {
+   "id": "L2",
+   "text": "Two million people, on an island deep inside the East."
+  },
+  {
+   "id": "L3",
+   "text": "The wall ran about 155 kilometres around them."
+  },
+  {
+   "id": "L4",
+   "text": "For 28 years, it held."
+  },
+  {
+   "id": "L5",
+   "text": "On November 9th, 1989, a spokesman read out new travel rules on live TV."
+  },
+  {
+   "id": "L6",
+   "text": "A reporter asked when. He checked his notes: immediately."
+  },
+  {
+   "id": "L7",
+   "text": "Wrong. The rules were meant for the next day."
+  },
+  {
+   "id": "L8",
+   "text": "Thousands rushed to the border. At Bornholmer Street, the guards were swamped."
+  },
+  {
+   "id": "L9",
+   "text": "At about 11:30, the officer in charge gave up and opened the gate."
+  },
+  {
+   "id": "L10",
+   "text": "About 20,000 people crossed there in the first hour."
+  },
+  {
+   "id": "L11",
+   "text": "28 years of wall, undone by one word."
+  }
+ ],
+ "shapes": {
+  "inner_border": {
+   "line": [
+    [
+     10.905,
+     53.975
+    ],
+    [
+     10.896,
+     53.948
+    ],
+    [
+     10.84,
+     53.912
+    ],
+    [
+     10.805,
+     53.884
+    ],
+    [
+     10.77,
+     53.84
+    ],
+    [
+     10.8,
+     53.76
+    ],
+    [
+     10.85,
+     53.7
+    ],
+    [
+     10.93,
+     53.62
+    ],
+    [
+     10.83,
+     53.516
+    ],
+    [
+     10.69,
+     53.428
+    ],
+    [
+     10.64,
+     53.37
+    ],
+    [
+     10.75,
+     53.33
+    ],
+    [
+     10.9,
+     53.23
+    ],
+    [
+     11.04,
+     53.15
+    ],
+    [
+     11.25,
+     53.12
+    ],
+    [
+     11.36,
+     53.06
+    ],
+    [
+     11.568,
+     53.037
+    ],
+    [
+     11.55,
+     52.98
+    ],
+    [
+     11.42,
+     52.93
+    ],
+    [
+     11.25,
+     52.9
+    ],
+    [
+     11.05,
+     52.87
+    ],
+    [
+     11.02,
+     52.8
+    ],
+    [
+     10.93,
+     52.72
+    ],
+    [
+     10.92,
+     52.62
+    ],
+    [
+     10.97,
+     52.5
+    ],
+    [
+     10.96,
+     52.44
+    ],
+    [
+     11.0,
+     52.33
+    ],
+    [
+     11.04,
+     52.22
+    ],
+    [
+     11.01,
+     52.13
+    ],
+    [
+     10.92,
+     52.05
+    ],
+    [
+     10.8,
+     51.98
+    ],
+    [
+     10.65,
+     51.9
+    ],
+    [
+     10.6,
+     51.83
+    ],
+    [
+     10.64,
+     51.73
+    ],
+    [
+     10.66,
+     51.62
+    ],
+    [
+     10.65,
+     51.57
+    ],
+    [
+     10.5,
+     51.53
+    ],
+    [
+     10.35,
+     51.52
+    ],
+    [
+     10.262,
+     51.482
+    ],
+    [
+     10.15,
+     51.45
+    ],
+    [
+     10.0,
+     51.4
+    ],
+    [
+     9.9,
+     51.35
+    ],
+    [
+     9.95,
+     51.28
+    ],
+    [
+     10.05,
+     51.22
+    ],
+    [
+     10.12,
+     51.12
+    ],
+    [
+     10.2,
+     51.05
+    ],
+    [
+     10.2,
+     51.0
+    ],
+    [
+     10.1,
+     50.98
+    ],
+    [
+     10.065,
+     50.965
+    ],
+    [
+     10.0,
+     50.88
+    ],
+    [
+     9.96,
+     50.8
+    ],
+    [
+     9.94,
+     50.72
+    ],
+    [
+     10.03,
+     50.64
+    ],
+    [
+     10.1,
+     50.56
+    ],
+    [
+     10.22,
+     50.52
+    ],
+    [
+     10.337,
+     50.484
+    ],
+    [
+     10.45,
+     50.42
+    ],
+    [
+     10.58,
+     50.34
+    ],
+    [
+     10.72,
+     50.32
+    ],
+    [
+     10.85,
+     50.33
+    ],
+    [
+     10.98,
+     50.33
+    ],
+    [
+     11.1,
+     50.36
+    ],
+    [
+     11.2,
+     50.42
+    ],
+    [
+     11.3,
+     50.48
+    ],
+    [
+     11.4,
+     50.52
+    ],
+    [
+     11.5,
+     50.45
+    ],
+    [
+     11.62,
+     50.42
+    ],
+    [
+     11.783,
+     50.417
+    ],
+    [
+     11.9,
+     50.42
+    ],
+    [
+     11.961,
+     50.419
+    ],
+    [
+     12.03,
+     50.38
+    ],
+    [
+     12.101,
+     50.318
+    ]
+   ]
+  },
+  "gdr": {
+   "clip": [
+    "DEU"
+   ],
+   "poly": [
+    [
+     10.905,
+     53.975
+    ],
+    [
+     10.896,
+     53.948
+    ],
+    [
+     10.84,
+     53.912
+    ],
+    [
+     10.805,
+     53.884
+    ],
+    [
+     10.77,
+     53.84
+    ],
+    [
+     10.8,
+     53.76
+    ],
+    [
+     10.85,
+     53.7
+    ],
+    [
+     10.93,
+     53.62
+    ],
+    [
+     10.83,
+     53.516
+    ],
+    [
+     10.69,
+     53.428
+    ],
+    [
+     10.64,
+     53.37
+    ],
+    [
+     10.75,
+     53.33
+    ],
+    [
+     10.9,
+     53.23
+    ],
+    [
+     11.04,
+     53.15
+    ],
+    [
+     11.25,
+     53.12
+    ],
+    [
+     11.36,
+     53.06
+    ],
+    [
+     11.568,
+     53.037
+    ],
+    [
+     11.55,
+     52.98
+    ],
+    [
+     11.42,
+     52.93
+    ],
+    [
+     11.25,
+     52.9
+    ],
+    [
+     11.05,
+     52.87
+    ],
+    [
+     11.02,
+     52.8
+    ],
+    [
+     10.93,
+     52.72
+    ],
+    [
+     10.92,
+     52.62
+    ],
+    [
+     10.97,
+     52.5
+    ],
+    [
+     10.96,
+     52.44
+    ],
+    [
+     11.0,
+     52.33
+    ],
+    [
+     11.04,
+     52.22
+    ],
+    [
+     11.01,
+     52.13
+    ],
+    [
+     10.92,
+     52.05
+    ],
+    [
+     10.8,
+     51.98
+    ],
+    [
+     10.65,
+     51.9
+    ],
+    [
+     10.6,
+     51.83
+    ],
+    [
+     10.64,
+     51.73
+    ],
+    [
+     10.66,
+     51.62
+    ],
+    [
+     10.65,
+     51.57
+    ],
+    [
+     10.5,
+     51.53
+    ],
+    [
+     10.35,
+     51.52
+    ],
+    [
+     10.262,
+     51.482
+    ],
+    [
+     10.15,
+     51.45
+    ],
+    [
+     10.0,
+     51.4
+    ],
+    [
+     9.9,
+     51.35
+    ],
+    [
+     9.95,
+     51.28
+    ],
+    [
+     10.05,
+     51.22
+    ],
+    [
+     10.12,
+     51.12
+    ],
+    [
+     10.2,
+     51.05
+    ],
+    [
+     10.2,
+     51.0
+    ],
+    [
+     10.1,
+     50.98
+    ],
+    [
+     10.065,
+     50.965
+    ],
+    [
+     10.0,
+     50.88
+    ],
+    [
+     9.96,
+     50.8
+    ],
+    [
+     9.94,
+     50.72
+    ],
+    [
+     10.03,
+     50.64
+    ],
+    [
+     10.1,
+     50.56
+    ],
+    [
+     10.22,
+     50.52
+    ],
+    [
+     10.337,
+     50.484
+    ],
+    [
+     10.45,
+     50.42
+    ],
+    [
+     10.58,
+     50.34
+    ],
+    [
+     10.72,
+     50.32
+    ],
+    [
+     10.85,
+     50.33
+    ],
+    [
+     10.98,
+     50.33
+    ],
+    [
+     11.1,
+     50.36
+    ],
+    [
+     11.2,
+     50.42
+    ],
+    [
+     11.3,
+     50.48
+    ],
+    [
+     11.4,
+     50.52
+    ],
+    [
+     11.5,
+     50.45
+    ],
+    [
+     11.62,
+     50.42
+    ],
+    [
+     11.783,
+     50.417
+    ],
+    [
+     11.9,
+     50.42
+    ],
+    [
+     11.961,
+     50.419
+    ],
+    [
+     12.03,
+     50.38
+    ],
+    [
+     12.101,
+     50.318
+    ],
+    [
+     12.5,
+     50.1
+    ],
+    [
+     15.5,
+     50.1
+    ],
+    [
+     15.5,
+     55.2
+    ],
+    [
+     11.35,
+     55.2
+    ],
+    [
+     11.35,
+     54.2
+    ],
+    [
+     10.95,
+     54.0
+    ]
+   ]
+  },
+  "west_berlin": {
+   "poly": [
+    [
+     13.295,
+     52.661
+    ],
+    [
+     13.33,
+     52.652
+    ],
+    [
+     13.36,
+     52.645
+    ],
+    [
+     13.375,
+     52.62
+    ],
+    [
+     13.372,
+     52.595
+    ],
+    [
+     13.385,
+     52.572
+    ],
+    [
+     13.399,
+     52.555
+    ],
+    [
+     13.404,
+     52.545
+    ],
+    [
+     13.388,
+     52.538
+    ],
+    [
+     13.375,
+     52.537
+    ],
+    [
+     13.373,
+     52.528
+    ],
+    [
+     13.376,
+     52.519
+    ],
+    [
+     13.378,
+     52.516
+    ],
+    [
+     13.376,
+     52.509
+    ],
+    [
+     13.39,
+     52.508
+    ],
+    [
+     13.413,
+     52.506
+    ],
+    [
+     13.425,
+     52.508
+    ],
+    [
+     13.446,
+     52.502
+    ],
+    [
+     13.458,
+     52.492
+    ],
+    [
+     13.465,
+     52.476
+    ],
+    [
+     13.478,
+     52.462
+    ],
+    [
+     13.49,
+     52.445
+    ],
+    [
+     13.505,
+     52.42
+    ],
+    [
+     13.514,
+     52.401
+    ],
+    [
+     13.48,
+     52.39
+    ],
+    [
+     13.44,
+     52.38
+    ],
+    [
+     13.418,
+     52.376
+    ],
+    [
+     13.38,
+     52.385
+    ],
+    [
+     13.34,
+     52.395
+    ],
+    [
+     13.29,
+     52.405
+    ],
+    [
+     13.24,
+     52.41
+    ],
+    [
+     13.197,
+     52.416
+    ],
+    [
+     13.15,
+     52.405
+    ],
+    [
+     13.12,
+     52.4
+    ],
+    [
+     13.09,
+     52.413
+    ],
+    [
+     13.1,
+     52.44
+    ],
+    [
+     13.115,
+     52.47
+    ],
+    [
+     13.12,
+     52.5
+    ],
+    [
+     13.143,
+     52.524
+    ],
+    [
+     13.12,
+     52.545
+    ],
+    [
+     13.13,
+     52.57
+    ],
+    [
+     13.17,
+     52.595
+    ],
+    [
+     13.21,
+     52.615
+    ],
+    [
+     13.241,
+     52.628
+    ],
+    [
+     13.27,
+     52.648
+    ]
+   ]
+  },
+  "city_wall": {
+   "line": [
+    [
+     13.399,
+     52.555
+    ],
+    [
+     13.404,
+     52.545
+    ],
+    [
+     13.388,
+     52.538
+    ],
+    [
+     13.375,
+     52.537
+    ],
+    [
+     13.373,
+     52.528
+    ],
+    [
+     13.376,
+     52.519
+    ],
+    [
+     13.378,
+     52.516
+    ],
+    [
+     13.376,
+     52.509
+    ],
+    [
+     13.39,
+     52.508
+    ],
+    [
+     13.413,
+     52.506
+    ],
+    [
+     13.425,
+     52.508
+    ],
+    [
+     13.446,
+     52.502
+    ],
+    [
+     13.458,
+     52.492
+    ],
+    [
+     13.465,
+     52.476
+    ],
+    [
+     13.478,
+     52.462
+    ]
+   ]
+  }
+ },
+ "labels": [
+  {
+   "text": "North Sea",
+   "pos": [
+    4.4,
+    55.3
+   ],
+   "kind": "sea",
+   "size": 30,
+   "km": 2200,
+   "end": "L2"
+  },
+  {
+   "text": "Baltic Sea",
+   "pos": [
+    17.6,
+    55.6
+   ],
+   "kind": "sea",
+   "size": 30,
+   "km": 2200,
+   "end": "L2"
+  },
+  {
+   "text": "West Germany",
+   "pos": [
+    7.5,
+    50.25
+   ],
+   "size": 26,
+   "km": 2200,
+   "end": "L2"
+  },
+  {
+   "text": "East Germany",
+   "pos": [
+    12.3,
+    51.75
+   ],
+   "size": 24,
+   "km": 2200,
+   "end": "L2"
+  },
+  {
+   "text": "Poland",
+   "pos": [
+    19.0,
+    52.3
+   ],
+   "size": 30,
+   "km": 2200,
+   "end": "L2"
+  },
+  {
+   "text": "France",
+   "pos": [
+    3.6,
+    48.0
+   ],
+   "size": 30,
+   "km": 2200,
+   "end": "L2"
+  },
+  {
+   "text": "Czechoslovakia",
+   "pos": [
+    16.2,
+    49.5
+   ],
+   "size": 24,
+   "km": 2200,
+   "end": "L2"
+  },
+  {
+   "text": "Denmark",
+   "pos": [
+    9.3,
+    56.1
+   ],
+   "size": 22,
+   "km": 2200,
+   "end": "L2"
+  },
+  {
+   "text": "Baltic Sea",
+   "pos": [
+    15.6,
+    55.05
+   ],
+   "kind": "sea",
+   "size": 30,
+   "km": 1250,
+   "t": "L2"
+  },
+  {
+   "text": "North Sea",
+   "pos": [
+    6.4,
+    54.75
+   ],
+   "kind": "sea",
+   "size": 30,
+   "km": 1250,
+   "t": "L2"
+  },
+  {
+   "text": "East Germany",
+   "pos": [
+    12.0,
+    51.9
+   ],
+   "kind": "big",
+   "size": 40,
+   "km": 1250
+  },
+  {
+   "text": "West Germany",
+   "pos": [
+    8.4,
+    51.0
+   ],
+   "size": 30,
+   "km": 1250
+  },
+  {
+   "text": "Poland",
+   "pos": [
+    17.6,
+    52.6
+   ],
+   "size": 30,
+   "km": 1250
+  },
+  {
+   "text": "Czechoslovakia",
+   "pos": [
+    16.0,
+    50.25
+   ],
+   "size": 24,
+   "km": 1250,
+   "end": "L11"
+  },
+  {
+   "text": "West Berlin",
+   "pos": [
+    13.235,
+    52.49
+   ],
+   "kind": "big",
+   "size": 46,
+   "km": 60,
+   "end": "L8"
+  },
+  {
+   "text": "East Berlin",
+   "pos": [
+    13.53,
+    52.535
+   ],
+   "size": 34,
+   "km": 60,
+   "end": "L8"
+  },
+  {
+   "text": "East Germany",
+   "pos": [
+    13.62,
+    52.62
+   ],
+   "size": 30,
+   "km": 60,
+   "end": "L5"
+  },
+  {
+   "text": "West",
+   "pos": [
+    13.31,
+    52.57
+   ],
+   "kind": "big",
+   "size": 50,
+   "km": 38,
+   "t": "L8"
+  },
+  {
+   "text": "East",
+   "pos": [
+    13.47,
+    52.535
+   ],
+   "kind": "big",
+   "size": 50,
+   "km": 38,
+   "t": "L8"
+  },
+  {
+   "text": "Spandau",
+   "pos": [
+    13.2,
+    52.536
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Reinickendorf",
+   "pos": [
+    13.3,
+    52.598
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Wedding",
+   "pos": [
+    13.352,
+    52.549
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Charlottenburg",
+   "pos": [
+    13.268,
+    52.52
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Kreuzberg",
+   "pos": [
+    13.405,
+    52.494
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Neukölln",
+   "pos": [
+    13.425,
+    52.47
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Tempelhof",
+   "pos": [
+    13.39,
+    52.458
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Schöneberg",
+   "pos": [
+    13.352,
+    52.482
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Steglitz",
+   "pos": [
+    13.32,
+    52.452
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Zehlendorf",
+   "pos": [
+    13.24,
+    52.43
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Mitte",
+   "pos": [
+    13.412,
+    52.523
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Pankow",
+   "pos": [
+    13.41,
+    52.572
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Friedrichshain",
+   "pos": [
+    13.475,
+    52.515
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Treptow",
+   "pos": [
+    13.505,
+    52.485
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  },
+  {
+   "text": "Köpenick",
+   "pos": [
+    13.575,
+    52.445
+   ],
+   "kind": "district",
+   "size": 19,
+   "km": 48,
+   "t": "L3"
+  }
+ ],
+ "auto_sfx": {
+  "ransom": "paper_drop",
+  "note": {
+   "sfx": "marker",
+   "gain": -2
+  },
+  "clipping": "paper_slide",
+  "circle": "pen_circle",
+  "icon": {
+   "sfx": "sticker",
+   "gain": -3
+  },
+  "tag": {
+   "sfx": "sticker",
+   "gain": -5
+  },
+  "caption": {
+   "sfx": "typewriter",
+   "gain": -8
+  },
+  "bar": {
+   "sfx": "paper_slide",
+   "gain": -6
+  },
+  "strike": {
+   "sfx": "marker",
+   "gain": 0
+  },
+  "measure": {
+   "sfx": "marker",
+   "gain": -7
+  }
+ },
+ "sounds": [
+  {
+   "t": "L8:Thousands",
+   "sfx": "crowd",
+   "gain": -4
+  },
+  {
+   "t": "L9:opened",
+   "sfx": "gate",
+   "gain": -3
+  }
+ ],
+ "beats": [
+  {
+   "line": "L1",
+   "caption": "East Germany|*walls in*...",
+   "camera": {
+    "fit": [
+     [
+      3.5,
+      47.2
+     ],
+     [
+      19.5,
+      55.8
+     ]
+    ],
+    "drift": 0.05
+   },
+   "items": [
+    {
+     "type": "fill",
+     "shape": "gdr",
+     "style": "pending",
+     "t": 0,
+     "wipe": "fade",
+     "dur": 0.4,
+     "cut": [
+      "west_berlin"
+     ],
+     "hatch": 2.0
+    },
+    {
+     "type": "line",
+     "shape": "inner_border",
+     "style": "border",
+     "t": 0.2,
+     "dur": 1.4
+    },
+    {
+     "type": "compass",
+     "screen": [
+      0.9,
+      0.8
+     ],
+     "size": 70,
+     "t": 0.3
+    },
+    {
+     "type": "ransom",
+     "text": "1961",
+     "t": "L1:1961",
+     "screen": [
+      0.36,
+      0.74
+     ],
+     "size": 128
+    },
+    {
+     "type": "fill",
+     "shape": "gdr",
+     "t": "L1:East",
+     "dur": 0.7,
+     "cut": [
+      "west_berlin"
+     ]
+    },
+    {
+     "type": "tag",
+     "text": "West Berlin",
+     "pos": [
+      13.3,
+      52.5
+     ],
+     "marker": "dot",
+     "t": "L1:Berlin",
+     "offset": [
+      20,
+      -14
+     ]
+    },
+    {
+     "type": "pulse",
+     "pos": [
+      13.33,
+      52.49
+     ],
+     "t": "L1:Berlin",
+     "r": 60,
+     "every": 1.3,
+     "end": "L2"
+    }
+   ]
+  },
+  {
+   "line": "L2",
+   "caption": "An *island*|in the East.",
+   "camera": {
+    "fit": [
+     [
+      10.2,
+      50.3
+     ],
+     [
+      15.2,
+      54.6
+     ]
+    ],
+    "drift": 0.06
+   },
+   "items": [
+    {
+     "type": "fill",
+     "shape": "gdr",
+     "t": 0,
+     "wipe": "none",
+     "cut": [
+      "west_berlin"
+     ]
+    },
+    {
+     "type": "line",
+     "shape": "inner_border",
+     "style": "border",
+     "t": 0,
+     "dur": 0.01
+    },
+    {
+     "type": "circle",
+     "pos": [
+      13.3,
+      52.52
+     ],
+     "r": 64,
+     "t": "L2:island",
+     "dur": 0.55,
+     "end": "+5.1",
+     "fadeout": 0.35
+    },
+    {
+     "type": "ransom",
+     "text": "2,000,000",
+     "t": "L2:Two",
+     "screen": [
+      0.74,
+      0.84
+     ],
+     "size": 104,
+     "backing": true
+    },
+    {
+     "type": "note",
+     "text": "AN ISLAND.",
+     "pos": [
+      13.3,
+      52.52
+     ],
+     "offset": [
+      235,
+      -96
+     ],
+     "t": "L2:island+0.15",
+     "size": 64
+    },
+    {
+     "type": "icon",
+     "icon": "crowd",
+     "pos": [
+      13.3,
+      52.52
+     ],
+     "offset": [
+      -210,
+      150
+     ],
+     "size": 150,
+     "t": "L2:people"
+    },
+    {
+     "type": "measure",
+     "from": [
+      11.55,
+      52.98
+     ],
+     "to": [
+      13.13,
+      52.57
+     ],
+     "label": "over 100 km inside the East",
+     "t": "L2:deep",
+     "dur": 1.1,
+     "label_rot": 0,
+     "end": "+5.1",
+     "rest": 0.3,
+     "width": 4.5,
+     "label_side": -1,
+     "fadeout": 0.35
+    }
+   ]
+  },
+  {
+   "line": "L3",
+   "caption": "The wall:|*155 km.*",
+   "camera": {
+    "center": [
+     13.37,
+     52.5
+    ],
+    "km": 70,
+    "drift": 0.05
+   },
+   "items": [
+    {
+     "type": "fill",
+     "shape": "gdr",
+     "t": 0,
+     "wipe": "none",
+     "cut": [
+      "west_berlin"
+     ],
+     "style": "pending",
+     "hatch": 2.0
+    },
+    {
+     "type": "fill",
+     "shape": "west_berlin",
+     "t": 0.0,
+     "dur": 1.3,
+     "hatch": 2.2
+    },
+    {
+     "type": "line",
+     "shape": "west_berlin",
+     "style": "wall",
+     "t": "L3:wall",
+     "dur": 2.4,
+     "width": 9,
+     "counter": {
+      "from": 0,
+      "to": 155,
+      "suffix": " km",
+      "offset": [
+       40,
+       -30
+      ]
+     }
+    },
+    {
+     "type": "icon",
+     "icon": "wall",
+     "pos": [
+      13.43,
+      52.62
+     ],
+     "size": 160,
+     "t": "L3:about",
+     "rot": 4
+    },
+    {
+     "type": "callout",
+     "text": "THE WALL",
+     "pos": [
+      13.143,
+      52.524
+     ],
+     "offset": [
+      -300,
+      175
+     ],
+     "t": "L3:wall+0.4",
+     "size": 58,
+     "bend": 0.2
+    },
+    {
+     "type": "bar",
+     "screen": [
+      0.74,
+      0.86
+     ],
+     "width": 800,
+     "title": "The wall around West Berlin",
+     "segments": [
+      {
+       "value": 43.1,
+       "label": "43 km in the city"
+      },
+      {
+       "value": 111.9,
+       "label": "112 km facing the GDR",
+       "style": "grey"
+      }
+     ],
+     "t": "L3:155",
+     "dur": 1.1,
+     "stay": true,
+     "end": "L4:28"
+    }
+   ]
+  },
+  {
+   "line": "L4",
+   "caption": "For *28 years*,|it held.",
+   "clear": true,
+   "items": [
+    {
+     "type": "ransom",
+     "text": "28 YEARS",
+     "t": "L4:28",
+     "screen": [
+      0.84,
+      0.7
+     ],
+     "size": 92,
+     "backing": true
+    },
+    {
+     "type": "bar",
+     "screen": [
+      0.4,
+      0.87
+     ],
+     "width": 900,
+     "segments": [
+      {
+       "value": 28.24
+      }
+     ],
+     "max": 28.24,
+     "ticks": 28,
+     "tick_every": 5,
+     "ends": [
+      "13 Aug 1961",
+      "9 Nov 1989"
+     ],
+     "counter": {
+      "from": 1961,
+      "to": 1989,
+      "plain": true
+     },
+     "t": "L4:28",
+     "dur": 1.8
+    },
+    {
+     "type": "line",
+     "shape": "west_berlin",
+     "style": "strip",
+     "t": 0.05,
+     "dur": 1.8,
+     "band": 11
+    },
+    {
+     "type": "landmark",
+     "icon": "gate",
+     "pos": [
+      13.3777,
+      52.5163
+     ],
+     "label": "Brandenburg Gate",
+     "label_dx": -110,
+     "t": "L4:held",
+     "stay": true,
+     "end": "L11",
+     "label_dy": 2
+    },
+    {
+     "type": "landmark",
+     "icon": "tower",
+     "pos": [
+      13.4094,
+      52.5208
+     ],
+     "label": "TV tower",
+     "t": "L4:held+0.2",
+     "stay": true,
+     "end": "L11",
+     "size": 60,
+     "label_dy": -98,
+     "label_dx": 0
+    },
+    {
+     "type": "landmark",
+     "icon": "airport",
+     "pos": [
+      13.4017,
+      52.4736
+     ],
+     "t": "L4:held+0.4",
+     "stay": true,
+     "end": "L11"
+    }
+   ]
+  },
+  {
+   "line": "L5",
+   "caption": "Nov. 9, 1989:|*live TV.*",
+   "camera": {
+    "center": [
+     13.4,
+     52.505
+    ],
+    "km": 44,
+    "drift": 0.05
+   },
+   "items": [
+    {
+     "type": "fill",
+     "shape": "gdr",
+     "t": 0,
+     "wipe": "none",
+     "cut": [
+      "west_berlin"
+     ],
+     "style": "pending",
+     "hatch": 2.0
+    },
+    {
+     "type": "line",
+     "shape": "west_berlin",
+     "style": "wall",
+     "t": 0,
+     "dur": 0.01,
+     "width": 9
+    },
+    {
+     "type": "line",
+     "shape": "west_berlin",
+     "style": "strip",
+     "t": 0,
+     "dur": 0.01,
+     "band": 12
+    },
+    {
+     "type": "line",
+     "shape": "city_wall",
+     "style": "wall",
+     "width": 12,
+     "t": 0.15,
+     "dur": 1.2,
+     "side": -1
+    },
+    {
+     "type": "ransom",
+     "text": "1989",
+     "t": "L5:1989",
+     "screen": [
+      0.3,
+      0.78
+     ],
+     "size": 120
+    },
+    {
+     "type": "icon",
+     "icon": "tv",
+     "screen": [
+      0.76,
+      0.62
+     ],
+     "size": 230,
+     "t": "L5:TV",
+     "rot": -3
+    },
+    {
+     "type": "icon",
+     "icon": "spokesman",
+     "screen": [
+      0.875,
+      0.24
+     ],
+     "size": 230,
+     "t": "L5:spokesman",
+     "rot": 3,
+     "stay": true,
+     "end": "L7"
+    },
+    {
+     "type": "tag",
+     "text": "Live on TV",
+     "screen": [
+      0.64,
+      0.84
+     ],
+     "marker": "none",
+     "t": "L5:live"
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.399,
+      52.555
+     ],
+     "t": 0.5,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.375,
+      52.537
+     ],
+     "t": 0.62,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.373,
+      52.528
+     ],
+     "t": 0.74,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.39,
+      52.508
+     ],
+     "t": 0.98,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.413,
+      52.506
+     ],
+     "t": 1.1,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.446,
+      52.502
+     ],
+     "t": 1.22,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.478,
+      52.462
+     ],
+     "t": 1.34,
+     "stay": true
+    },
+    {
+     "type": "icon",
+     "icon": "calendar",
+     "screen": [
+      0.66,
+      0.23
+     ],
+     "size": 240,
+     "t": "L5:November",
+     "params": {
+      "day": 9,
+      "month": "NOV",
+      "weekday": "Thursday",
+      "year": 1989
+     },
+     "rot": -4
+    },
+    {
+     "type": "pulse",
+     "screen": [
+      0.875,
+      0.24
+     ],
+     "t": "L5:spokesman+0.4",
+     "r": 210,
+     "every": 1.2,
+     "n": 3,
+     "width": 3.4,
+     "stay": true,
+     "end": "L7"
+    },
+    {
+     "type": "landmark",
+     "icon": "booth",
+     "pos": [
+      13.3904,
+      52.5075
+     ],
+     "label": "Checkpoint Charlie",
+     "label_dx": 80,
+     "label_dy": -4,
+     "t": 0.6,
+     "stay": true,
+     "end": "L11",
+     "size": 44
+    }
+   ]
+  },
+  {
+   "line": "L6",
+   "caption": "When?|*Immediately.*",
+   "clear": true,
+   "items": [
+    {
+     "type": "note",
+     "text": "WHEN?",
+     "screen": [
+      0.68,
+      0.36
+     ],
+     "t": "L6:when",
+     "size": 76
+    },
+    {
+     "type": "icon",
+     "icon": "papers",
+     "screen": [
+      0.3,
+      0.6
+     ],
+     "size": 190,
+     "t": "L6:notes",
+     "rot": -8
+    },
+    {
+     "type": "ransom",
+     "text": "IMMEDIATELY.",
+     "t": "L6:immediately-0.3",
+     "screen": [
+      0.58,
+      0.8
+     ],
+     "size": 104,
+     "backing": true,
+     "highlight": true,
+     "stagger": 0.05,
+     "stay": true
+    },
+    {
+     "type": "route",
+     "screen_points": [
+      [
+       0.33,
+       0.66
+      ],
+      [
+       0.41,
+       0.74
+      ]
+     ],
+     "style": "arrow",
+     "bend": -0.3,
+     "t": "L6:immediately",
+     "dur": 0.45,
+     "width": 4
+    }
+   ]
+  },
+  {
+   "line": "L7",
+   "caption": "Meant for:|*the next day.*",
+   "clear": true,
+   "items": [
+    {
+     "type": "clipping",
+     "headline": "New travel rules",
+     "sub": "To take effect on 10 November",
+     "t": "L7:rules",
+     "screen": [
+      0.62,
+      0.42
+     ],
+     "width": 660,
+     "rot": -2,
+     "body": "East Berlin, 9 November 1989. New rules for travel to the West were meant to start the next day. Asked at the evening press conference when they took effect, the spokesman looked through his papers and answered: immediately, without delay."
+    },
+    {
+     "type": "note",
+     "text": "WRONG.",
+     "screen": [
+      0.2,
+      0.4
+     ],
+     "t": "L7:Wrong",
+     "size": 84,
+     "rot": -7
+    },
+    {
+     "type": "strike",
+     "screen": [
+      0.58,
+      0.8
+     ],
+     "width": 760,
+     "t": "L7:Wrong",
+     "rot": -3
+    },
+    {
+     "type": "icon",
+     "icon": "calendar",
+     "screen": [
+      0.88,
+      0.2
+     ],
+     "size": 160,
+     "t": "L7:next",
+     "params": {
+      "day": 10,
+      "month": "NOV",
+      "weekday": "Friday",
+      "year": 1989
+     },
+     "rot": 5
+    }
+   ]
+  },
+  {
+   "line": "L8",
+   "caption": "That night:|*Bornholmer St.*",
+   "camera": {
+    "center": [
+     13.37,
+     52.56
+    ],
+    "km": 34,
+    "drift": 0.06
+   },
+   "items": [
+    {
+     "type": "fill",
+     "shape": "gdr",
+     "t": 0,
+     "wipe": "none",
+     "cut": [
+      "west_berlin"
+     ],
+     "style": "pending",
+     "hatch": 2.0
+    },
+    {
+     "type": "line",
+     "shape": "west_berlin",
+     "style": "strip",
+     "t": 0,
+     "dur": 0.01,
+     "band": 12
+    },
+    {
+     "type": "line",
+     "shape": "west_berlin",
+     "style": "wall",
+     "t": 0,
+     "dur": 0.01,
+     "width": 9
+    },
+    {
+     "type": "line",
+     "shape": "city_wall",
+     "style": "wall",
+     "width": 12,
+     "t": 0,
+     "dur": 0.01,
+     "side": -1
+    },
+    {
+     "type": "tag",
+     "text": "Bornholmer Str.",
+     "pos": [
+      13.399,
+      52.555
+     ],
+     "marker": "ring",
+     "t": "L8:Bornholmer",
+     "offset": [
+      26,
+      40
+     ],
+     "stay": true,
+     "end": "L11:wall"
+    },
+    {
+     "type": "icon",
+     "icon": "crowd",
+     "pos": [
+      13.399,
+      52.555
+     ],
+     "offset": [
+      470,
+      70
+     ],
+     "size": 180,
+     "t": "L8:Thousands",
+     "params": {
+      "arms": true
+     },
+     "stay": true,
+     "end": "L11:wall"
+    },
+    {
+     "type": "note",
+     "text": "THOUSANDS.",
+     "pos": [
+      13.399,
+      52.555
+     ],
+     "offset": [
+      360,
+      -190
+     ],
+     "t": "L8:rushed",
+     "size": 62
+    },
+    {
+     "type": "note",
+     "text": "SWAMPED.",
+     "screen": [
+      0.84,
+      0.84
+     ],
+     "t": "L8:swamped",
+     "size": 60,
+     "rot": 5
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.399,
+      52.555
+     ],
+     "t": 0,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.375,
+      52.537
+     ],
+     "t": 0,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.373,
+      52.528
+     ],
+     "t": 0,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.39,
+      52.508
+     ],
+     "t": 0,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.413,
+      52.506
+     ],
+     "t": 0,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.446,
+      52.502
+     ],
+     "t": 0,
+     "stay": true
+    },
+    {
+     "type": "marker",
+     "marker": "crossing",
+     "pos": [
+      13.478,
+      52.462
+     ],
+     "t": 0,
+     "stay": true
+    },
+    {
+     "type": "night",
+     "t": 0.1,
+     "dur": 1.6,
+     "end": "L11:years",
+     "stay": true,
+     "fadeout": 0.6
+    },
+    {
+     "type": "pulse",
+     "pos": [
+      13.399,
+      52.555
+     ],
+     "t": "L8:swamped",
+     "r": 80,
+     "every": 0.9,
+     "color": "red",
+     "stay": true,
+     "end": "L11:wall"
+    },
+    {
+     "type": "route",
+     "from": [
+      13.445,
+      52.585
+     ],
+     "to": [
+      13.4025,
+      52.557
+     ],
+     "style": "arrow",
+     "bend": 0.12,
+     "t": "L8:rushed+0.00",
+     "dur": 0.7,
+     "width": 6
+    },
+    {
+     "type": "route",
+     "from": [
+      13.475,
+      52.57
+     ],
+     "to": [
+      13.404,
+      52.5555
+     ],
+     "style": "arrow",
+     "bend": 0.12,
+     "t": "L8:rushed+0.12",
+     "dur": 0.7,
+     "width": 6
+    },
+    {
+     "type": "route",
+     "from": [
+      13.465,
+      52.545
+     ],
+     "to": [
+      13.403,
+      52.553
+     ],
+     "style": "arrow",
+     "bend": 0.12,
+     "t": "L8:rushed+0.24",
+     "dur": 0.7,
+     "width": 6
+    },
+    {
+     "type": "route",
+     "from": [
+      13.425,
+      52.535
+     ],
+     "to": [
+      13.378,
+      52.537
+     ],
+     "style": "arrow",
+     "bend": 0.12,
+     "t": "L8:rushed+0.40",
+     "dur": 0.7,
+     "width": 3
+    },
+    {
+     "type": "route",
+     "from": [
+      13.415,
+      52.522
+     ],
+     "to": [
+      13.376,
+      52.528
+     ],
+     "style": "arrow",
+     "bend": 0.12,
+     "t": "L8:rushed+0.50",
+     "dur": 0.7,
+     "width": 3
+    },
+    {
+     "type": "route",
+     "from": [
+      13.46,
+      52.515
+     ],
+     "to": [
+      13.415,
+      52.507
+     ],
+     "style": "arrow",
+     "bend": 0.12,
+     "t": "L8:rushed+0.60",
+     "dur": 0.7,
+     "width": 3
+    },
+    {
+     "type": "route",
+     "from": [
+      13.485,
+      52.508
+     ],
+     "to": [
+      13.448,
+      52.503
+     ],
+     "style": "arrow",
+     "bend": 0.12,
+     "t": "L8:rushed+0.70",
+     "dur": 0.7,
+     "width": 3
+    }
+   ]
+  },
+  {
+   "line": "L9",
+   "caption": "11:30 p.m.:|*the gate opens.*",
+   "items": [
+    {
+     "type": "icon",
+     "icon": "clock",
+     "screen": [
+      0.3,
+      0.72
+     ],
+     "size": 160,
+     "t": "L9:11:30",
+     "params": {
+      "time": "11:30"
+     }
+    },
+    {
+     "type": "icon",
+     "icon": "gate",
+     "pos": [
+      13.399,
+      52.555
+     ],
+     "offset": [
+      -60,
+      -150
+     ],
+     "size": 170,
+     "t": "L9:officer",
+     "anim": {
+      "open": {
+       "from": 0,
+       "to": 1,
+       "t": "L9:opened",
+       "dur": 0.9
+      }
+     },
+     "stay": true,
+     "end": "L11:wall"
+    },
+    {
+     "type": "route",
+     "from": [
+      13.402,
+      52.5545
+     ],
+     "to": [
+      13.375,
+      52.561
+     ],
+     "style": "arrow",
+     "bend": -0.25,
+     "t": "L9:opened+0.2",
+     "dur": 0.8,
+     "width": 4
+    },
+    {
+     "type": "pulse",
+     "pos": [
+      13.399,
+      52.555
+     ],
+     "t": "L9:opened",
+     "r": 110,
+     "every": 1.2,
+     "n": 3,
+     "stay": true,
+     "end": "L11:wall"
+    }
+   ]
+  },
+  {
+   "line": "L10",
+   "caption": "*20,000 people*|in an hour.",
+   "clear": true,
+   "items": [
+    {
+     "type": "note",
+     "text": "IN ONE HOUR.",
+     "screen": [
+      0.78,
+      0.86
+     ],
+     "t": "L10:hour",
+     "size": 58,
+     "rot": -4,
+     "end": "L11:wall"
+    },
+    {
+     "type": "flow",
+     "points": [
+      [
+       13.44,
+       52.547
+      ],
+      [
+       13.399,
+       52.555
+      ],
+      [
+       13.352,
+       52.566
+      ]
+     ],
+     "n": 34,
+     "every": 2.8,
+     "t": 0.05,
+     "size": 1.1,
+     "end": "L11:wall"
+    },
+    {
+     "type": "bar",
+     "screen": [
+      0.36,
+      0.82
+     ],
+     "width": 780,
+     "height": 40,
+     "title": "Crossed at Bornholmer",
+     "segments": [
+      {
+       "value": 1
+      }
+     ],
+     "counter": {
+      "from": 0,
+      "to": 20000,
+      "step": 100,
+      "prefix": "about ",
+      "size": 34
+     },
+     "t": "L10:About",
+     "dur": 2.4,
+     "end": "L11:wall"
+    }
+   ]
+  },
+  {
+   "line": "L11",
+   "caption": "28 years...|*one word.*",
+   "camera": {
+    "fit": [
+     [
+      8.5,
+      49.6
+     ],
+     [
+      18.5,
+      55.2
+     ]
+    ],
+    "drift": 0.04,
+    "move": 1.2
+   },
+   "items": [
+    {
+     "type": "fill",
+     "shape": "gdr",
+     "style": "pending",
+     "t": 0,
+     "wipe": "none",
+     "cut": [
+      "west_berlin"
+     ],
+     "hatch": 2.0
+    },
+    {
+     "type": "fill",
+     "shape": "gdr",
+     "t": 0.9,
+     "wipe": "fade",
+     "cut": [
+      "west_berlin"
+     ],
+     "dur": 0.5
+    },
+    {
+     "type": "line",
+     "shape": "inner_border",
+     "style": "border",
+     "t": 0,
+     "dur": 0.01
+    },
+    {
+     "type": "circle",
+     "pos": [
+      13.3,
+      52.52
+     ],
+     "r": 70,
+     "t": "L11:wall",
+     "dur": 0.6
+    },
+    {
+     "type": "icon",
+     "icon": "spokesman",
+     "screen": [
+      0.14,
+      0.615
+     ],
+     "size": 300,
+     "t": "L11:undone",
+     "params": {},
+     "rot": -2
+    },
+    {
+     "type": "note",
+     "text": "OOPS.",
+     "screen": [
+      0.3,
+      0.44
+     ],
+     "t": "L11:undone+0.3",
+     "size": 66
+    },
+    {
+     "type": "ransom",
+     "text": "UNDONE BY\nONE WORD.",
+     "t": "L11:undone",
+     "screen": [
+      0.72,
+      0.84
+     ],
+     "size": 112,
+     "stagger": 0.06
+    },
+    {
+     "type": "bar",
+     "screen": [
+      0.71,
+      0.2
+     ],
+     "width": 520,
+     "height": 24,
+     "title": "28 years of wall",
+     "segments": [
+      {
+       "value": 28
+      }
+     ],
+     "max": 28,
+     "t": 0.15,
+     "dur": 1.5,
+     "ticks": 28,
+     "tick_every": 5,
+     "ends": [
+      "1961",
+      "1989"
+     ]
+    },
+    {
+     "type": "bar",
+     "screen": [
+      0.71,
+      0.43
+     ],
+     "width": 520,
+     "height": 22,
+     "title": "one word",
+     "segments": [
+      {
+       "value": 0.05,
+       "style": "red",
+       "min": 9
+      }
+     ],
+     "max": 28,
+     "t": "L11:one",
+     "dur": 0.3
+    }
+   ]
+  }
+ ]
+}

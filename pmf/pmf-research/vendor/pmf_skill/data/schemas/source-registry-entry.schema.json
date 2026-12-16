@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PMF Source Registry Entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "source_type",
+    "name",
+    "url_or_identifier",
+    "audience_or_segment_fit",
+    "related_jobs_or_pains",
+    "applicable_tasks",
+    "access_constraints",
+    "outreach_constraints",
+    "freshness",
+    "confidence",
+    "status",
+    "last_reviewed_date"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "community",
+        "website",
+        "blog",
+        "newsletter",
+        "news_outlet",
+        "social_account",
+        "search_query_cluster",
+        "product_page",
+        "review_page",
+        "competitor_resource",
+        "organization",
+        "public_person",
+        "user_provided_lead"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "url_or_identifier": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "audience_or_segment_fit": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "related_jobs_or_pains": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "applicable_tasks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "communities",
+          "competitors",
+          "market-behavior",
+          "search-trends"
+        ]
+      }
+    },
+    "owner_or_contact_context": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "access_constraints": {
+      "type": "string"
+    },
+    "outreach_constraints": {
+      "type": "string"
+    },
+    "freshness": {
+      "type": "string",
+      "enum": [
+        "fresh",
+        "recent",
+        "stale",
+        "unknown"
+      ]
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "candidate",
+        "active",
+        "promoted",
+        "demoted",
+        "paused",
+        "retired",
+        "exploratory"
+      ]
+    },
+    "last_reviewed_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "_meta": {
+      "type": "object",
+      "description": "Ownership marker written by pmf-skill on at least the first entry of the seed file. Optional; consumers may ignore."
+    }
+  }
+}

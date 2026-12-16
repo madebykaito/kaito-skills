@@ -1,0 +1,229 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# Source Registry (Source Intelligence)
+
+Support reference. Do not produce standalone scheduler output from
+this file. Collectors update the source registry as a side effect of
+their runs so the scheduler learns which sources, queries, and
+public contacts produce useful PMF signals over time for
+{{ product.display_name }}.
+
+## Purpose
+
+A separate source registry exists because:
+
+- Useful communities, blogs, newsletters, news outlets, social
+  accounts, search-query clusters, product pages, review pages,
+  competitor resources, organizations, and public-contact targets
+  must be remembered between runs.
+- Source performance (`useful`, `noisy`, `stale`) is a different
+  signal than individual findings and should not be repeated inside
+  every finding.
+- Hard-coding a fixed source list freezes the system; an evolving
+  registry lets it learn which sources serve
+  {{ product.display_name }} and its segments over time.
+
+## Entry Fields
+
+Every entry MUST validate against
+`schemas/source-registry-entry.schema.json`. Required fields:
+
+- `id` — stable slug, e.g. `src-reddit-{{ primary_segment.id }}`.
+- `source_type` — one of `community`, `website`, `blog`,
+  `newsletter`, `news_outlet`, `social_account`,
+  `search_query_cluster`, `product_page`, `review_page`,
+  `competitor_resource`, `organization`, `public_person`,
+  `user_provided_lead`.
+- `name` — display name.
+- `url_or_identifier` — URL, handle, or query string. `null`
+  allowed when private (e.g., a named human contact with no public
+  link).
+- `audience_or_segment_fit` — array of named segments this source
+  fits (drawn from the configured segments: {% for segment in segments %}`{{ segment.id }}`{% if not loop.last %}, {% endif %}{% endfor %}).
+- `related_jobs_or_pains` — array of jobs/pains the source
+  surfaces.
+- `applicable_tasks` — subset of `communities`, `competitors`,
+  `market-behavior`, `search-trends`, `open-model-updates`.
+- `access_constraints` — login, paywall, scraping rules, posting
+  rules, community norms.
+- `outreach_constraints` — DM rules, contact-form etiquette,
+  community no-self-promo rules.
+- `freshness` — `fresh`, `recent`, `stale`, `unknown`.
+- `confidence` — `low`, `medium`, `high`.
+- `status` — `candidate`, `active`, `promoted`, `demoted`,
+  `paused`, `retired`, `exploratory`.
+- `last_reviewed_date` — ISO date.
+
+Optional:
+
+- `owner_or_contact_context` — moderator, contact person, or who to
+  ask for permission.
+
+## Status Lifecycle
+
+- `candidate` — discovered, not yet used.
+- `exploratory` — being tested for fit; a few runs allowed.
+- `active` — produces usable signals consistently.
+- `promoted` — among the highest-value sources for at least one
+  task.
+- `demoted` — value declining; keep but reduce priority.
+- `paused` — temporarily excluded (norm violation, access change,
+  noisy run).
+- `retired` — permanently dropped.
+
+Allowed transitions:
+
+```
+candidate -> exploratory | active
+exploratory -> active | demoted | paused | retired
+active -> promoted | demoted | paused | retired
+promoted -> active | demoted | paused | retired
+demoted -> active | paused | retired
+paused -> active | retired | exploratory
+retired -> exploratory   (only if a new angle appears)
+```
+
+A run's `source_performance[]` block proposes a status transition
+via `recommended_registry_action` (`promote`, `demote`, `pause`,
+`retire`, `keep_active`, `explore_more`). Registry updates happen
+outside the run (see persistence rules in
+`evidence-schema.md`).
+
+## Source Performance Signals
+
+For each source touched in a run, emit a `source_performance` block
+covering:
+
+- `usefulness` — did it yield decision-useful evidence for
+  {{ product.display_name }}?
+- `novelty` — was anything new vs. previous runs?
+- `actionability` — could a founder act on what was found there?
+- `noise_level` — how much garbage to sift through?
+- `recommended_registry_action` — see enum above.
+- `reason` — one-sentence justification.
+
+The `communities` schema also tracks per-community fit signals at
+the per-community level; that lives on the community object, not on
+the registry entry itself.
+
+## Source Types And Where To Look
+
+Use these starting buckets when seeding or expanding the registry.
+Specific seed entries belong in
+`samples/source-registry.seed.json`.
+
+### Communities
+
+Forums and chat spaces where your segments congregate. Start with
+one community per segment ({% for segment in segments %}{{ segment.display_name }}{% if not loop.last %}, {% endif %}{% endfor %}); add competitor-specific
+communities where users of {% for competitor in competitors %}{{ competitor.display_name }}{% if not loop.last %}, {% endif %}{% endfor %} discuss
+adjacent workflows. Useful surfaces include Reddit subreddits,
+Discord servers, Slack groups, LinkedIn groups, specialized forums,
+and Hacker News Ask/Show threads.
+
+### Websites And Blogs
+
+Competitor blogs ({% for competitor in competitors %}{{ competitor.display_name }}{% if not loop.last %}, {% endif %}{% endfor %})
+plus creator blogs and industry blogs followed by your segments
+({% for segment in segments %}{{ segment.display_name }}{% if not loop.last %}, {% endif %}{% endfor %}). Look for opinion pieces, comparison
+posts, and "how I built X" essays that reveal jobs-to-be-done.
+
+### Newsletters
+
+Curated long-form digests that your segments read. Independent
+operator newsletters, industry digests, and AI-tools roundups
+typically beat vendor newsletters for novelty; vendor newsletters
+still matter for capability claims to weigh against
+{{ product.display_name }}'s positioning.
+
+### News Outlets
+
+Industry coverage (general tech press, vertical press for your
+regions: {% for region in regions %}`{{ region }}`{% if not loop.last %}, {% endif %}{% endfor %}), and any
+trade publications that reach
+{% for segment in segments %}{{ segment.display_name }}{% if not loop.last %}, {% endif %}{% endfor %}. Treat outlet coverage as evidence about
+the market frame, not as direct user voice.
+
+### Social Accounts
+
+Public handles for individual operators, creators, practitioners,
+and commentators in your segments. Look for opinion-leader voices
+who frequently mention competitors
+({% for competitor in competitors %}{{ competitor.display_name }}{% if not loop.last %}, {% endif %}{% endfor %})
+or describe the job {{ product.display_name }} addresses.
+Locale-specific accounts matter when your segments span multiple
+locales — confirm coverage per segment.
+
+### Search Query Clusters
+
+Track as registry entries with `source_type:
+search_query_cluster`. Seed clusters from the segment's own
+vocabulary ({% for segment in segments %}{{ segment.display_name }}{% if not loop.last %}, {% endif %}{% endfor %})
+and from competitor names
+({% for competitor in competitors %}"{{ competitor.display_name }} alternative"{% if not loop.last %}, {% endif %}{% endfor %}).
+Use locale-specific phrasings when segments speak multiple
+languages.
+
+### Product Pages And Review Pages
+
+Competitor product pages and pricing pages
+({% for competitor in competitors %}{% if competitor.get('url') %}{{ competitor.display_name }} ({{ competitor.url }}){% else %}{{ competitor.display_name }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %});
+review sites such as G2, Capterra, ProductHunt, and any
+ecosystem-specific app stores or marketplaces relevant to
+{{ product.display_name }}. Review pages capture verbatim user
+language and unmet-need signal.
+
+### Competitor Resources
+
+Help docs, changelogs, status pages, and integration directories
+of {% for competitor in competitors %}{{ competitor.display_name }}{% if not loop.last %}, {% endif %}{% endfor %} that reveal current capability claims
+and roadmap signals to compare against
+{{ product.display_name }}.
+
+### Organizations And Public Persons
+
+Operators and founders quoted publicly; community moderators;
+practitioners and authors in your segments who write publicly
+about the job {{ product.display_name }} addresses. Capture them
+as `organization` or `public_person` entries with
+`outreach_constraints` noted.
+
+### User-Provided Leads
+
+Direct submissions from the founder of {{ product.display_name }}
+("ask this person", "this forum thread is gold"). Treat as
+exploratory until validated through two or more useful runs.
+
+## Registry Usage Inside Collectors
+
+Each collector reference (`communities.md`, `competitors.md`,
+`market-behavior.md`, `search-trends.md`,
+`open-model-updates.md`) includes a "Source registry usage" section
+that:
+
+1. Specifies which `source_type`s the collector typically reads.
+2. Requires `sources[]` entries in the run output to reference
+   registry IDs when known.
+3. Requires `source_performance[]` blocks for each source touched.
+4. Encourages at least one new exploratory source per run when
+   appropriate.
+
+## Quality Gate Linkage
+
+A run's `quality_summary.reason_codes` should include `stale`,
+`generic`, `promotional`, or `vendor_only` when the underlying
+sources earned those marks. Repeated patterns should drive
+registry status changes via `recommended_registry_action`.
+
+## Seed sources from `pmf-skill.yaml`
+
+The following sources are seeded from the configuration document
+for {{ product.display_name }} and start at status `candidate`:
+
+{% if source_seeds %}
+{%- for seed in source_seeds %}
+- `{{ seed.id }}` ({{ seed.source_type }}): `{{ seed.url_or_locator }}`{% if seed.notes %} — {{ seed.notes }}{% endif %}
+{%- endfor %}
+{% else %}
+_No seeds configured in `pmf-skill.yaml`. Add entries under `source_seeds:` in the config._
+{% endif %}

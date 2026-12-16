@@ -1,0 +1,3 @@
+{"bed": [{"at": 0, "level": 0.6}],
+ "sfx": [{"at": 0.1, "type": "tick"}, {"at": "never@1", "type": "sting", "vol": 0.7}],
+ "music": "on"}

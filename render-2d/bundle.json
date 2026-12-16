@@ -1,0 +1,18 @@
+{
+  "name": "render-2d",
+  "source": "Creator video kits (canvas and Python drawing kits); author and license per kit in render-2d/AUTHORS.md",
+  "license": "Per kit, see AUTHORS.md",
+  "skills": [
+    {"name":"anime-anatomy","domain":"video","use":"make an anime muscle anatomy explainer for gym content"},
+    {"name":"dark-story-reels","domain":"video","use":"make a dark story reel with sketch drawings"},
+    {"name":"doodle-love-story","domain":"video","use":"make a doodle office-romance episode with bubbles"},
+    {"name":"explainer-reel-studio","domain":"video","use":"make a 50 second lecture-style explainer reel with a teacher"},
+    {"name":"map-story-explainer","domain":"video","use":"make a 40 second paper-map explainer about a true story"},
+    {"name":"mindset-race","domain":"video","use":"make a four-lane stickman mindset race Short"},
+    {"name":"moment-reel","domain":"video","use":"make a cartoon reel of a famous sports moment"},
+    {"name":"motion-design-studio","domain":"video","use":"make a 10-second product motion-design ad (kinetic type)"},
+    {"name":"perfect-loop","domain":"video","use":"make a 7-second seamless looping cartoon Short"},
+    {"name":"riddle-studio","domain":"video","use":"make an animated logic-riddle Short with a countdown"},
+    {"name":"science-shorts-studio","domain":"video","use":"make an animated flat-vector science explainer Short"}
+  ]
+}

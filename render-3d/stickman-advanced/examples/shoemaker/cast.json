@@ -1,0 +1,521 @@
+{
+ "chars": {
+  "voigt_poor": {
+   "outfit": "#7a6248",
+   "hat": "flat_cap",
+   "hat_color": "#4a4036",
+   "hair": "short",
+   "hair_color": "#9a9a9a",
+   "facial": "mustache",
+   "extras": [
+    "vest",
+    "buttons"
+   ]
+  },
+  "voigt": {
+   "outfit": "#22409a",
+   "trim": "#d63a2c",
+   "hat": "police_cap",
+   "hat_color": "#22409a",
+   "hair": "short",
+   "hair_color": "#9a9a9a",
+   "facial": "mustache",
+   "extras": [
+    "buttons",
+    "belt",
+    "epaulettes",
+    "collar",
+    "sash"
+   ]
+  },
+  "mayor": {
+   "outfit": "#2e2b30",
+   "hat": "none",
+   "hair": "side_part",
+   "hair_color": "#7a7a7a",
+   "facial": "mustache",
+   "glasses": true,
+   "extras": [
+    "vest",
+    "tie"
+   ]
+  },
+  "treasurer": {
+   "outfit": "#6d7b55",
+   "hat": "none",
+   "hair": "none",
+   "facial": "mustache",
+   "glasses": true,
+   "extras": [
+    "vest",
+    "bowtie"
+   ]
+  },
+  "shopkeeper": {
+   "outfit": "#9c4f7c",
+   "hat": "none",
+   "hair": "bun",
+   "hair_color": "#3b2a1e",
+   "glasses": true,
+   "extras": [
+    "apron",
+    "dress"
+   ]
+  },
+  "kaiser": {
+   "outfit": "#f0ebe0",
+   "trim": "#d4a23c",
+   "hat": "crown",
+   "hair": "side_part",
+   "hair_color": "#4a3b2a",
+   "facial": "mustache",
+   "extras": [
+    "epaulettes",
+    "sash",
+    "buttons",
+    "collar"
+   ]
+  },
+  "photographer": {
+   "outfit": "#3f6e4f",
+   "hat": "beret",
+   "hat_color": "#2b2420",
+   "hair": "curly",
+   "hair_color": "#3b2a1e",
+   "extras": [
+    "vest",
+    "bowtie"
+   ]
+  },
+  "clerk": {
+   "outfit": "#8a6d3b",
+   "hat": "none",
+   "hair": "side_part",
+   "hair_color": "#2b2420",
+   "glasses": true,
+   "facial": "none",
+   "extras": [
+    "vest",
+    "tie"
+   ]
+  },
+  "newsboy": {
+   "outfit": "#c0392b",
+   "hat": "flat_cap",
+   "hat_color": "#5a4a3a",
+   "hair": "spiky",
+   "hair_color": "#a8743c",
+   "extras": [
+    "vest"
+   ],
+   "height": 0.78
+  },
+  "voigt_v3": {
+   "outfit": "#263c74",
+   "trim": "#c63a2e",
+   "hat": "police_cap",
+   "hat_color": "#263c74",
+   "hair": "short",
+   "hair_color": "#9a9a9a",
+   "facial": "mustache",
+   "extras": [
+    "folds",
+    "buttons2",
+    "belt",
+    "epaulettes",
+    "collar",
+    "sash"
+   ],
+   "collar_color": "#c63a2e"
+  },
+  "kaiser_v3": {
+   "outfit": "#27407c",
+   "trim": "#d4a23c",
+   "hat": "crown_v3",
+   "hair": "side_part",
+   "hair_color": "#4a3b2a",
+   "facial": "mustache",
+   "extras": [
+    "mantle",
+    "buttons",
+    "medals"
+   ],
+   "hat_color": "#e2b43a"
+  },
+  "crowd_01_v3": {
+   "outfit": "#a34536",
+   "hat": "bowler",
+   "hair": "none",
+   "hair_color": "#6b4423",
+   "extras": [
+    "dress",
+    "folds",
+    "collar"
+   ],
+   "facial": "none",
+   "height": 0.96,
+   "trim": "#c9a24a",
+   "vest_color": "#efe6d2",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#7a2a2c"
+  },
+  "crowd_02_v3": {
+   "outfit": "#a34536",
+   "hat": "bowler",
+   "hair": "ponytail",
+   "hair_color": "#c9a26b",
+   "extras": [
+    "folds",
+    "vest",
+    "collar"
+   ],
+   "facial": "none",
+   "height": 1.0,
+   "trim": "#8c2f2a",
+   "vest_color": "#3a3340",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#2c3a5a"
+  },
+  "crowd_03_v3": {
+   "outfit": "#755136",
+   "hat": "flat_cap",
+   "hair": "ponytail",
+   "hair_color": "#1f1a17",
+   "extras": [
+    "folds",
+    "apron"
+   ],
+   "facial": "mustache",
+   "height": 1.0,
+   "trim": "#2f4a6a",
+   "vest_color": "#b99a6a",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#3d5a36"
+  },
+  "crowd_04_v3": {
+   "outfit": "#b4564e",
+   "hat": "straw_hat",
+   "hair": "curly",
+   "hair_color": "#3b2a1e",
+   "extras": [
+    "folds",
+    "belt",
+    "collar",
+    "tie",
+    "stripes"
+   ],
+   "facial": "beard",
+   "height": 1.0,
+   "trim": "#c9a24a",
+   "vest_color": "#5a4632",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#7a2a2c"
+  },
+  "crowd_05_v3": {
+   "outfit": "#b4564e",
+   "hat": "none",
+   "hair": "curly",
+   "hair_color": "#3b2a1e",
+   "extras": [
+    "dress",
+    "folds",
+    "collar"
+   ],
+   "facial": "beard",
+   "height": 1.0,
+   "trim": "#c9a24a",
+   "vest_color": "#efe6d2",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#2c3a5a"
+  },
+  "crowd_06_v3": {
+   "outfit": "#338972",
+   "hat": "flat_cap",
+   "hair": "none",
+   "hair_color": "#8a8a8a",
+   "extras": [
+    "folds",
+    "belt",
+    "buttons"
+   ],
+   "facial": "none",
+   "height": 0.92,
+   "trim": "#8c2f2a",
+   "vest_color": "#3a3340",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#3d5a36"
+  },
+  "crowd_07_v3": {
+   "outfit": "#c3914d",
+   "hat": "straw_hat",
+   "hair": "side_part",
+   "hair_color": "#a8743c",
+   "extras": [
+    "dress",
+    "folds",
+    "sash",
+    "collar"
+   ],
+   "facial": "none",
+   "height": 1.04,
+   "trim": "#2f4a6a",
+   "vest_color": "#b99a6a",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#7a2a2c"
+  },
+  "crowd_08_v3": {
+   "outfit": "#a34536",
+   "hat": "straw_hat",
+   "hair": "long",
+   "hair_color": "#8a8a8a",
+   "extras": [
+    "folds",
+    "vest",
+    "belt"
+   ],
+   "facial": "none",
+   "height": 1.0,
+   "trim": "#c9a24a",
+   "vest_color": "#5a4632",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#2c3a5a"
+  },
+  "crowd_09_v3": {
+   "outfit": "#824c8c",
+   "hat": "bowler",
+   "hair": "none",
+   "hair_color": "#c9a26b",
+   "extras": [
+    "dress",
+    "folds",
+    "collar"
+   ],
+   "facial": "mustache",
+   "height": 1.0,
+   "trim": "#c9a24a",
+   "vest_color": "#efe6d2",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#3d5a36"
+  },
+  "crowd_10_v3": {
+   "outfit": "#824c8c",
+   "hat": "flat_cap",
+   "hair": "none",
+   "hair_color": "#1f1a17",
+   "extras": [
+    "folds",
+    "vest",
+    "collar",
+    "stripes"
+   ],
+   "facial": "none",
+   "height": 0.92,
+   "trim": "#8c2f2a",
+   "vest_color": "#3a3340",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#7a2a2c"
+  },
+  "crowd_11_v3": {
+   "outfit": "#3f7494",
+   "hat": "flat_cap",
+   "hair": "short",
+   "hair_color": "#a8743c",
+   "extras": [
+    "dress",
+    "folds",
+    "apron"
+   ],
+   "facial": "none",
+   "height": 0.92,
+   "trim": "#2f4a6a",
+   "vest_color": "#b99a6a",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#2c3a5a"
+  },
+  "crowd_12_v3": {
+   "outfit": "#b4564e",
+   "hat": "flat_cap",
+   "hair": "long",
+   "hair_color": "#3b2a1e",
+   "extras": [
+    "dress",
+    "folds",
+    "belt",
+    "collar"
+   ],
+   "facial": "none",
+   "height": 0.92,
+   "trim": "#c9a24a",
+   "vest_color": "#5a4632",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#3d5a36"
+  },
+  "crowd_13_v3": {
+   "outfit": "#609ead",
+   "hat": "straw_hat",
+   "hair": "curly",
+   "hair_color": "#6b4423",
+   "extras": [
+    "folds",
+    "collar",
+    "bowtie",
+    "vest"
+   ],
+   "facial": "mustache",
+   "height": 1.0,
+   "trim": "#c9a24a",
+   "vest_color": "#efe6d2",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#7a2a2c"
+  },
+  "crowd_14_v3": {
+   "outfit": "#338972",
+   "hat": "bowler",
+   "hair": "ponytail",
+   "hair_color": "#1f1a17",
+   "extras": [
+    "folds",
+    "belt",
+    "buttons"
+   ],
+   "facial": "none",
+   "height": 1.04,
+   "trim": "#8c2f2a",
+   "vest_color": "#3a3340",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#2c3a5a"
+  },
+  "crowd_15_v3": {
+   "outfit": "#bc7230",
+   "hat": "flat_cap",
+   "hair": "none",
+   "hair_color": "#1f1a17",
+   "extras": [
+    "folds",
+    "sash",
+    "collar"
+   ],
+   "facial": "beard",
+   "height": 1.04,
+   "trim": "#2f4a6a",
+   "vest_color": "#b99a6a",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#3d5a36"
+  },
+  "crowd_16_v3": {
+   "outfit": "#619957",
+   "hat": "flat_cap",
+   "hair": "ponytail",
+   "hair_color": "#8a8a8a",
+   "extras": [
+    "folds",
+    "vest",
+    "belt",
+    "stripes"
+   ],
+   "facial": "none",
+   "height": 1.0,
+   "trim": "#c9a24a",
+   "vest_color": "#5a4632",
+   "collar_color": "#f3ecdc",
+   "apron_color": "#ece3cf",
+   "tie_color": "#7a2a2c"
+  }
+ },
+ "groups": {
+  "grenadier": {
+   "count": 10,
+   "seed": 5,
+   "base": {
+    "outfit": "#3a4868",
+    "trim": "#e8d9a8",
+    "hat": "shako",
+    "hat_color": "#151518",
+    "plume": "#151518",
+    "extras": [
+     "cross_straps",
+     "belt",
+     "buttons"
+    ],
+    "strap_color": "#f2efe6",
+    "hair": "short"
+   },
+   "vary": {
+    "hair_color": [
+     "#3b2a1e",
+     "#6b4423",
+     "#a8743c",
+     "#1f1a17"
+    ],
+    "facial": [
+     "none",
+     "none",
+     "mustache",
+     "stubble"
+    ]
+   }
+  },
+  "police": {
+   "count": 2,
+   "seed": 3,
+   "base": {
+    "outfit": "#1d2a44",
+    "trim": "#d4a23c",
+    "hat": "helmet",
+    "hat_color": "#1d2a44",
+    "extras": [
+     "buttons",
+     "belt",
+     "badge"
+    ],
+    "hair": "short",
+    "facial": "mustache"
+   },
+   "vary": {
+    "hair_color": [
+     "#3b2a1e",
+     "#1f1a17"
+    ]
+   }
+  }
+ },
+ "crowd": {
+  "count": 16,
+  "seed": 12,
+  "hats": [
+   "none",
+   "flat_cap",
+   "bowler",
+   "none",
+   "straw_hat",
+   "headscarf"
+  ],
+  "outfits": [
+   "#d9534f",
+   "#5bc0de",
+   "#f0ad4e",
+   "#5cb85c",
+   "#8e44ad",
+   "#e67e22",
+   "#16a085",
+   "#c0392b",
+   "#2980b9",
+   "#7a4b2a"
+  ]
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "slug": "sinking_temple",
+ "title": "Can you solve the|sinking temple riddle?",
+ "world": "temple",
+ "voice": "am_liam+am_puck",
+ "speed": 0.95,
+ "gap": 0.22,
+ "max_pause": 0.3,
+ "tail": 1.7,
+ "lines": [
+  {
+   "say": "You have one minute | before this temple | fills with water."
+  },
+  {
+   "say": "Three doors. | Only one | leads outside."
+  },
+  {
+   "say": "A guardian | stands at each door. | Exactly one | tells the truth.",
+   "pause": 0.15
+  },
+  {
+   "say": "Gold says: | the way out | is NOT my door."
+  },
+  {
+   "say": "Silver says: | the way out | IS Gold's door."
+  },
+  {
+   "say": "Bronze says: | Silver is lying.",
+   "pause": 0.15
+  },
+  {
+   "say": "So which door | do you take?"
+  },
+  {
+   "say": "Pause now | and solve it yourself.",
+   "pause": 3.6
+  },
+  {
+   "say": "Look at | Silver and Bronze."
+  },
+  {
+   "say": "If Silver | tells the truth, | Bronze is lying."
+  },
+  {
+   "say": "If Silver lies, | Bronze is right."
+  },
+  {
+   "say": "Either way, | one of those two | is the honest one."
+  },
+  {
+   "say": "And there's | only one."
+  },
+  {
+   "say": "So Gold | is lying.",
+   "pause": 0.1
+  },
+  {
+   "say": "And if Gold is lying, | the way out | IS Gold's door.",
+   "pause": 0.2
+  },
+  {
+   "say": "Silver told the truth | all along."
+  },
+  {
+   "say": "Bronze | just likes calling | people liars."
+  }
+ ]
+}

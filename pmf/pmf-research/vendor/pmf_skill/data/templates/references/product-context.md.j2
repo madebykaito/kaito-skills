@@ -1,0 +1,302 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# Product Context (Research Compass)
+
+Support reference. Do not produce standalone scheduler output from this
+file. Read once at the start of every PMF task. Use it to choose
+sources, signals, segments, and people to contact.
+
+## Core Summary
+
+{{ product.display_name }} — {{ product.value_prop }}
+
+{% if product.is_ai_product -%}
+This product is AI-related, so the `open-model-updates` capability-intelligence
+task is in scope when present. Capture model-quality, license, and
+on-device-fit signals that affect the product's value prop.
+{%- else -%}
+This product is not primarily AI; `open-model-updates` is not part of the
+default collector set. Include it explicitly via `pmf-skill.yaml` only when
+model intelligence affects the product's roadmap.
+{%- endif %}
+
+{% if product.context_doc -%}
+The long-form positioning narrative, per-segment detail, journeys, and real
+contact lists for {{ product.display_name }} live in `{{ product.context_doc }}`,
+maintained by the founder and kept in sync with the product direction. This
+generated compass is the methodology *frame*; that document is the *instance* —
+read them together.
+{%- else -%}
+Add your own one-paragraph product description for {{ product.display_name }}
+in your project notes. This template intentionally leaves the long-form
+positioning narrative blank because it is founder judgment, not methodology.
+{%- endif %}
+
+## Product Promise
+
+> {{ product.value_prop }}
+{% if phases %}
+## Rollout Phases
+
+{{ product.display_name }} ships in sequenced phases. Research is **anchored to the
+active phase**: validate the current phase first and treat later phases as
+candidates to watch, not yet the scoring baseline. Each segment in the portfolio
+below carries its phase tag.
+
+{% for phase in phases %}- **{{ phase.display_name }}** (`{{ phase.id }}`) — {% if phase.status == "active" %}**ACTIVE — current validation focus**{% elif phase.status == "next" %}next{% else %}later{% endif %}{% if phase.description %}. {{ phase.description }}{% endif %}
+{% endfor -%}
+{% endif %}
+## Capabilities To Map To Problems
+
+List the concrete capabilities {{ product.display_name }} ships today and tie
+each to a user problem the configured segments actually have. Maintain this
+list outside the generated skill — it changes faster than the methodology
+does. The toolkit ships this section as a prompt to keep capability claims
+grounded in evidence, not in marketing copy.
+
+For each capability, capture:
+
+- The user-language description of the job it serves.
+- The segment(s) it serves (referenced by `segment_id` from `pmf-skill.yaml`).
+- Evidence that real users in that segment do this job today (workaround,
+  competitor usage, complaint thread, paid alternative).
+- Whether the capability is shipping, in beta, or roadmap-only.
+
+## Segment Portfolio
+
+The **primary wedge hypothesis** is treated as a hypothesis, not a
+fact. Challenger segments stay scored so a primary swap is a small
+decision, not a rewrite.
+
+### Primary Segment Hypothesis (P0)
+
+- **{{ primary_segment.display_name }}** — {{ primary_segment.description }}{% if primary_segment.phase %} _(active phase: `{{ primary_segment.phase }}`)_{% endif %}
+- Locales captured for product-specific copy: {{ primary_segment.locales | join(", ") }}.
+- Source material: capture verbatim from interviews; do not invent.
+- Desired output: capture verbatim; tag with the validation signal that
+  proves it (`activation`, `retention`, `willingness_to_pay`, etc.).
+- Today's alternatives: list direct, adjacent, workaround, and status-quo
+  options. Reference the seeded competitor set below.
+- Objections: trust, privacy, regulatory, learning curve, switching cost.
+  Capture each as a falsifiable belief in `Docs/PMF/beliefs.md`.
+- Switching barriers: existing workflows, contractual commitments, brand
+  consistency, regulatory or accreditation language, lack of bulk
+  import/update.
+
+### Challenger Segments
+
+Treat each as a comparable candidate, not an afterthought.
+
+{% for segment in segments if not segment.is_primary -%}
+- **{{ segment.display_name }}** — {{ segment.description }} (locales:
+  {{ segment.locales | join(", ") }}){% if segment.phase %} _(phase: `{{ segment.phase }}`)_{% endif %}.
+{% else -%}
+- _No challenger segments configured. Add more entries under `segments:` in
+  `pmf-skill.yaml` so a primary swap stays a small decision, not a rewrite._
+{% endfor -%}
+
+For each, capture: trigger, job-to-be-done, source-material type,
+desired-output format, channel where they hang out, evidence of
+willingness to pay, evidence of repeat use, and the specific
+objection that blocks them today.
+
+## Discovery-Triggered Jobs
+
+{{ product.display_name }} may also be useful when a person discovers new
+material or a moment where the product would help — even though they did
+not arrive looking for it. Discovery-triggered jobs collapse into adjacent
+generic categories (read-later, bookmarking, summarization, generic TTS,
+generic AI chat) unless the scheduler can capture:
+
+- Trigger moment.
+- Source-material type.
+- Desired transformation (the specific job, not "use AI").
+- Urgency.
+- Context of use (commute, walk, share, archive, edit, review).
+- Repeat-use evidence (does this happen again?).
+
+Discovery-triggered evidence is exploratory by default and never counts as
+proven PMF without behavioral validation. Tag findings with
+`signal_category: community_pull` or `user_workaround` and require a
+second occurrence before promotion off the watchlist.
+
+## Positioning
+{% if product.category %}
+The category we want to be compared on and defend: **{{ product.category }}**. When
+a finding is ambiguous, ask whether it belongs to this category before reclassifying
+it into a generic adjacent one.
+{% endif %}
+State the product's promise in the user's job language, not in feature
+language. Use this when:
+
+- A collector is unsure whether a finding fits the product.
+- An outreach angle needs a one-line product description.
+- A competitor parity decision needs a "what would the same user gain
+  from us" check.
+
+Avoid framing only as a generic category (e.g., "AI tool", "productivity
+app"). Pick the category you want to be compared on and defend it. Add
+your own positioning narrative for {{ product.display_name }} in your
+private project notes. This template intentionally leaves the long-form
+positioning blank because it is founder judgment, not methodology.
+
+## Differentiators
+
+Document differentiators in your own follow-up notes per segment. The
+toolkit ships this section as a prompt to remind the runner to test
+whether claimed differentiators actually show up in the evidence:
+
+- A claimed differentiator is a belief until at least one accepted finding
+  cites it as the reason a user switched, paid, or stayed.
+- If no finding cites the differentiator after 30 days of collector
+  output, demote the belief in `Docs/PMF/beliefs.md` and re-test in a
+  later run.
+- Capture verbatim user-language phrasings of the differentiator under
+  `marketing_language[]` with the locale.
+
+## Strong PMF Signals
+
+- Users import their **own** material instead of sample text or demo
+  prompts.
+- Users build multi-step or multi-module projects.
+- Users edit generated output rather than abandoning it.
+- Users complete the export / publish / save / share action (not just
+  preview).
+- Users return with a second real input after the first session.
+- Users ask for higher-quality output, batch workflows, saved templates,
+  team/client review — the language of a paying user, not a tire kicker.
+- Users describe the product in their own job language, not yours.
+- Users bring a second real project after the first success.
+- Users pay for an upgrade after a successful outcome, not before.
+
+## Weak PMF Signals
+
+- Users say the demo is impressive but never complete the core action.
+- Users only test novelty prompts ("read this meme aloud", "summarize a
+  tweet").
+- Users compare it only to generic adjacent categories.
+- Users ask mainly for capabilities outside the product wedge.
+- Users describe it as "another AI tool" without naming a job.
+- Free-tier users plateau without ever importing their own material or
+  data.
+
+## Non-Fit Cues
+
+These belong in collector output as `problem_frame: non_fit`. Do not
+escalate them as PMF evidence. Maintain a product-specific list in your
+project notes; the methodology rule is to record the framing and the
+reason rather than chasing the user. Examples of generic non-fit
+patterns:
+
+- Adjacent category requests (capabilities that belong to a clearly
+  different product category, not ours).
+- Single-use novelty requests that have no repeat-use evidence.
+- Ethically-blocked uses (impersonation of real people, harassment,
+  misinformation, voice/identity cloning without consent).
+- Requests outside the configured locales or regions where the product
+  has no shipping plan.
+- Status-quo demands that the product can never meet by design choice
+  (e.g., demands for a feature set the product has explicitly excluded
+  from its scope).
+
+Note non-fit signals in `behavior_signals[].problem_frame = "non_fit"`,
+`gap_type = "none"`, and `product_fit = "blocked"` or `"unknown"`.
+Use them to refine positioning, not to chase the user.
+
+## Contact And Interview Profiles
+
+Use these when planning outreach (`communities` task) or interview asks
+(`market-behavior` task). Each profile should have a job-specific prompt
+that respects community norms. Maintain real names, emails, and handles
+in a private notes doc outside this generated skill — the toolkit
+produces the framework only.
+
+{% for segment in segments -%}
+### {{ segment.display_name }}
+
+- Locale scope: {{ segment.locales | join(", ") }}.
+- Where to find: identify two or three specific communities, newsletters,
+  or social accounts where this segment already congregates. Cross-reference
+  the seeded sources in `source-registry.md`.
+- Interview prompt: one open-ended question that surfaces the job the user
+  is trying to do, in their own language. Do not lead with
+  "{{ product.display_name }}".
+- Outreach prompt: a non-promotional one-liner that offers a concrete
+  before/after the user actually wants, with no commercial ask in the
+  first message.
+{% if not loop.last %}
+{% endif -%}
+{% endfor %}
+
+## Regional And Language-Specific Strategy
+
+Treat each region as its own validation surface, not a translation layer
+over the primary-market wedge. Configured regions: {{ regions | join(", ") }}.
+
+For each region, capture:
+
+- Local regulatory or accessibility norms that change the value prop
+  (data-protection regimes, accessibility standards, sector-specific
+  rules).
+- Locale-credible voice/language quality bar — the floor below which the
+  product cannot ship in that locale.
+- Local competitor density and dominant alternative.
+- Local willingness-to-pay anchor (currency, payment method, billing
+  cadence expectations).
+- Local cultural objection patterns (privacy, AI disclosure, voice
+  consent, professional licensing).
+
+Configured primary-segment locales: {{ primary_segment.locales | join(", ") }}.
+
+Cross-region rule: do not assume the primary-market message translates.
+Test region-specific objections (privacy, AI disclosure, output quality,
+regulatory) per locale before publishing localized copy.
+
+Capture region/language evidence in `marketing_language_signal` fields
+on the collector outputs and link to the segment scorecards in
+`market-behavior`. Marketing-language signals are evidence, not proven
+copy until behavioral validation exists (see `evidence-schema.md`).
+
+## Competitor Seed Set
+
+The configuration lists these competitors as starting points for the
+`competitors` collector. More can be added at run time; demote weak
+entries via the source registry rather than deleting them.
+
+{% if competitors -%}
+{% for competitor in competitors -%}
+- **{{ competitor.display_name }}** (`{{ competitor.id }}`){% if competitor.get('url') %} — {{ competitor.url }}{% endif %}{% if competitor.get('notes') %}. {{ competitor.notes }}{% endif %}
+{% endfor -%}
+{% else -%}
+_No competitors configured in `pmf-skill.yaml`. Add entries under
+`competitors:` to seed the `competitors` collector._
+{% endif %}
+
+For each competitor, classify by direct / adjacent / workaround /
+status-quo in the `competitors` collector output. App Store ratings,
+download counts, and follower counts are NOT proof of PMF; tag them as
+`signal_category: public_traction_claim` and treat as watchlist until
+behavior-change evidence appears.
+
+## How To Use This Reference In A Run
+{% if product.context_doc %}
+> Pair every run with `{{ product.context_doc }}` — it carries the product-specific
+> positioning, journeys, and contact lists this methodology frame deliberately omits.
+{% endif %}
+1. Identify the run's `target_segment_or_scope` and `decision_objective`
+   from the scheduler brief.
+2. Pick the matching segment hypothesis or scorecard above (primary:
+   `{{ primary_segment.id }}`).
+3. Use the contact / interview profile to choose sources and people.
+4. Use the differentiators and non-fit cues to classify findings.
+5. Use the regional notes to scope locale-specific evidence (configured
+   regions: {{ regions | join(", ") }}).
+6. Pass the evidence into the task's schema-defined fields and apply
+   quality gates from `evidence-schema.md`.
+7. If the brief is vague or names a support reference (`product-context`,
+   `evidence-schema`, `source-registry`), do not run a collector; return
+   the task schema with `quality_summary.overall_status` set to
+   `insufficient_input` and a `reason_codes` entry of
+   `missing_required_input`.
+</content>
+</invoke>

@@ -1,0 +1,72 @@
+{
+ "bodies": {
+  "voigt": "body_captain",
+  "voigt_v3": "body_captain",
+  "voigt_poor": "body_cobbler",
+  "mayor": "body_mayor",
+  "kaiser": "body_kaiser",
+  "kaiser_v3": "body_kaiser",
+  "treasurer": "body_treasurer",
+  "shopkeeper": "body_shopkeeper",
+  "photographer": "body_photographer",
+  "clerk": "body_clerk",
+  "newsboy": "body_newsboy",
+  "police_*": "body_police",
+  "grenadier_*": [
+   "body_soldier_a",
+   "body_soldier_b",
+   "body_soldier_c",
+   "body_soldier_d",
+   "body_soldier_a",
+   "body_soldier_c",
+   "body_soldier_b",
+   "body_soldier_d",
+   "body_soldier_a",
+   "body_soldier_b"
+  ],
+  "crowd_01*": "body_folk_01",
+  "crowd_02*": "body_folk_03",
+  "crowd_03*": "body_folk_05",
+  "crowd_04*": "body_folk_06",
+  "crowd_05*": "body_folk_12",
+  "crowd_06*": "body_folk_10",
+  "crowd_07*": "body_folk_02",
+  "crowd_08*": "body_folk_04",
+  "crowd_09*": "body_folk_08",
+  "crowd_10*": "body_folk_07",
+  "crowd_11*": "body_folk_09",
+  "crowd_12*": "body_folk_01",
+  "crowd_13*": "body_folk_11",
+  "crowd_14*": "body_folk_03",
+  "crowd_15*": "body_folk_05",
+  "crowd_16*": "body_folk_02"
+ },
+ "sleeve": {
+  "body_kaiser": "#efe8d6"
+ },
+ "cuff": {
+  "body_soldier_a": "#b23228",
+  "body_soldier_b": "#b23228",
+  "body_soldier_c": "#b23228",
+  "body_soldier_d": "#b23228",
+  "body_captain": "#b23228",
+  "body_kaiser": "#c9a23a",
+  "body_mayor": "#efeadf",
+  "body_treasurer": "#efeadf",
+  "body_clerk": "#efeadf",
+  "body_photographer": "#efeadf",
+  "body_police": "#c8ccd4",
+  "body_folk_05": "#efeadf",
+  "body_folk_09": "#efeadf",
+  "body_folk_08": "#efeadf"
+ },
+ "body_h": 0.64,
+ "legs": {
+  "grenadier_*": "white_boots",
+  "police_*": "boots",
+  "voigt": "boots",
+  "voigt_v3": "boots",
+  "kaiser": "boots",
+  "kaiser_v3": "boots"
+ }
+}

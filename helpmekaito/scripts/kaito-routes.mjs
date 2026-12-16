@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { skillCatalog } from './kaito-catalog.mjs';
 
 // Order of the router's domain list: a skill reachable from several domains is measured in the first.
-export const DOMAINS = ['writing', 'frontend', 'motion', 'interface-rules', 'visual-styles', 'pages', 'seo-marketing',
+export const DOMAINS = ['writing', 'frontend', 'motion', 'interface-rules', 'visual-styles', 'pages', 'seo-marketing', 'go-to-market',
   'video', 'media', 'engineering', 'research', 'business'];
 export const CAP = 15;  // most skill rows in one domain table
 
@@ -109,7 +109,7 @@ export function routeOf(parsed, read, skill) {
   return null;
 }
 
-// Parsed domain tables from read(rel), for the twelve domains.
+// Parsed domain tables from read(rel), for every domain.
 export function readDomains(read) {
   return new Map(DOMAINS.map((d) => [d, parseDomain(read(`helpmekaito/references/domains/${d}.md`))]));
 }

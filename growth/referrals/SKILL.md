@@ -126,6 +126,8 @@ Trigger Moment → Share Action → Convert Referred → Reward → (Loop)
 
 ---
 
+Before launch, model the reward cost on both sides, expected fraud leakage, and referred cohort payback. Use the [attribution and payout checks](references/attribution-and-payouts.md) for deep links, payment reconciliation, refund windows, and program terms.
+
 ## Program Optimization
 
 ### Improving Referral Rate
@@ -282,5 +284,6 @@ For implementation, see the [tools registry](https://github.com/coreyhaines31/ma
 
 - **launch**: For launching referral program effectively
 - **emails**: For referral nurture campaigns
-- **marketing-psychology**: For understanding referral motivation
+- **influencer-marketing** for sponsorship fees and creator usage rights
+- **discount-marketing-strategy** for broader promotion economics
 - **analytics**: For tracking referral attribution

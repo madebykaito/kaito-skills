@@ -1,0 +1,27 @@
+{
+  "name": "mkt-seo-content",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"content-optimization","domain":"go-to-market","use":"tune page content for search intent and topic coverage"},
+    {"name":"eeat-signals","domain":"go-to-market","use":"audit E-E-A-T trust, expertise and author signals"},
+    {"name":"entity-seo","domain":"go-to-market","use":"strengthen brand and author entities and Knowledge Panel"},
+    {"name":"local-seo","domain":"go-to-market","use":"improve local search, Google Business Profile and NAP"},
+    {"name":"parasite-seo","domain":"go-to-market","use":"plan ranking via third-party hosted pages, safely"},
+    {"name":"backlink-analysis","domain":"go-to-market","use":"audit backlink profile, anchors and toxic links"},
+    {"name":"link-building","domain":"go-to-market","use":"plan white-hat link building and digital PR"},
+    {"name":"meta-description","domain":"go-to-market","use":"write or audit meta descriptions and snippet text"},
+    {"name":"featured-snippet","domain":"go-to-market","use":"optimize copy to win featured snippets and PAA"},
+    {"name":"heading-structure","domain":"go-to-market","use":"write or audit H1-H6 headings and hierarchy"},
+    {"name":"image-optimization","domain":"go-to-market","use":"optimize images for search, alt text and load speed"},
+    {"name":"internal-links","domain":"go-to-market","use":"audit or design internal links, hubs and anchors"},
+    {"name":"page-metadata","domain":"go-to-market","use":"audit and implement all page metadata end to end"},
+    {"name":"open-graph","domain":"go-to-market","use":"add or audit Open Graph tags for social previews"},
+    {"name":"outbound-links","domain":"go-to-market","use":"choose and audit citations and external links in posts"},
+    {"name":"serp-features","domain":"go-to-market","use":"audit SERP features, rich results and AI answers"},
+    {"name":"title-tag","domain":"go-to-market","use":"write or audit HTML title tags and SEO titles"},
+    {"name":"twitter-cards","domain":"go-to-market","use":"add or audit X (Twitter) Card meta tags"},
+    {"name":"url-structure","domain":"go-to-market","use":"design URL paths, hierarchy and 301 migration maps"},
+    {"name":"video-optimization","domain":"go-to-market","use":"optimize site videos, watch pages and VideoObject"}
+  ]
+}

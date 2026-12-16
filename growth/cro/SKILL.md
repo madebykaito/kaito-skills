@@ -120,6 +120,10 @@ For a busy screen, run the three answers test in [screen-simplification.md](refe
 
 ---
 
+Map the full path to the conversion goal. Record stage entrants and completions for the same window, then segment material drop-offs by device and traffic source. Check telemetry with **analytics** and use user testing or session evidence to investigate likely causes.
+
+When several tests compete, score Potential (size of likely improvement), Importance (qualified traffic or business value affected), and Ease (delivery effort). State the evidence behind each score. Give each candidate a hypothesis, expected metric movement, and affected step. Use **ab-testing** for sample size, stopping rules, and interpretation.
+
 ## Output Format
 
 Structure your recommendations as:
@@ -193,8 +197,8 @@ When recommending experiments, consider tests for:
 
 ## Related Skills
 
-- **signup**: If the issue is in the signup process itself
-- **popups**: If considering popups as part of the strategy
+- **better-interface** for a whole-flow usability review
+- **analytics** for funnel instrumentation and baseline validation
 - **copywriting**: If the page needs a complete copy rewrite
 - **ab-testing**: To properly test recommended changes
 

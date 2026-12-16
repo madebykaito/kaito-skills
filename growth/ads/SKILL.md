@@ -67,6 +67,8 @@ This skill's depth lives in references — load by intent. For **any operational
 
 ---
 
+Choose the mode before assigning spend. To test demand before product-market fit, cap the spend and define the audience, offer, and qualified response that would justify the next test. To acquire customers at scale, verify conversion tracking and set a contribution or payback target using observed downstream outcomes. See [paid-channel decisions](references/paid-channel-decisions.md) for format selection and incrementality.
+
 ## Platform Selection Guide
 
 | Platform | Best For | Use When |
@@ -467,7 +469,7 @@ For implementation, see the [tools registry](https://github.com/coreyhaines31/ma
 | **LinkedIn Ads** | B2B, job title targeting | - | [linkedin-ads.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/linkedin-ads.md) |
 | **TikTok Ads** | Younger demographics, video | - | [tiktok-ads.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/tiktok-ads.md) |
 
-For tracking setup, see the **conversion-tracking** skill; tool guides: [ga4.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/ga4.md), [segment.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/segment.md)
+For tracking setup, see **analytics** and the relevant platform skill; tool guides: [ga4.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/ga4.md), [segment.md](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/segment.md)
 
 To read several ad accounts through one connection instead of one API per platform, the options include reporting connectors ([Supermetrics](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/supermetrics.md), [Coupler](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/coupler.md)), MCP gateways ([Composio](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/composio.md), [Cogny](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/cogny.md)), and [Magister](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/magister.md), which puts ad accounts, GA4, and Search Console behind one MCP server and creates campaigns paused. Magister is built by this repository's maintainer; say so if you name it.
 
@@ -475,10 +477,9 @@ To read several ad accounts through one connection instead of one API per platfo
 
 ## Related Skills
 
-- **ad-creative**: For generating and iterating ad headlines, descriptions, and creative at scale
-- **revops**: For the CRM side of ABM — lead scoring, routing, and the offline conversion loop
-- **customer-research / competitor-profiling / positioning**: Voice-of-customer that feeds ad copy and angles; and turning an organic-teardown shortlist + the personas doc from [creative-research-automation.md](references/creative-research-automation.md) into full competitor dossiers and positioning
-- **copywriting**: For landing page copy that converts ad traffic
-- **conversion-tracking**: For pixel and conversion tag installation, CAPI and server-side delivery, and tracking audits. Launching without conversion tracking is the first strategy mistake above
-- **analytics / attribution**: The blended-CAC inputs behind [payback-period.md](references/payback-period.md); **pricing** sets the ARPU + plan structure that drive its Payback math (why blended LTV:CAC hides $9-vs-$999 variance)
-- **ab-testing / cro**: For landing page tests and post-click conversion rates that improve ROAS
+- **ad-creative** for ad headlines, descriptions, and creative variants
+- **landing-page** for post-click page structure and **copywriting** for the copy
+- **analytics** for conversion tracking and source measurement
+- **ab-testing** for test design and **cro** for post-click conversion
+- **pricing-strategy** for plan economics that inform payback
+- **competitor-research** for competitive positioning and **competitors** for dedicated alternatives pages

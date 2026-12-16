@@ -12,6 +12,7 @@ Interfaces as a whole. One look: [visual-styles.md](visual-styles.md). Exact rul
 | `vercel-react-best-practices` | React or Next.js performance: data fetching, bundles, re-renders. |
 | `tailwind-v4` | Tailwind v4 in a real project (in a HyperFrames video use `tailwind`). |
 | By name | `stitch-design-taste` (a `DESIGN.md` for Google Stitch), `image-to-code` (design images first, then code), `web-design-guidelines` (quick guideline check), `app-store-screenshots` (store screenshots, creative MP4s), `stageshow` (faux product UI for marketing). |
+| [mkt-pagina](../bundles/mkt-pagina.md), [mkt-bricks](../bundles/mkt-bricks.md), [mkt-components](../bundles/mkt-components.md) | Inside an existing site. Pagina: one more page (about, blog, legal, docs, 404). Bricks: one component (hero, CTA, pricing table, footer) or a component audit. Components: favicon, slug, brand visuals. |
 | User-invoked, suggest only | `prototype` (variants to flip between), `pick-ui-library`, `learn-taste` (turn design corrections into rules). |
 
 Run one of `frontend-design`, `impeccable`, `design-taste-frontend` per task, never two.

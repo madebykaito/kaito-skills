@@ -1,0 +1,568 @@
+{
+  "_meta": {"generator": "pmf-skill", "version": "{{ toolkit_version }}", "do_not_edit": true},
+  "schema_version": "1.0",
+  "run": {
+    "run_id": "run-competitors-sample",
+    "run_date": "2026-05-12",
+    "task": "competitors",
+    "task_kind": "pmf_market_collector",
+    "target_segment_or_scope": "{{ primary_segment.id }}",
+    "decision_objective": "Map alternatives {{ primary_segment.display_name | lower }} reach for instead of {{ product.display_name }} and classify parity vs. differentiator.",
+    "recency_scope": "last 30 days",
+    "locale_or_language_scope": "{{ primary_segment.locales | join(', ') }}",
+    "assumptions": [
+      "A competitor is anything users reach for to do the same job, not just direct products.",
+      "{{ product.display_name }} value prop frames the comparison: {{ product.value_prop }}",
+      "Public sources only; no inference about private competitor models.",
+      "App Store age ratings and follower counts are not demographic proof."
+    ]
+  },
+  "quality_summary": {
+    "overall_status": "accepted_finding",
+    "reason_codes": ["vendor_only"],
+    "sources_checked": [
+      "src-product-page",
+      "src-app-store-reviews",
+      "src-vendor-blog",
+      "src-third-party-coverage",
+      "src-community-discussion"
+    ],
+    "summary": "Sample run produced by pmf-skill: three or more competitor entries with audience profiles, parity decisions, outreach signals, PMF proxy signals, and gap analysis. Replace with real collector output before using in a decision."
+  },
+  "sources": [
+    {
+      "id": "src-product-page",
+      "title": "Competitor product page",
+      "url": "https://example.invalid/product",
+      "source_type": "product_page",
+      "observed_date": "2026-05-12",
+      "notes": "Vendor product page; capture claims as vendor_claim."
+    },
+    {
+      "id": "src-app-store-reviews",
+      "title": "Competitor App Store reviews",
+      "url": "https://example.invalid/appstore",
+      "source_type": "review_page",
+      "observed_date": "2026-05-12",
+      "notes": "Public user reviews referencing voice quality and packaging."
+    },
+    {
+      "id": "src-vendor-blog",
+      "title": "Competitor vendor blog",
+      "url": "https://example.invalid/blog",
+      "source_type": "blog",
+      "observed_date": "2026-05-12",
+      "notes": "Vendor catalog updates; weigh as vendor_claim."
+    },
+    {
+      "id": "src-third-party-coverage",
+      "title": "Independent third-party coverage",
+      "url": "https://example.invalid/coverage",
+      "source_type": "news_outlet",
+      "observed_date": "2026-05-12",
+      "notes": "Independent press coverage for context."
+    },
+    {
+      "id": "src-community-discussion",
+      "title": "Community discussion thread",
+      "url": "https://example.invalid/community",
+      "source_type": "community",
+      "observed_date": "2026-05-12",
+      "notes": "Public discussion thread; capture as user_complaint or user_praise."
+    }
+  ],
+  "competitors": [
+{% set quality_statuses = ["accepted_finding", "watchlist_candidate", "no_new_information"] %}
+{% set decision_levels = ["high", "medium", "low"] %}
+{% if competitors and competitors | length >= 3 %}
+{% for competitor in competitors %}
+{%- set qg_status = quality_statuses[loop.index0 % 3] -%}
+{%- set qg_usefulness = decision_levels[loop.index0 % 3] -%}
+    {
+      "id": "{{ competitor.id }}",
+      "name": "{{ competitor.display_name }}",
+      "alternative_category": "other",
+      "audience_profile": {
+        "stated_audiences": ["Replace with the audiences {{ competitor.display_name }} states publicly."],
+        "inferred_audiences": ["Replace with the audiences {{ competitor.display_name }} actually serves."],
+        "age_or_cohort_signals": [
+          {"claim": "Replace with a cohort signal observed for {{ competitor.display_name }}.", "basis": "unknown"}
+        ],
+        "user_problems": ["Replace with the user problems {{ competitor.display_name }} addresses."],
+        "copy_claims": ["Replace with the copy claims {{ competitor.display_name }} makes."],
+        "feature_promises": ["Replace with the feature promises {{ competitor.display_name }} makes."],
+        "marketing_channels": ["Replace with the channels {{ competitor.display_name }} uses."],
+        "strategic_wedge": "Replace with the strategic wedge {{ competitor.display_name }} appears to use.",
+        "product_overlap": "Replace with how much {{ competitor.display_name }} overlaps with {{ product.display_name }}.",
+        "confidence": "low"
+      },
+      "jobs_to_be_done": ["Replace with the jobs {{ competitor.display_name }} is hired for."],
+      "positioning": "Replace with how {{ competitor.display_name }} positions itself versus {{ product.display_name }}.",
+      "pricing_or_packaging": "Replace with the real pricing and packaging of {{ competitor.display_name }}.",
+      "distribution_channels": ["Replace with the channels {{ competitor.display_name }} ships through."],
+      "success_signals": [
+        {
+          "signal": "Replace with a real success signal for {{ competitor.display_name }}.",
+          "signal_type": "user_praise",
+          "source_ids": ["src-product-page", "src-third-party-coverage"],
+          "observed_date": "2026-05-12",
+          "confidence": "low",
+          "directionality": "directional"
+        },
+        {
+          "signal": "Vendor blog cites strong adoption for {{ competitor.display_name }}.",
+          "signal_type": "vendor_claim",
+          "source_ids": ["src-vendor-blog"],
+          "observed_date": "2026-05-12",
+          "confidence": "low",
+          "directionality": "directional"
+        }
+      ],
+      "failure_signals": [
+        {
+          "signal": "Replace with a real failure signal for {{ competitor.display_name }}.",
+          "signal_type": "user_complaint",
+          "source_ids": ["src-app-store-reviews"],
+          "observed_date": "2026-05-12",
+          "confidence": "low",
+          "directionality": "directional"
+        }
+      ],
+      "user_complaints": [
+        {
+          "signal": "Replace with a real user complaint about {{ competitor.display_name }}.",
+          "signal_type": "user_complaint",
+          "source_ids": ["src-app-store-reviews", "src-community-discussion"],
+          "observed_date": "2026-05-12",
+          "confidence": "low",
+          "directionality": "directional"
+        }
+      ],
+      "parity_decisions": [
+        {
+          "feature_or_capability": "Replace with the table-stakes feature compared to {{ product.display_name }}.",
+          "classification": "table_stakes_parity",
+          "affected_segment": "{{ primary_segment.id }}",
+          "evidence": "Replace with the evidence behind this parity decision.",
+          "recommended_action": "Replace with the action {{ product.display_name }} should take."
+        },
+        {
+          "feature_or_capability": "Replace with an editorial workflow advantage for {{ product.display_name }}.",
+          "classification": "better_product_opportunity",
+          "affected_segment": "{{ primary_segment.id }}",
+          "evidence": "{{ competitor.display_name }} appears to lack this capability.",
+          "recommended_action": "Lead with this advantage in a head-to-head comparison page."
+        }
+      ],
+      "voice_capability_signals": [
+        {
+          "signal_type": "vendor_claim",
+          "voice_quality_claim": "Replace with the voice quality claim {{ competitor.display_name }} makes.",
+          "language_or_locale": "{{ primary_segment.locales | join(', ') }}",
+          "voice_library_or_cloning": "Replace with the voice library or cloning model {{ competitor.display_name }} offers.",
+          "quality_tier_or_limit": "Replace with the real tier or quality limit.",
+          "affected_job": "Replace with the job this voice capability affects.",
+          "willingness_to_pay_implication": "Replace with the willingness-to-pay implication.",
+          "parity_classification": "table_stakes_parity",
+          "source_ids": ["src-product-page", "src-vendor-blog"],
+          "confidence": "low"
+        }
+      ],
+      "marketing_language_signals": [
+        {
+          "origin": "competitor_originated",
+          "wording_or_angle": "Replace with the wording {{ competitor.display_name }} uses.",
+          "segment": "{{ primary_segment.id }}",
+          "job": "Replace with the job this language targets.",
+          "funnel_stage": "problem_aware",
+          "region_or_language": "{{ primary_segment.locales | join(', ') }}",
+          "channel_context": "Replace with where this language appears.",
+          "promise": "Replace with the promise {{ competitor.display_name }} makes.",
+          "proof_claim": "Replace with the proof {{ competitor.display_name }} cites.",
+          "objection_addressed": "Replace with the objection this addresses.",
+          "confidence": "low",
+          "caution_flags": ["vendor_claim_only"]
+        }
+      ],
+      "outreach_signals": [
+        {
+          "channel": "Replace with the primary outreach channel observed.",
+          "target_segment": "{{ primary_segment.id }}",
+          "funnel_stage": "problem_aware",
+          "job_or_problem": "Replace with the job or problem this outreach addresses.",
+          "message_angle": "Replace with the message angle {{ competitor.display_name }} uses.",
+          "cta": "Replace with the CTA observed.",
+          "offer": "Replace with the offer observed.",
+          "proof_used": "Replace with the proof used.",
+          "friction_reducer": "Replace with the friction reducer used.",
+          "evidence_strength": "medium",
+          "relevance_to_product": "medium",
+          "ethical_or_community_constraints": "Replace with the ethical or community constraints to respect."
+        },
+        {
+          "channel": "Replace with a secondary outreach channel observed.",
+          "target_segment": "{{ primary_segment.id }}",
+          "funnel_stage": "solution_aware",
+          "job_or_problem": "Replace with a second job or problem this outreach addresses.",
+          "message_angle": "Replace with a secondary message angle observed.",
+          "cta": "Replace with the secondary CTA observed.",
+          "offer": "Replace with the secondary offer observed.",
+          "proof_used": "Replace with the secondary proof used.",
+          "friction_reducer": "Replace with the secondary friction reducer used.",
+          "evidence_strength": "low",
+          "relevance_to_product": "low",
+          "ethical_or_community_constraints": "Respect platform rules and community norms."
+        }
+      ],
+      "pmf_proxy_signals": [
+        {
+          "signal_type": "adoption",
+          "signal": "Replace with the adoption signal observed for {{ competitor.display_name }}.",
+          "status": "directional",
+          "source_ids": ["src-product-page"],
+          "observed_date": "2026-05-12"
+        },
+        {
+          "signal_type": "willingness_to_pay",
+          "signal": "Replace with the willingness-to-pay signal observed for {{ competitor.display_name }}.",
+          "status": "directional",
+          "source_ids": ["src-vendor-blog"],
+          "observed_date": "2026-05-12"
+        }
+      ],
+      "gap_analysis": [
+        {
+          "gap_type": "product_capability",
+          "affected_segment": "{{ primary_segment.id }}",
+          "job": "Replace with the job affected by the product-capability gap.",
+          "current_workaround": "Replace with what users do today instead.",
+          "user_evidence": "Replace with the evidence the gap is real.",
+          "severity": "high",
+          "product_advantage_or_dependency": "Replace with the advantage {{ product.display_name }} has or the dependency required.",
+          "validation_question": "Replace with the question that would validate the gap.",
+          "recommended_founder_action": "exploit_now"
+        },
+        {
+          "gap_type": "workflow",
+          "affected_segment": "{{ primary_segment.id }}",
+          "job": "Replace with the job affected by the workflow gap.",
+          "current_workaround": "Replace with how users stitch the workflow today.",
+          "user_evidence": "Replace with the evidence the workflow gap is real.",
+          "severity": "medium",
+          "product_advantage_or_dependency": "Replace with the workflow advantage {{ product.display_name }} offers.",
+          "validation_question": "Replace with the question that would validate the workflow gap.",
+          "recommended_founder_action": "validate"
+        }
+      ],
+      "product_advantages": [
+        "Replace with {{ product.display_name }}'s editorial advantage vs. {{ competitor.display_name }}.",
+        "Replace with {{ product.display_name }}'s workflow advantage vs. {{ competitor.display_name }}."
+      ],
+      "product_blockers": [
+        "Replace with {{ product.display_name }}'s real blockers vs. {{ competitor.display_name }}."
+      ],
+      "quality_gate": {
+        "status": "{{ qg_status }}",
+        "reason_codes": [],
+        "decision_usefulness": "{{ qg_usefulness }}",
+        "notes": "Sample entry; replace with real evidence before using in a decision."
+      },
+      "source_ids": ["src-product-page", "src-vendor-blog", "src-third-party-coverage"]
+    }{% if not loop.last %},{% endif %}
+{% endfor %}
+{% else %}
+{% for placeholder_index in range(3) %}
+{%- set qg_status = quality_statuses[placeholder_index % 3] -%}
+{%- set qg_usefulness = decision_levels[placeholder_index % 3] -%}
+    {
+      "id": "competitor-sample-{{ '%03d' | format(placeholder_index + 1) }}",
+      "name": "Sample competitor {{ placeholder_index + 1 }} for {{ primary_segment.display_name }}",
+      "alternative_category": "other",
+      "audience_profile": {
+        "stated_audiences": ["Replace with the audiences this alternative states publicly."],
+        "inferred_audiences": ["Replace with the audiences this alternative actually serves."],
+        "age_or_cohort_signals": [
+          {"claim": "Replace with a cohort signal observed.", "basis": "unknown"}
+        ],
+        "user_problems": ["Replace with the user problems this alternative addresses."],
+        "copy_claims": ["Replace with the copy claims this alternative makes."],
+        "feature_promises": ["Replace with the feature promises this alternative makes."],
+        "marketing_channels": ["Replace with the channels this alternative uses."],
+        "strategic_wedge": "Replace with the strategic wedge this alternative appears to use.",
+        "product_overlap": "Replace with how much this alternative overlaps with {{ product.display_name }}.",
+        "confidence": "low"
+      },
+      "jobs_to_be_done": ["Replace with the jobs this alternative is hired for."],
+      "positioning": "Replace with how this alternative positions itself versus {{ product.display_name }}.",
+      "pricing_or_packaging": "Replace with the real pricing and packaging.",
+      "distribution_channels": ["Replace with the channels this alternative ships through."],
+      "success_signals": [
+        {
+          "signal": "Replace with a real success signal.",
+          "signal_type": "user_praise",
+          "source_ids": ["src-product-page", "src-third-party-coverage"],
+          "observed_date": "2026-05-12",
+          "confidence": "low",
+          "directionality": "directional"
+        }
+      ],
+      "failure_signals": [
+        {
+          "signal": "Replace with a real failure signal.",
+          "signal_type": "user_complaint",
+          "source_ids": ["src-app-store-reviews"],
+          "observed_date": "2026-05-12",
+          "confidence": "low",
+          "directionality": "directional"
+        }
+      ],
+      "user_complaints": [
+        {
+          "signal": "Replace with a real user complaint.",
+          "signal_type": "user_complaint",
+          "source_ids": ["src-community-discussion"],
+          "observed_date": "2026-05-12",
+          "confidence": "low",
+          "directionality": "directional"
+        }
+      ],
+      "parity_decisions": [
+        {
+          "feature_or_capability": "Replace with the feature compared to {{ product.display_name }}.",
+          "classification": "table_stakes_parity",
+          "affected_segment": "{{ primary_segment.id }}",
+          "evidence": "Replace with the evidence behind this parity decision.",
+          "recommended_action": "Replace with the action {{ product.display_name }} should take."
+        },
+        {
+          "feature_or_capability": "Replace with an editorial workflow advantage for {{ product.display_name }}.",
+          "classification": "better_product_opportunity",
+          "affected_segment": "{{ primary_segment.id }}",
+          "evidence": "This alternative appears to lack the editorial workflow {{ product.display_name }} offers.",
+          "recommended_action": "Lead with the editorial workflow advantage on a comparison page."
+        }
+      ],
+      "voice_capability_signals": [
+        {
+          "signal_type": "vendor_claim",
+          "voice_quality_claim": "Replace with the voice quality claim observed.",
+          "language_or_locale": "{{ primary_segment.locales | join(', ') }}",
+          "voice_library_or_cloning": "Replace with the voice library or cloning model offered.",
+          "quality_tier_or_limit": "Replace with the real tier or quality limit.",
+          "affected_job": "Replace with the job this voice capability affects.",
+          "willingness_to_pay_implication": "Replace with the willingness-to-pay implication.",
+          "parity_classification": "table_stakes_parity",
+          "source_ids": ["src-product-page"],
+          "confidence": "low"
+        }
+      ],
+      "marketing_language_signals": [
+        {
+          "origin": "competitor_originated",
+          "wording_or_angle": "Replace with the wording observed.",
+          "segment": "{{ primary_segment.id }}",
+          "job": "Replace with the job this language targets.",
+          "funnel_stage": "problem_aware",
+          "region_or_language": "{{ primary_segment.locales | join(', ') }}",
+          "channel_context": "Replace with where this language appears.",
+          "promise": "Replace with the promise this alternative makes.",
+          "proof_claim": "Replace with the proof this alternative cites.",
+          "objection_addressed": "Replace with the objection this addresses.",
+          "confidence": "low",
+          "caution_flags": []
+        }
+      ],
+      "outreach_signals": [
+        {
+          "channel": "Replace with the outreach channel observed.",
+          "target_segment": "{{ primary_segment.id }}",
+          "funnel_stage": "problem_aware",
+          "job_or_problem": "Replace with the job or problem this outreach addresses.",
+          "message_angle": "Replace with the message angle observed.",
+          "cta": "Replace with the CTA observed.",
+          "offer": "Replace with the offer observed.",
+          "proof_used": "Replace with the proof used.",
+          "friction_reducer": "Replace with the friction reducer used.",
+          "evidence_strength": "low",
+          "relevance_to_product": "low",
+          "ethical_or_community_constraints": "Replace with the ethical or community constraints to respect."
+        }
+      ],
+      "pmf_proxy_signals": [
+        {
+          "signal_type": "public_traction_claim",
+          "signal": "Replace with the PMF proxy signal observed.",
+          "status": "directional",
+          "source_ids": ["src-product-page"],
+          "observed_date": "2026-05-12"
+        }
+      ],
+      "gap_analysis": [
+        {
+          "gap_type": "product_capability",
+          "affected_segment": "{{ primary_segment.id }}",
+          "job": "Replace with the job affected by the gap.",
+          "current_workaround": "Replace with what users do today instead.",
+          "user_evidence": "Replace with the evidence the gap is real.",
+          "severity": "medium",
+          "product_advantage_or_dependency": "Replace with the advantage {{ product.display_name }} has or the dependency required.",
+          "validation_question": "Replace with the question that would validate the gap.",
+          "recommended_founder_action": "validate"
+        }
+      ],
+      "product_advantages": ["Replace with {{ product.display_name }}'s real advantages."],
+      "product_blockers": ["Replace with {{ product.display_name }}'s real blockers."],
+      "quality_gate": {
+        "status": "{{ qg_status }}",
+        "reason_codes": [],
+        "decision_usefulness": "{{ qg_usefulness }}",
+        "notes": "Sample entry; replace with real evidence before using in a decision."
+      },
+      "source_ids": ["src-product-page"]
+    }{% if not loop.last %},{% endif %}
+{% endfor %}
+{% endif %}
+  ],
+  "differentiator_hypotheses": [
+    {
+      "advantage": "Editorial control over scripts and rendered audio for {{ product.display_name }}.",
+      "target_segment": "{{ primary_segment.id }}",
+      "compared_against": "Consumption-led alternatives that lack a production pipeline.",
+      "supporting_evidence": "Sample competitor profiles indicate a consumption-only orientation.",
+      "counter_evidence": "Replace with the evidence that contradicts the editorial advantage.",
+      "product_dependency": "Script editor, multi-voice rendering, project/module manager.",
+      "validation_test": "Replace with the test that would validate the editorial advantage."
+    },
+    {
+      "advantage": "Private, on-device generation option for sensitive material.",
+      "target_segment": "{{ primary_segment.id }}",
+      "compared_against": "Cloud-only competitor workflows.",
+      "supporting_evidence": "Privacy gap surfaced in gap_analysis entries.",
+      "counter_evidence": "On-device voice quality may lag cloud premium voices.",
+      "product_dependency": "Reliable on-device generation with disclosure of provider boundaries.",
+      "validation_test": "Run interviews with privacy-sensitive prospects and measure intent to switch."
+    },
+    {
+      "advantage": "Simpler pricing surface than tier-confused alternatives.",
+      "target_segment": "{{ primary_segment.id }}",
+      "compared_against": "Multi-tier competitor pricing ladders.",
+      "supporting_evidence": "Recurring tier-confusion complaints in sample user_complaints.",
+      "counter_evidence": "Power buyers may value granular tier choice.",
+      "product_dependency": "Pricing page that maps clearly to the {{ product.display_name }} value prop.",
+      "validation_test": "Run a pricing-message test against a tier-frustrated cohort."
+    }
+  ],
+  "belief_updates": [
+    {
+      "belief": "Replace with the belief about competitor positioning this run updates.",
+      "category": "competitor",
+      "evidence": "Replace with the evidence behind the competitor-positioning belief update.",
+      "counter_evidence": "Replace with the evidence against the competitor-positioning belief update.",
+      "confidence": "low",
+      "suggested_status": "proposed",
+      "next_evidence_needed": "Replace with the evidence required to move the belief forward."
+    },
+    {
+      "belief": "Editorial control over scripts beats raw voice quality for {{ primary_segment.display_name | lower }}.",
+      "category": "product",
+      "evidence": "Sample competitor profiles lack editorial scripting; only {{ product.display_name }} offers it.",
+      "counter_evidence": "Some buyers may still prefer paste-and-play simplicity for one-off use.",
+      "confidence": "medium",
+      "suggested_status": "active",
+      "next_evidence_needed": "Behavioral data on whether editing users retain at higher rates."
+    },
+    {
+      "belief": "Privacy-sensitive buyers will pay a premium for verifiable on-device generation.",
+      "category": "pricing",
+      "evidence": "Privacy gap surfaced in gap_analysis entries across multiple competitors.",
+      "counter_evidence": "Demand may be narrower than expected outside regulated industries.",
+      "confidence": "low",
+      "suggested_status": "proposed",
+      "next_evidence_needed": "Three discovery interviews with privacy-sensitive prospects."
+    }
+  ],
+  "hypotheses_to_validate": [
+    {
+      "category": "competitive_positioning",
+      "hypothesis": "{{ product.display_name }}'s production wedge wins {{ primary_segment.display_name | lower }} who today use a consumption tool plus stitched production.",
+      "decision_affected": "Whether to invest in production-focused comparison pages and template demos.",
+      "risk_if_wrong": "Misallocated marketing if buyers stay loyal to consumption + manual production.",
+      "next_validation_action": "Ship a production-vs-listening comparison page and measure conversion from comparison click to import."
+    },
+    {
+      "category": "pricing_packaging",
+      "hypothesis": "Simpler pricing converts free-tier abandoners better than the tier ladders sample competitors use.",
+      "decision_affected": "Pricing surface copy and tier structure.",
+      "risk_if_wrong": "Pricing experiments wasted; competitor tier confusion may not be a real opportunity.",
+      "next_validation_action": "Run a pricing-message test against a tier-frustrated cohort."
+    },
+    {
+      "category": "trust_privacy",
+      "hypothesis": "Privacy-sensitive buyers will pay a premium for verifiable on-device generation when client material is involved.",
+      "decision_affected": "Whether to ship a private-by-default demo path this quarter.",
+      "risk_if_wrong": "Privacy-focused investment without uptake; better to focus on broader segments first.",
+      "next_validation_action": "Conduct three discovery interviews and ship a private demo path."
+    }
+  ],
+  "source_performance": [
+    {
+      "source_id": "src-product-page",
+      "usefulness": "high",
+      "novelty": "medium",
+      "actionability": "high",
+      "noise_level": "low",
+      "recommended_registry_action": "promote",
+      "reason": "Direct competitor product page; high-value for parity and gap analysis."
+    },
+    {
+      "source_id": "src-app-store-reviews",
+      "usefulness": "high",
+      "novelty": "medium",
+      "actionability": "high",
+      "noise_level": "medium",
+      "recommended_registry_action": "keep_active",
+      "reason": "User reviews surface real complaints about voice quality and packaging."
+    },
+    {
+      "source_id": "src-vendor-blog",
+      "usefulness": "medium",
+      "novelty": "high",
+      "actionability": "medium",
+      "noise_level": "low",
+      "recommended_registry_action": "keep_active",
+      "reason": "Vendor blog tracks catalog updates; weigh as vendor_claim."
+    },
+    {
+      "source_id": "src-third-party-coverage",
+      "usefulness": "medium",
+      "novelty": "medium",
+      "actionability": "medium",
+      "noise_level": "low",
+      "recommended_registry_action": "keep_active",
+      "reason": "Independent coverage for context."
+    },
+    {
+      "source_id": "src-community-discussion",
+      "usefulness": "high",
+      "novelty": "high",
+      "actionability": "medium",
+      "noise_level": "medium",
+      "recommended_registry_action": "explore_more",
+      "reason": "Community threads surface user workarounds and unmet jobs."
+    }
+  ],
+  "founder_actions": [
+    {
+      "action_type": "comparison_page",
+      "action": "Publish a production-vs-listening comparison page contrasting {{ product.display_name }} with the sample competitors.",
+      "rationale": "Sample competitors are consumption-led; the production differentiator is clear and source-backed.",
+      "success_signal": "At least one signup attributable to the comparison page within 30 days."
+    },
+    {
+      "action_type": "more_research",
+      "action": "Run the `competitors` collector for real on top of `pmf-skill.yaml`; replace this sample.",
+      "rationale": "Sample output cannot inform real decisions.",
+      "success_signal": "A real `competitors` run replaces this file."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+START FRAME FOR A TALKING VIDEO: a real creator's frame 0, with only the person swapped
+Model: gpt-image-2 on VidLab, 9:16, resolution 2k, about $0.03 (prices seen Dec 2026). nano-banana-pro on the same inputs ($0.04) added freckles and was not used.
+Inputs, in this order:
+  image 1 = frame 0 of a REAL phone video (the room, light, lens angle and framing you want), longest side 1280 px
+  image 2 = your persona (identity), longest side 1024 px
+  image 3 = optional: your persona again, the way she should look today (bare skin, the top she wears), 1024 px
+Then shrink the result to 720x1280 and use it as the VidLab 1.5 start frame.
+Why it works: the room, the light and the lens come from a real phone video, so only the face is AI.
+
+=== PROMPT (fill the [brackets]) ===
+Image 1 is a real frame from a phone front-camera video filmed in [a parked car / her bedroom / a kitchen]. Images 2 and 3 show the same young [woman / man] (image 3 is how [she / he] looks today: [bare skin, no makeup, a plain grey sweatshirt]).
+Recreate image 1 exactly, but the person in it is the [woman / man] from images 2 and 3: [her / his] face, face shape, skin tone, [eye colour] eyes, nose, lips, eyebrows, [one or two named marks, e.g. the small mole on her cheek below her eye], and [hair in detail: length, colour, part, texture].
+Bare skin like image 3: no blush, no lip gloss, no eyeliner, no lashes, natural pale lips, slightly uneven skin tone.
+[She / He] wears the [top] from image 3 instead of the clothes in image 1. No necklace.
+Keep everything else from image 1 identical: the exact framing and crop, the size and position of [her / his] head in the frame, the camera angle, [her / his] head tilt, [her / his] gaze, [her / his] exact expression and exact mouth shape (lips parted mid-word, the same amount of teeth showing), [the background in one line], the light, exposure, color and white balance. No hands in the frame.
+It must look like a real unedited frame from a phone front camera: slight noise and grain, soft focus, smeared fine detail from phone processing, real skin with visible pores, a few flyaway hairs. Not retouched, not a model photo.
+Remove all text, captions and emojis that were on image 1.
+
+=== CHECK AT FULL SIZE BEFORE YOU USE IT ===
+- Still your persona (face shape, marks, hair, eyes). Bare skin if you asked for it.
+- The source person's jewellery, clothes and caption are gone. One person only. No hands.
+- Mouth parted mid-word like frame 0. Room, light and angle kept.
+- It may sit the person a little smaller than the source. That is fine.
+- Do NOT add props the clip should not have. A book or prop in the start frame stays in every take and looks staged.

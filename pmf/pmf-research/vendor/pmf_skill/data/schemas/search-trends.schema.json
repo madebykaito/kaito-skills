@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PMF Search Trends Output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run",
+    "quality_summary",
+    "sources",
+    "query_clusters",
+    "source_performance",
+    "founder_actions"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "run": {
+      "$ref": "#/$defs/run"
+    },
+    "quality_summary": {
+      "$ref": "#/$defs/quality_summary"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "query_clusters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "query_cluster",
+          "segment",
+          "source_to_output_pair",
+          "search_intent",
+          "funnel_stage",
+          "problem_frame",
+          "current_ranking_or_alternatives",
+          "product_fit",
+          "content_asset_type",
+          "suggested_title_or_hook",
+          "marketing_language_signal",
+          "quality_gate",
+          "source_ids",
+          "expected_learning",
+          "next_experiment"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "query_cluster": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "segment": {
+            "type": "string"
+          },
+          "source_to_output_pair": {
+            "type": "string"
+          },
+          "search_intent": {
+            "type": "string"
+          },
+          "funnel_stage": {
+            "$ref": "#/$defs/funnel_stage"
+          },
+          "problem_frame": {
+            "$ref": "#/$defs/problem_frame"
+          },
+          "current_ranking_or_alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "product_fit": {
+            "$ref": "#/$defs/product_fit"
+          },
+          "content_asset_type": {
+            "type": "string",
+            "enum": [
+              "template_page",
+              "comparison_page",
+              "how_to_article",
+              "short_form_demo",
+              "founder_post",
+              "product_change",
+              "do_not_use"
+            ]
+          },
+          "suggested_title_or_hook": {
+            "type": "string"
+          },
+          "marketing_language_signal": {
+            "$ref": "#/$defs/marketing_language_signal"
+          },
+          "quality_gate": {
+            "$ref": "#/$defs/quality_gate"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected_learning": {
+            "type": "string"
+          },
+          "next_experiment": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source_performance": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source_performance"
+      }
+    },
+    "founder_actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/founder_action"
+      }
+    },
+    "_meta": {
+      "type": "object",
+      "description": "Ownership marker written by pmf-skill. Optional; consumers may ignore."
+    }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "run_date",
+        "task",
+        "task_kind",
+        "target_segment_or_scope",
+        "decision_objective",
+        "recency_scope",
+        "locale_or_language_scope",
+        "assumptions"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "run_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "task": {
+          "type": "string",
+          "const": "search-trends"
+        },
+        "task_kind": {
+          "type": "string",
+          "const": "pmf_market_collector"
+        },
+        "target_segment_or_scope": {
+          "type": "string"
+        },
+        "decision_objective": {
+          "type": "string"
+        },
+        "recency_scope": {
+          "type": "string"
+        },
+        "locale_or_language_scope": {
+          "type": "string"
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "url",
+        "source_type",
+        "observed_date",
+        "notes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_type": {
+          "type": "string"
+        },
+        "observed_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "problem_frame": {
+      "type": "string",
+      "enum": [
+        "existing_material",
+        "discovery_triggered",
+        "recurring_production",
+        "exploratory",
+        "non_fit"
+      ]
+    },
+    "product_fit": {
+      "type": "string",
+      "enum": [
+        "solves_now",
+        "partial_fit",
+        "blocked",
+        "unknown"
+      ]
+    },
+    "funnel_stage": {
+      "type": "string",
+      "enum": [
+        "unaware",
+        "problem_aware",
+        "solution_aware",
+        "product_aware",
+        "activation",
+        "retention",
+        "willingness_to_pay",
+        "unknown"
+      ]
+    },
+    "marketing_language_signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "wording_or_angle",
+        "region_or_language",
+        "promise",
+        "proof_need",
+        "objection_addressed",
+        "confidence"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "enum": [
+            "competitor_originated",
+            "user_originated",
+            "search_originated",
+            "founder_originated",
+            "validation_backed"
+          ]
+        },
+        "wording_or_angle": {
+          "type": "string"
+        },
+        "region_or_language": {
+          "type": "string"
+        },
+        "promise": {
+          "type": "string"
+        },
+        "proof_need": {
+          "type": "string"
+        },
+        "objection_addressed": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/level"
+        }
+      }
+    },
+    "quality_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overall_status",
+        "reason_codes",
+        "sources_checked",
+        "summary"
+      ],
+      "properties": {
+        "overall_status": {
+          "$ref": "#/$defs/quality_status"
+        },
+        "reason_codes": {
+          "$ref": "#/$defs/reason_codes"
+        },
+        "sources_checked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "quality_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason_codes",
+        "decision_usefulness",
+        "notes"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/quality_status"
+        },
+        "reason_codes": {
+          "$ref": "#/$defs/reason_codes"
+        },
+        "decision_usefulness": {
+          "$ref": "#/$defs/level"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "quality_status": {
+      "type": "string",
+      "enum": [
+        "accepted_finding",
+        "watchlist_candidate",
+        "rejected_candidate",
+        "no_new_information",
+        "insufficient_input"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "unknown"
+      ]
+    },
+    "source_performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "usefulness",
+        "novelty",
+        "actionability",
+        "noise_level",
+        "recommended_registry_action",
+        "reason"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string"
+        },
+        "usefulness": {
+          "$ref": "#/$defs/level"
+        },
+        "novelty": {
+          "$ref": "#/$defs/level"
+        },
+        "actionability": {
+          "$ref": "#/$defs/level"
+        },
+        "noise_level": {
+          "$ref": "#/$defs/level"
+        },
+        "recommended_registry_action": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "founder_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_type",
+        "action",
+        "rationale",
+        "success_signal"
+      ],
+      "properties": {
+        "action_type": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "success_signal": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

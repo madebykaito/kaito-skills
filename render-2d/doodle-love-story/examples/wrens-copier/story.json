@@ -1,0 +1,816 @@
+{
+ "slug": "wrens_copier",
+ "title": "12 - wren's copier",
+ "series": {
+  "number": 12,
+  "word1": "Coffee",
+  "word2": "Break",
+  "color2": "#f3a6b8"
+ },
+ "handle": "@yourhandle",
+ "cast": {
+  "ollie": {
+   "type": "lead"
+  },
+  "wren": {
+   "type": "crush"
+  },
+  "rex": {
+   "type": "rival"
+  },
+  "pat": {
+   "type": "extra"
+  },
+  "mo": {
+   "type": "extra",
+   "body": "#9fd49a",
+   "shade": "#7fb87a"
+  }
+ },
+ "shots": [
+  {
+   "dur": 1.4,
+   "set": "copy_room",
+   "hide_props": [
+    "copier",
+    "sign"
+   ],
+   "props": [
+    {
+     "type": "sign",
+     "x": 660,
+     "y": 352,
+     "text": "copy room",
+     "size": 46
+    },
+    {
+     "type": "copier",
+     "x": 350,
+     "y": 600,
+     "s": 0.85
+    },
+    {
+     "type": "counter",
+     "x": 540,
+     "y": 770,
+     "w": 1500,
+     "front": true
+    }
+   ],
+   "cam": {
+    "size": "wide",
+    "zoom": 1.55,
+    "x": 640,
+    "y": 455
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 570,
+     "facing": "left",
+     "pose": "press"
+    },
+    {
+     "who": "pat",
+     "x": 770,
+     "facing": "left",
+     "face": "heart",
+     "pose": "hands_cheeks"
+    },
+    {
+     "who": "mo",
+     "x": 880,
+     "facing": "left",
+     "face": "heart",
+     "pose": "hands_cheeks",
+     "s": 0.95
+    }
+   ]
+  },
+  {
+   "dur": 1.6,
+   "set": "copy_room",
+   "hide_props": [
+    "copier"
+   ],
+   "props": [
+    {
+     "type": "copier",
+     "x": 350,
+     "y": 600,
+     "s": 0.85,
+     "keep": true
+    },
+    {
+     "type": "counter",
+     "x": 540,
+     "y": 770,
+     "w": 1500,
+     "front": true
+    }
+   ],
+   "cam": {
+    "size": "medium",
+    "on": "wren",
+    "push": 1.06,
+    "offset": -0.12
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 570,
+     "facing": "left",
+     "pose": "press",
+     "face": "stare",
+     "do": [
+      {
+       "at": 0.8,
+       "do": "pose",
+       "pose": "hold"
+      },
+      {
+       "at": 0.8,
+       "do": "hold",
+       "item": "paper_stack"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 1.5,
+   "set": "copy_room",
+   "cam": {
+    "size": "close",
+    "on": "rex"
+   },
+   "actors": [
+    {
+     "who": "rex",
+     "x": 760,
+     "facing": "left",
+     "pose": "wave",
+     "face": "smug",
+     "hold": "cup"
+    }
+   ],
+   "say": [
+    {
+     "who": "rex",
+     "text": "coffee with me?",
+     "at": 0.25
+    }
+   ]
+  },
+  {
+   "dur": 1.0,
+   "set": "copy_room",
+   "cam": {
+    "size": "xclose",
+    "on": "wren",
+    "push": 1.05
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 570,
+     "facing": "right",
+     "pose": "hold",
+     "hold": "paper_stack",
+     "face": "stare"
+    }
+   ]
+  },
+  {
+   "dur": 1.7,
+   "set": "copy_room",
+   "set_props": false,
+   "props": [
+    {
+     "type": "counter",
+     "x": 540,
+     "y": 770,
+     "w": 1500,
+     "front": true
+    }
+   ],
+   "cam": {
+    "size": "wide",
+    "include": [
+     470,
+     900
+    ]
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 560,
+     "facing": "right",
+     "pose": "hold",
+     "hold": "paper_stack",
+     "face": "stare",
+     "do": [
+      {
+       "at": 0.35,
+       "do": "pose",
+       "pose": "give",
+       "dur": 0.12
+      },
+      {
+       "at": 0.35,
+       "do": "move",
+       "to": [
+        600,
+        640
+       ],
+       "dur": 0.15
+      }
+     ]
+    },
+    {
+     "who": "rex",
+     "x": 780,
+     "facing": "left",
+     "pose": "lean",
+     "face": "smug",
+     "do": [
+      {
+       "at": 0.45,
+       "do": "face",
+       "face": "shock"
+      },
+      {
+       "at": 0.55,
+       "do": "fly",
+       "to": [
+        1700,
+        120
+       ],
+       "dur": 0.6,
+       "spin": 1.25
+      }
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "fx": "burst",
+     "on": "rex",
+     "at": 0.47
+    },
+    {
+     "fx": "papers",
+     "pos": [
+      720,
+      420
+     ],
+     "at": 0.47,
+     "dir": 1,
+     "n": 6
+    }
+   ],
+   "shake": [
+    {
+     "at": 0.47,
+     "dur": 0.35,
+     "amp": 16
+    }
+   ]
+  },
+  {
+   "dur": 1.1,
+   "set": "copy_room",
+   "hide_props": [
+    "sign",
+    "clock"
+   ],
+   "cam": {
+    "size": "wide",
+    "zoom": 1.6,
+    "x": 600,
+    "y": 470
+   },
+   "actors": [
+    {
+     "who": "rex",
+     "x": 700,
+     "lying": "back",
+     "face": "dizzy"
+    }
+   ],
+   "fx": [
+    {
+     "fx": "stars",
+     "on": "rex",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "dur": 1.3,
+   "set": "copy_room",
+   "hide_props": [
+    "copier"
+   ],
+   "props": [
+    {
+     "type": "copier",
+     "x": 350,
+     "y": 600,
+     "s": 0.85
+    }
+   ],
+   "cam": {
+    "size": "wide",
+    "include": [
+     120,
+     700
+    ]
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 570,
+     "facing": "left",
+     "pose": "hold",
+     "hold": "paper_stack"
+    },
+    {
+     "who": "ollie",
+     "x": 130,
+     "pose": "hold",
+     "hold": "paper",
+     "face": "normal+nervous",
+     "do": [
+      {
+       "at": 0,
+       "do": "walk",
+       "to": 380,
+       "dur": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 1.6,
+   "set": "copy_room",
+   "props": [
+    {
+     "type": "counter",
+     "x": 540,
+     "y": 770,
+     "w": 1500,
+     "front": true
+    }
+   ],
+   "cam": {
+    "size": "medium",
+    "on": "ollie"
+   },
+   "actors": [
+    {
+     "who": "ollie",
+     "x": 380,
+     "pose": "give",
+     "hold": "paper",
+     "face": "glance+nervous"
+    }
+   ],
+   "say": [
+    {
+     "who": "ollie",
+     "text": "um... one copy?",
+     "at": 0.25
+    }
+   ]
+  },
+  {
+   "dur": 1.1,
+   "set": "copy_room",
+   "cam": {
+    "size": "xclose",
+    "on": "wren",
+    "push": 1.1
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 570,
+     "facing": "left",
+     "pose": "arms_crossed",
+     "face": "stare"
+    }
+   ]
+  },
+  {
+   "dur": 1.4,
+   "set": "copy_room",
+   "props": [
+    {
+     "type": "counter",
+     "x": 540,
+     "y": 770,
+     "w": 1500,
+     "front": true
+    }
+   ],
+   "cam": {
+    "size": "medium",
+    "on": "ollie"
+   },
+   "actors": [
+    {
+     "who": "ollie",
+     "x": 380,
+     "pose": "hold",
+     "hold": "paper",
+     "face": "normal+sweat",
+     "do": [
+      {
+       "at": 0.6,
+       "do": "face",
+       "face": "sad+sweat"
+      },
+      {
+       "at": 0.9,
+       "do": "turn"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 3.0,
+   "set": "copy_room",
+   "set_props": false,
+   "cam": {
+    "size": "wide",
+    "zoom": 2.6,
+    "x": 560,
+    "y": 446
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 650,
+     "facing": "left",
+     "pose": "stand",
+     "face": "stare",
+     "do": [
+      {
+       "at": 0.05,
+       "do": "pose",
+       "pose": "reach"
+      }
+     ],
+     "s": 1.12,
+     "y": 655
+    },
+    {
+     "who": "ollie",
+     "x": 470,
+     "y": 695,
+     "s": 1.1,
+     "back": true,
+     "facing": "left",
+     "pose": "hold",
+     "z": 2,
+     "do": [
+      {
+       "at": 1.4,
+       "do": "hop",
+       "h": 10
+      }
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "fx": "nervous",
+     "on": "ollie",
+     "at": 1.4,
+     "dur": 1.6
+    }
+   ],
+   "say": [
+    {
+     "who": "wren",
+     "text": "how many?",
+     "at": 0.35,
+     "pos": [
+      640,
+      640
+     ]
+    },
+    {
+     "who": "ollie",
+     "text": "o-one...",
+     "at": 1.5,
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "dur": 1.3,
+   "set": "copy_room",
+   "props": [
+    {
+     "type": "counter",
+     "x": 540,
+     "y": 770,
+     "w": 1500,
+     "front": true
+    }
+   ],
+   "cam": {
+    "size": "medium",
+    "on": "wren"
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 570,
+     "facing": "left",
+     "pose": "arms_crossed",
+     "face": "stare",
+     "do": [
+      {
+       "at": 0.15,
+       "do": "pose",
+       "pose": "give"
+      },
+      {
+       "at": 0.15,
+       "do": "hold",
+       "item": {
+        "type": "paper",
+        "mark": "heart"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "dur": 1.3,
+   "set": "desk_top",
+   "set_props": false,
+   "cam": {
+    "size": "wide",
+    "full": true
+   },
+   "props": [
+    {
+     "type": "paper",
+     "x": 540,
+     "y": 640,
+     "s": 4.2,
+     "mark": "heart",
+     "rot": -4
+    }
+   ],
+   "fx": [
+    {
+     "fx": "sparkle",
+     "pos": [
+      600,
+      360
+     ],
+     "at": 0.1,
+     "n": 7
+    }
+   ]
+  },
+  {
+   "dur": 1.6,
+   "set": "copy_room",
+   "cam": {
+    "size": "full",
+    "on": "ollie"
+   },
+   "actors": [
+    {
+     "who": "ollie",
+     "x": 150,
+     "back": true,
+     "pose": "reach",
+     "hold": {
+      "type": "paper",
+      "mark": "heart"
+     },
+     "do": [
+      {
+       "at": 0.85,
+       "do": "back",
+       "back": false
+      },
+      {
+       "at": 0.85,
+       "do": "pose",
+       "pose": "hold",
+       "dur": 0.1
+      },
+      {
+       "at": 0.85,
+       "do": "face",
+       "face": "wide"
+      }
+     ]
+    }
+   ],
+   "say": [
+    {
+     "who": "wren",
+     "text": "hey",
+     "at": 0.55,
+     "side": "right"
+    }
+   ],
+   "sfx": [
+    {
+     "at": 0.9,
+     "name": "gasp"
+    }
+   ]
+  },
+  {
+   "dur": 1.8,
+   "set": "copy_room",
+   "props": [
+    {
+     "type": "counter",
+     "x": 540,
+     "y": 770,
+     "w": 1500,
+     "front": true
+    }
+   ],
+   "cam": {
+    "size": "close",
+    "on": "wren"
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 570,
+     "facing": "left",
+     "pose": "chin_hand",
+     "face": "soft+blush+smile"
+    }
+   ],
+   "say": [
+    {
+     "who": "wren",
+     "text": "cute tie",
+     "at": 0.25
+    }
+   ]
+  },
+  {
+   "dur": 1.0,
+   "set": "copy_room",
+   "cam": {
+    "size": "close",
+    "on": "ollie",
+    "push": 1.08
+   },
+   "actors": [
+    {
+     "who": "ollie",
+     "x": 150,
+     "pose": "hold",
+     "hold": {
+      "type": "paper",
+      "mark": "heart"
+     },
+     "face": "wide",
+     "do": [
+      {
+       "at": 0.35,
+       "do": "face",
+       "face": "heart+blush"
+      }
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "fx": "hearts",
+     "on": "ollie",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "dur": 1.7,
+   "set": "copy_room",
+   "cam": {
+    "size": "wide",
+    "zoom": 1.75,
+    "x": 370,
+    "y": 470
+   },
+   "actors": [
+    {
+     "who": "ollie",
+     "x": 440,
+     "pose": "hold",
+     "hold": {
+      "type": "paper",
+      "mark": "heart"
+     },
+     "face": "heart+blush",
+     "do": [
+      {
+       "at": 0.3,
+       "do": "fall",
+       "dur": 0.45
+      }
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "fx": "hearts",
+     "on": "ollie",
+     "at": 0.85,
+     "n": 6
+    },
+    {
+     "fx": "dust",
+     "on": "ollie",
+     "at": 0.65
+    }
+   ],
+   "set_props": false
+  },
+  {
+   "dur": 2.4,
+   "set": "copy_room",
+   "hide_props": [
+    "copier",
+    "clock"
+   ],
+   "props": [
+    {
+     "type": "copier",
+     "x": 350,
+     "y": 600,
+     "s": 0.85
+    }
+   ],
+   "cam": {
+    "size": "wide",
+    "zoom": 1.35,
+    "x": 430
+   },
+   "actors": [
+    {
+     "who": "wren",
+     "x": 640,
+     "facing": "left",
+     "pose": "arms_crossed",
+     "face": "soft+blush",
+     "do": [
+      {
+       "at": 0.5,
+       "do": "face",
+       "face": "side+smile+blush"
+      },
+      {
+       "at": 0.5,
+       "do": "pose",
+       "pose": "hand_mouth"
+      }
+     ]
+    },
+    {
+     "who": "ollie",
+     "x": 440,
+     "lying": "back",
+     "hold": {
+      "type": "paper",
+      "mark": "heart"
+     },
+     "face": "heart+blush"
+    }
+   ],
+   "fx": [
+    {
+     "fx": "hearts",
+     "on": "ollie",
+     "at": 0.0,
+     "n": 5
+    }
+   ],
+   "sfx": [
+    {
+     "at": 0.5,
+     "name": "giggle",
+     "gain": -2
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "use": "make a how-it-works 3D yard cross-section explainer",
+  "engine": "blender",
+  "needs": ["blender", "python3", "ffmpeg"],
+  "accounts": [],
+  "setup": "sh kit/setup.sh",
+  "story": "story/ with script.json (lines with ids) and scene.py (copy examples/pond); PY is $WHATIF_ROOT/venv/bin/python, BLENDER is the path kit/setup.sh prints, WHATIF_ROOT defaults to ~/.cache/whatif-3d-studio",
+  "render": "PY kit/voice.py {story} && BLENDER -b --factory-startup --python kit/build.py -- {story} --final && PY kit/sound.py {story} && PY kit/finish.py {story} && cp {story}/final.mp4 {out}/final.mp4",
+  "draft": "PY kit/voice.py {story} && BLENDER -b --factory-startup --python kit/build.py -- {story} --preview && PY kit/sound.py {story} && FRAMES={story}/preview_frames PY kit/finish.py {story} && cp {story}/final.mp4 {out}/draft.mp4",
+  "proof": {
+    "cmd": "sh kit/proof.sh",
+    "out": "proof.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": ["explainer", "science", "engineering"],
+  "look": "photo-real house and lawn over a cut-open soil block, one white caption word at a time"
+}

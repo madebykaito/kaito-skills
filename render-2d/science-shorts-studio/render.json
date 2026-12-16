@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "use": "make an animated flat-vector science explainer Short",
+  "engine": "canvas",
+  "needs": [
+    "python3",
+    "chrome",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "python3 scripts/setup.py --project <folder>",
+  "story": "<folder>/script.json and shots.json, plus sources.md and scenes/scenes.js; python3 scripts/new_short.py <folder> --slug <name> --title \"...\" makes them, examples/cloud_weight is the worked copy",
+  "render": "PY=${PY:-python3}; [ -f \"$(dirname {story})/build/timing.json\" ] || \"$PY\" scripts/narrate.py --project \"$(dirname {story})\";  \"$PY\" scripts/plan.py --project \"$(dirname {story})\" && \"$PY\" renderer/render.py frames --project \"$(dirname {story})\" && \"$PY\" scripts/sound.py --project \"$(dirname {story})\" && \"$PY\" scripts/encode.py --project \"$(dirname {story})\" && cp \"$(dirname {story})\"/out/*.mp4 {out}/",
+  "draft": null,
+  "proof": {
+    "cmd": "sh scripts/proof.sh",
+    "out": "cloud_weight/out/cloud_weight_9x16.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "python3 scripts/import_voice.py --project <folder> --audio voice/voice.wav",
+  "aspect": "9:16",
+  "fits": [
+    "explainer",
+    "science",
+    "story"
+  ],
+  "look": "Bright gradient flat-vector scenes, objects with faces, pop-on labels, magnifier insets and a title card."
+}

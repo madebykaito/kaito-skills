@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PMF Scheduler Task Brief",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id",
+    "run_date",
+    "target_segment_or_scope",
+    "decision_objective",
+    "recency_scope",
+    "source_priority",
+    "exclusions",
+    "locale_or_language_scope",
+    "collector_focus"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "enum": [
+        "communities",
+        "competitors",
+        "market-behavior",
+        "search-trends"
+      ]
+    },
+    "run_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "target_segment_or_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision_objective": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recency_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_priority": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "locale_or_language_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "collector_focus": {
+      "type": "object",
+      "additionalProperties": true,
+      "minProperties": 1
+    }
+  }
+}

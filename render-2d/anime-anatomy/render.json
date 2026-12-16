@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "use": "make an anime muscle anatomy explainer for gym content",
+  "engine": "canvas",
+  "needs": [
+    "node",
+    "chrome",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "npm ci --ignore-scripts --no-audit --no-fund",
+  "story": "plan.json (copy examples/shoulders.json: title, voice, accent, group, beats with say and shot)",
+  "render": "node scripts/render.mjs --plan {story} --out {out}/anime-anatomy.mp4",
+  "draft": "node scripts/render.mjs --plan {story} --width 960 --silent --out {out}/anime-anatomy-draft.mp4",
+  "proof": {
+    "cmd": "mkdir -p \"$KIT_OUT\" && node scripts/render.mjs --plan examples/shoulders.json --width 640 --silent --limit 6 --out \"$KIT_OUT/anime-anatomy-proof.mp4\"",
+    "out": "anime-anatomy-proof.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "node scripts/render.mjs --plan {story} --audio voice/voice.wav --out {out}/anime-anatomy.mp4",
+  "aspect": "16:9",
+  "fits": [
+    "explainer",
+    "science",
+    "fitness",
+    "education"
+  ],
+  "look": "Dark studio, shirtless anime athlete, muscles lit in color as named, leader labels, Impact captions"
+}

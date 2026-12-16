@@ -1,0 +1,316 @@
+{
+  "_meta": {"generator": "pmf-skill", "version": "{{ toolkit_version }}", "do_not_edit": true},
+  "schema_version": "1.0",
+  "run": {
+    "run_id": "run-search-trends-sample",
+    "run_date": "2026-05-12",
+    "task": "search-trends",
+    "task_kind": "pmf_market_collector",
+    "target_segment_or_scope": "{{ primary_segment.id }}",
+    "decision_objective": "Identify the queries {{ primary_segment.display_name | lower }} use that {{ product.display_name }} could rank for or answer.",
+    "recency_scope": "last 90 days",
+    "locale_or_language_scope": "{{ primary_segment.locales | join(', ') }}",
+    "assumptions": [
+      "Query clusters are evidence of demand, not exact volumes.",
+      "{{ product.display_name }} value prop guides content asset fit: {{ product.value_prop }}",
+      "Region-specific copy outperforms machine-translated U.S. headlines for {{ regions | reject('equalto', 'GLOBAL') | list | join(', ') }}."
+    ]
+  },
+  "quality_summary": {
+    "overall_status": "accepted_finding",
+    "reason_codes": ["mixed_evidence"],
+    "sources_checked": [
+      "seed-query-cluster",
+      "seed-competitor-page",
+      "seed-regional-news"{% for seed in source_seeds[:2] %},
+      "{{ seed.id }}"{% endfor %}
+    ],
+    "summary": "Five query clusters captured across intent classes and content asset types; one cluster flagged as do_not_use for policy reasons; one watchlist candidate pending more evidence."
+  },
+  "sources": [
+    {
+      "id": "seed-query-cluster",
+      "title": "Search cluster: {{ primary_segment.display_name | lower }} jobs-to-be-done",
+      "url": null,
+      "source_type": "search_result",
+      "observed_date": "2026-05-12",
+      "notes": "Recurring query cluster observed across search and {{ primary_segment.display_name | lower }} communities."
+    },
+    {
+      "id": "seed-competitor-page",
+{%- if competitors %}
+      "title": "{{ competitors[0].display_name }} product page",
+      "url": {% if competitors[0].get('url') %}"{{ competitors[0].url }}"{% else %}null{% endif %},
+{%- else %}
+      "title": "Competitor product page",
+      "url": "https://example.invalid/competitor",
+{%- endif %}
+      "source_type": "product_page",
+      "observed_date": "2026-05-12",
+      "notes": "Direct competitor reference for comparison-page clusters."
+    },
+    {
+      "id": "seed-regional-news",
+      "title": "Regional language-tech coverage",
+      "url": "https://example.invalid/regional-coverage",
+      "source_type": "news_outlet",
+      "observed_date": "2026-05-12",
+      "notes": "Regional coverage for {{ regions | reject('equalto', 'GLOBAL') | list | join(', ') or 'global' }} clusters."
+    }
+  ],
+  "query_clusters": [
+    {
+      "id": "query-existing-material-001",
+      "query_cluster": [
+        "turn {{ primary_segment.display_name | lower }} material into audio",
+        "convert source documents to audio for {{ primary_segment.display_name | lower }}",
+        "{{ product.display_name | lower }} for existing content"
+      ],
+      "segment": "{{ primary_segment.id }}",
+      "source_to_output_pair": "Existing written material -> polished audio output",
+      "search_intent": "Find a production tool to convert already-owned written material into audio.",
+      "funnel_stage": "solution_aware",
+      "problem_frame": "existing_material",
+      "current_ranking_or_alternatives": [
+{%- if competitors %}
+{%- for competitor in competitors[:3] %}
+        "{{ competitor.display_name }}"{% if not loop.last %},{% endif %}
+{%- endfor %}
+{%- else %}
+        "Replace with the named alternatives ranking today."
+{%- endif %}
+      ],
+      "product_fit": "solves_now",
+      "content_asset_type": "template_page",
+      "suggested_title_or_hook": "Turn your existing {{ primary_segment.display_name | lower }} material into a polished audio module.",
+      "marketing_language_signal": {
+        "origin": "search_originated",
+        "wording_or_angle": "Reuse what you already wrote; turn it into audio.",
+        "region_or_language": "{{ primary_segment.locales[0] | default('en') }}",
+        "promise": "{{ product.value_prop }}",
+        "proof_need": "Before/after demo using a real source document end-to-end.",
+        "objection_addressed": "Stitching multiple tools to produce one finished audio asset.",
+        "confidence": "high"
+      },
+      "quality_gate": {
+        "status": "accepted_finding",
+        "reason_codes": [],
+        "decision_usefulness": "high",
+        "notes": "Primary-wedge cluster aligned to the product's existing-material job."
+      },
+      "source_ids": ["seed-query-cluster"],
+      "expected_learning": "Whether a job-specific template page outperforms a category page on import-to-export conversion.",
+      "next_experiment": "Publish the template page; measure import-to-export conversion over 14 days."
+    },
+    {
+      "id": "query-discovery-triggered-002",
+      "query_cluster": [
+        "how do I listen to long documents",
+        "best way to listen to articles on Mac",
+        "read aloud app private no upload"
+      ],
+      "segment": "{{ primary_segment.id }}",
+      "source_to_output_pair": "Document or article -> private listening session",
+      "search_intent": "Find a private, local way to listen to long written material without uploading it.",
+      "funnel_stage": "problem_aware",
+      "problem_frame": "discovery_triggered",
+      "current_ranking_or_alternatives": [
+        "Apple Spoken Content",
+        "Speechify",
+        "NaturalReader"
+      ],
+      "product_fit": "partial_fit",
+      "content_asset_type": "how_to_article",
+      "suggested_title_or_hook": "Listen to long documents privately, without uploading them.",
+      "marketing_language_signal": {
+        "origin": "search_originated",
+        "wording_or_angle": "Private, local listening for long documents.",
+        "region_or_language": "{{ primary_segment.locales[0] | default('en') }}",
+        "promise": "No upload; runs locally on your machine.",
+        "proof_need": "Screenshot of local-only flow plus a short demo clip.",
+        "objection_addressed": "Uploading personal documents to a web service.",
+        "confidence": "medium"
+      },
+      "quality_gate": {
+        "status": "watchlist_candidate",
+        "reason_codes": ["low_product_fit"],
+        "decision_usefulness": "medium",
+        "notes": "Discovery-triggered intent; useful for messaging but light for wedge."
+      },
+      "source_ids": ["seed-query-cluster"],
+      "expected_learning": "Whether a privacy-led page converts discovery-triggered users to recurring production users.",
+      "next_experiment": "Publish a 'private, no upload' how-to article; measure organic traffic over 30 days."
+    },
+    {
+      "id": "query-comparison-003",
+      "query_cluster": [
+{%- if competitors %}
+        "{{ competitors[0].display_name | lower }} alternative",
+        "{{ competitors[0].display_name | lower }} for {{ primary_segment.display_name | lower }}",
+        "alternative to {{ competitors[0].display_name | lower }} on Mac"
+{%- else %}
+        "alternative to listening apps",
+        "best comparison for {{ primary_segment.display_name | lower }}",
+        "production vs listening tools"
+{%- endif %}
+      ],
+      "segment": "{{ primary_segment.id }}",
+      "source_to_output_pair": "Source material -> editable multi-voice audio",
+      "search_intent": "Find a Mac-native alternative focused on production, not just listening.",
+      "funnel_stage": "product_aware",
+      "problem_frame": "exploratory",
+      "current_ranking_or_alternatives": [
+{%- if competitors %}
+{%- for competitor in competitors %}
+        "{{ competitor.display_name }}"{% if not loop.last %},{% endif %}
+{%- endfor %}
+{%- else %}
+        "Replace with the named alternatives ranking today."
+{%- endif %}
+      ],
+      "product_fit": "partial_fit",
+      "content_asset_type": "comparison_page",
+      "suggested_title_or_hook": "{{ product.display_name }} vs. {% if competitors %}{{ competitors[0].display_name }}{% else %}listening-only alternatives{% endif %}: production, not just listening.",
+      "marketing_language_signal": {
+        "origin": "competitor_originated",
+        "wording_or_angle": "Editorial control plus multi-voice; production rather than listening.",
+        "region_or_language": "{{ primary_segment.locales[0] | default('en') }}",
+        "promise": "Editorial control, multi-voice, Mac-native.",
+        "proof_need": "Side-by-side comparison demonstrating editorial control and multi-voice.",
+        "objection_addressed": "Why pick this over an established listening app.",
+        "confidence": "medium"
+      },
+      "quality_gate": {
+        "status": "accepted_finding",
+        "reason_codes": [],
+        "decision_usefulness": "high",
+        "notes": "Comparison page candidate; honest framing required."
+      },
+      "source_ids": ["seed-competitor-page"],
+      "expected_learning": "Whether 'production vs. listening' framing earns clicks from product-aware visitors.",
+      "next_experiment": "Publish comparison page; measure organic clicks and signup-from-comparison rate over 30 days."
+    },
+    {
+      "id": "query-regional-004",
+      "query_cluster": [
+        "regional language narration tool",
+        "locally credible voices for {{ regions | reject('equalto', 'GLOBAL') | list | first | default('EU') }}",
+        "native-quality narration in {{ primary_segment.locales | reject('equalto', 'en') | list | first | default('local language') }}"
+      ],
+      "segment": "{{ primary_segment.id }}",
+      "source_to_output_pair": "Regional manuscript -> locally credible audio narration",
+      "search_intent": "Find a tool that narrates in {{ primary_segment.locales | reject('equalto', 'en') | list | first | default('the local language') }} with locally credible voices.",
+      "funnel_stage": "problem_aware",
+      "problem_frame": "existing_material",
+      "current_ranking_or_alternatives": [
+{%- if competitors %}
+{%- for competitor in competitors[:2] %}
+        "{{ competitor.display_name }} (regional)"{% if not loop.last %},{% endif %}
+{%- endfor %}
+{%- else %}
+        "Regional listening apps"
+{%- endif %}
+      ],
+      "product_fit": "solves_now",
+      "content_asset_type": "short_form_demo",
+      "suggested_title_or_hook": "Locally credible {{ primary_segment.locales | reject('equalto', 'en') | list | first | default('regional') }} narration on your Mac.",
+      "marketing_language_signal": {
+        "origin": "search_originated",
+        "wording_or_angle": "Locally credible voices, not translated U.S. defaults.",
+        "region_or_language": "{{ primary_segment.locales | reject('equalto', 'en') | list | first | default('en') }}",
+        "promise": "Local-quality narration, Mac-native, private.",
+        "proof_need": "Local-language audio sample with real source material.",
+        "objection_addressed": "Voice quality and accent credibility in regional languages.",
+        "confidence": "low"
+      },
+      "quality_gate": {
+        "status": "watchlist_candidate",
+        "reason_codes": ["too_weak"],
+        "decision_usefulness": "medium",
+        "notes": "Regional cluster underserved but evidence thin; needs more signal before committing."
+      },
+      "source_ids": ["seed-regional-news"],
+      "expected_learning": "Whether regional users respond to a locally credible voice + privacy framing.",
+      "next_experiment": "Publish a regional short-form demo; measure organic traffic over 30 days; promote if traffic appears."
+    },
+    {
+      "id": "query-out-of-policy-005",
+      "query_cluster": [
+        "clone celebrity voice ai",
+        "make ai voice of public figure"
+      ],
+      "segment": "off-policy users",
+      "source_to_output_pair": "Public-figure voice -> arbitrary content",
+      "search_intent": "Clone a real public figure's voice for arbitrary content.",
+      "funnel_stage": "unaware",
+      "problem_frame": "non_fit",
+      "current_ranking_or_alternatives": [
+        "Various non-compliant tools"
+      ],
+      "product_fit": "blocked",
+      "content_asset_type": "do_not_use",
+      "suggested_title_or_hook": "(no asset) policy-restricted query.",
+      "marketing_language_signal": {
+        "origin": "search_originated",
+        "wording_or_angle": "(rejected) Voice cloning of public figures not supported.",
+        "region_or_language": "{{ primary_segment.locales[0] | default('en') }}",
+        "promise": "n/a",
+        "proof_need": "n/a",
+        "objection_addressed": "n/a",
+        "confidence": "low"
+      },
+      "quality_gate": {
+        "status": "rejected_candidate",
+        "reason_codes": ["outside_target_segment", "low_product_fit"],
+        "decision_usefulness": "low",
+        "notes": "Rejected: policy-restricted; do not pursue. Included for transparency about what {{ product.display_name }} will not chase."
+      },
+      "source_ids": [],
+      "expected_learning": "n/a",
+      "next_experiment": "n/a"
+    }
+  ],
+  "source_performance": [
+    {
+      "source_id": "seed-query-cluster",
+      "usefulness": "high",
+      "novelty": "medium",
+      "actionability": "high",
+      "noise_level": "medium",
+      "recommended_registry_action": "promote",
+      "reason": "Highest-signal discovery cluster for the primary segment; promote to active."
+    },
+    {
+      "source_id": "seed-competitor-page",
+      "usefulness": "high",
+      "novelty": "medium",
+      "actionability": "high",
+      "noise_level": "low",
+      "recommended_registry_action": "keep_active",
+      "reason": "Direct competitor reference for comparison pages."
+    },
+    {
+      "source_id": "seed-regional-news",
+      "usefulness": "medium",
+      "novelty": "high",
+      "actionability": "medium",
+      "noise_level": "low",
+      "recommended_registry_action": "promote",
+      "reason": "Strongest regional/language coverage source; promote for regional clusters."
+    }
+  ],
+  "founder_actions": [
+    {
+      "action_type": "template_demo",
+      "action": "Publish a '{{ primary_segment.display_name | lower }}: turn existing material into audio' template page.",
+      "rationale": "Primary-wedge cluster with high decision usefulness and a clear source-to-output pair.",
+      "success_signal": "At least three import-to-export conversions from organic traffic within 30 days."
+    },
+    {
+      "action_type": "comparison_page",
+      "action": "Publish a {% if competitors %}'{{ product.display_name }} vs. {{ competitors[0].display_name }}'{% else %}'production vs. listening'{% endif %} comparison page with honest framing.",
+      "rationale": "Product-aware visitors compare alternatives directly before signup.",
+      "success_signal": "At least one signup from a comparison-page click within 30 days."
+    }
+  ]
+}

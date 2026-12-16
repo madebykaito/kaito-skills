@@ -1,0 +1,398 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Snail Sneeze Loop</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #1b1a18; height: 100%; overflow: hidden; }
+  canvas { display: block; height: 100vh; width: auto; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ------------------------------------------------------------
+// 7-second loop: a sleepy snail sneezes so hard its shell pops off,
+// the shell rolls down the slope, bonks a rock, rolls back up, and
+// the snail's tail flicks it back onto its back with a click at 6.5.
+// draw(t) is a pure function of t. Period T = 7, draw(0) == draw(7).
+// ------------------------------------------------------------
+const T = 7, W = 1080, H = 1920, TAU = Math.PI * 2;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+// ---------- helpers (all pure) ----------
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
+const smooth = x => x * x * (3 - 2 * x);
+const EASE = { smooth, out: x => 1 - Math.pow(1 - x, 3), in: x => x * x * x, lin: x => x };
+// keys: [[time, value, easeOfSegmentEndingHere?], ...] first at 0, last at 7, equal values
+function kf(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const k0 = keys[i - 1], k1 = keys[i];
+    if (t <= k1[0]) return lerp(k0[1], k1[1], EASE[k1[2] || 'smooth']((t - k0[0]) / (k1[0] - k0[0])));
+  }
+  return keys[keys.length - 1][1];
+}
+const win = (t, a, b, f) => smooth(clamp((t - (a - f)) / f, 0, 1)) * smooth(clamp(((b + f) - t) / f, 0, 1));
+function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+function wrapEv(p, t0, dur, f) { let v = 0; for (const s of [p, p + T]) { const u = (s - t0) / dur; if (u >= 0 && u <= 1) v += f(u, s - t0); } return v; }
+const kick = (A, d, w) => (u, s) => A * Math.exp(-d * s) * Math.sin(w * s) * (1 - smooth(u));
+const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
+
+// ---------- palette ----------
+const BG = hsl(28, 62, 86);
+const GROUND_C = hsl(98, 30, 63), GROUND_EDGE = hsl(100, 28, 52);
+const BODY = [44, 86, 73];              // snail body, HSL
+const SHELL = [10, 74, 62], SPIRAL = hsl(36, 85, 91), GROOVE = hsl(8, 58, 46);
+const INK = '#3A2E2A';
+
+// ---------- the ground: a flat ledge, a convex lip, a slope, and a round dip ----------
+const LEDGE = 1180, X1 = 580, RC = 110, ALPHA = 50 * Math.PI / 180, RB = 240, XC = 885;
+const XCV = X1 + RC * Math.sin(ALPHA), YCV = LEDGE + RC * (1 - Math.cos(ALPHA));   // end of the lip
+const XBJ = XC - RB * Math.sin(ALPHA), YBJ = YCV + Math.tan(ALPHA) * (XBJ - XCV);  // start of the dip
+const YB = YBJ + RB * (1 - Math.cos(ALPHA)), BCY = YB - RB;                       // dip bottom, dip circle centre
+function gy(x) {
+  if (x <= X1) return LEDGE;
+  if (x <= XCV) return LEDGE + RC - Math.sqrt(RC * RC - (x - X1) * (x - X1));
+  if (x <= XBJ) return YCV + Math.tan(ALPHA) * (x - XCV);
+  const d = Math.min(x - XC, RB - 0.5); return BCY + Math.sqrt(RB * RB - d * d);
+}
+function gdy(x) {
+  if (x <= X1) return 0;
+  if (x <= XCV) { const d = x - X1; return d / Math.sqrt(RC * RC - d * d); }
+  if (x <= XBJ) return Math.tan(ALPHA);
+  const d = Math.min(x - XC, RB - 0.5); return -d / Math.sqrt(RB * RB - d * d);
+}
+const R = 115;                                     // shell radius
+function onGround(x, r) { const d = gdy(x), N = Math.hypot(1, d); return [x + r * d / N, gy(x) - r / N]; } // centre of a ball touching the ground at x
+function arcLen(x0, x1) { const n = 64, h = (x1 - x0) / n; let s = 0; for (let i = 0; i < n; i++) s += Math.hypot(1, gdy(x0 + (i + 0.5) * h)) * h; return s; }
+
+// ---------- timeline ----------
+// the shell: flies 3.5 -> 4.05, rolls down into the dip, up the far side, back through the dip,
+// up the slope to the snail's tail (speed 0 there), then the tail flicks it home: click at T_CLICK
+const T_SNZ = 3.5, T_LAND = 4.05, T_BOT1 = 4.4, T_TURN = 4.85, T_BOT2 = 5.3;
+const XL = 715, XR = 1045, XE = 625;               // ground contact x: landing, far turn, back at the tail
+const SA = T_BOT1 - T_LAND, SB = T_TURN - T_BOT1, SC = T_BOT2 - T_TURN;
+const VB = 2 * (XR - XC) / SB, VA0 = 2 * (XC - XL) / SA - VB, AA = (VB - VA0) / SA;
+const VC = 2 * (XR - XC) / SC, SD = 2 * (XC - XE) / VC;
+const T_BACK = T_BOT2 + SD, T_CLICK = T_BACK + 0.46;   // 5.99 and 6.45
+const SETTLE = T - T_CLICK;
+const TH_L = 8.3;                                  // spin in the air (rad)
+function contactX(p) {
+  if (p < T_BOT1) { const s = p - T_LAND; return XL + VA0 * s + 0.5 * AA * s * s; }
+  if (p < T_TURN) { const u = (p - T_BOT1) / SB; return XR - (XR - XC) * (1 - u) * (1 - u); }
+  if (p < T_BOT2) { const u = (p - T_TURN) / SC; return XR - (XR - XC) * u * u; }
+  const u = (p - T_BOT2) / SD; return XC - (XC - XE) * (1 - (1 - u) * (1 - u));
+}
+
+const SX = 25;                                     // the snail's x offset
+const PIVOT = [250 + SX, 1120];                    // the neck bends here
+function snail(p) {
+  const s = {};
+  const aB = kf(p, [[0, 1], [2.1, 1], [2.4, 0], [6.5, 0], [6.95, 1], [7, 1]]);
+  s.breath = aB * Math.sin(TAU * 3 * p / T);
+  const snz = wrapEv(p, T_SNZ, 0.6, kick(-0.13, 6, 18));
+  const clk = wrapEv(p, T_CLICK, SETTLE, kick(-0.11, 7, 20));
+  s.hunch = kf(p, [[0, 0], [3.7, 0], [4.1, 1], [5.85, 1], [6.3, 0], [7, 0]]);
+  const inhale = kf(p, [[0, 0], [2.25, 0], [2.6, 0.05], [2.8, 0.02], [3.42, 0.09], [3.52, 0, 'out'], [7, 0]]);
+  s.sy = 1 + 0.03 * s.breath + snz + clk - 0.06 * s.hunch + inhale;
+  s.tilt = kf(p, [[0, 0], [0.45, 0], [1.05, -0.10], [1.22, 0.03, 'out'], [1.6, 0], [2.2, 0], [2.6, 0.10], [2.8, 0.05], [3.42, 0.22],
+                  [3.56, -0.19, 'out'], [3.8, 0.06], [4.05, -0.02], [4.3, 0], [7, 0]])
+         + 0.02 * Math.sin(TAU * 12 * p) * win(p, 4.25, 4.6, 0.12) - 0.03 * s.breath;
+  s.droop = kf(p, [[0, 1], [0.95, 1.1], [1.18, 0.55, 'out'], [1.6, 0.9], [2.2, 1], [2.6, 0.45], [2.8, 0.6], [3.42, 0.1], [3.56, 0, 'out'], [6.5, 0], [7, 1]]);
+  s.lid = kf(p, [[0, 0.55], [0.9, 0.75], [1.1, 0.85], [1.2, 0.15, 'out'], [1.6, 0.45], [2.2, 0.55], [2.6, 0.3], [2.8, 0.45], [3.25, 1], [3.62, 1],
+                 [3.72, 0, 'out'], [4.02, 0], [4.08, 0.6], [4.2, 0], [6.42, 0], [6.48, 0.6], [6.57, 0], [7, 0.55]]);
+  s.mouth = kf(p, [[0, 0], [2.25, 0], [2.6, 0.35], [2.8, 0.15], [3.42, 0.6], [3.5, 1.0, 'out'], [3.68, 0.85], [3.95, 0.3], [6.15, 0.3], [6.42, 0], [7, 0]]);
+  s.smile = kf(p, [[0, 0.5], [6.45, 0.5], [6.6, 1], [7, 0.5]]);
+  s.blush = kf(p, [[0, 0.3], [3.6, 0.3], [4.1, 1], [6.35, 1], [6.9, 0.3], [7, 0.3]]);
+  s.tail = kf(p, [[0, 0], [5.86, 0], [6.03, 1, 'out'], [6.25, 0.2], [6.45, 0], [7, 0]]);
+  s.track = kf(p, [[0, 0], [3.62, 0], [3.85, 1], [6.4, 1], [6.7, 0], [7, 0]]);
+  s.attach = [385 + SX, LEDGE - 190 * s.sy];
+  return s;
+}
+// a point in head coordinates -> world (rotate about the neck pivot, then the body's vertical squash)
+function headPt(sn, x, y) {
+  const c = Math.cos(sn.tilt), s = Math.sin(sn.tilt), dx = x - PIVOT[0], dy = y - PIVOT[1];
+  const rx = PIVOT[0] + dx * c - dy * s, ry = PIVOT[1] + dx * s + dy * c;
+  return [rx, LEDGE - (LEDGE - ry) * sn.sy];
+}
+
+function shell(p, sn) {
+  const o = { ang: 0, sqx: 1, sqy: 1, on: false, h: 0, gx: null };
+  if (p < T_SNZ || p >= T_CLICK) {
+    o.x = sn.attach[0]; o.y = sn.attach[1]; o.on = true;
+    const k = wrapEv(p, T_CLICK, SETTLE, kick(0.10, 8, 22));
+    o.sqx = 1 + k; o.sqy = 1 - k; return o;
+  }
+  if (p < T_LAND) {                                 // flying
+    const u = (p - T_SNZ) / (T_LAND - T_SNZ), A = snail(T_SNZ).attach, L = onGround(XL, R);
+    o.x = lerp(A[0], L[0], u); o.y = lerp(A[1], L[1], u) - 430 * 4 * u * (1 - u);
+    o.ang = TH_L * u; o.h = Math.max(0, gy(o.x) - R - o.y); o.gx = o.x;
+    return o;
+  }
+  if (p < T_BACK) {                                 // rolling: down, through the dip, up the far side, back
+    const x = contactX(p), c = onGround(x, R); o.x = c[0]; o.y = c[1]; o.gx = x;
+    o.ang = TH_L + arcLen(XL, x) / R;
+    const kl = wrapEv(p, T_LAND, 0.4, kick(0.14, 8, 24));
+    o.sqx = 1 + kl; o.sqy = 1 - kl;
+    return o;
+  }
+  // the tail flicks it up and over onto the back
+  const u = (p - T_BACK) / (T_CLICK - T_BACK), C = onGround(XE, R), A = sn.attach;
+  o.x = lerp(C[0], A[0], u); o.y = lerp(C[1], A[1], u) - 150 * 4 * u * (1 - u);
+  const thE = TH_L + arcLen(XL, XE) / R, target = TAU * Math.floor(thE / TAU);
+  o.ang = lerp(thE, target, smooth(u));
+  o.h = Math.max(0, gy(o.x) - R - o.y); o.gx = o.x;
+  return o;
+}
+
+// ---------- drawing ----------
+function softShadow(x, y, rx, ry, a) {
+  if (a <= 0.002 || rx <= 1) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(70,60,35,${0.32 * a})`); g.addColorStop(0.6, `rgba(70,60,35,${0.18 * a})`); g.addColorStop(1, 'rgba(70,60,35,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill(); ctx.restore();
+}
+function star4(x, y, r, a, col) {
+  if (a <= 0.003 || r <= 0.5) return;
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.28 : r, an = i * Math.PI / 4; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function bodyGrad(y0, y1) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, hsl(BODY[0], BODY[1], BODY[2] + 9)); g.addColorStop(0.55, hsl(BODY[0], BODY[1], BODY[2])); g.addColorStop(1, hsl(BODY[0] - 6, BODY[1] - 10, BODY[2] - 15));
+  return g;
+}
+
+function drawSky(p) {
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  // a sleepy crescent moon and a few twinkles
+  const mg = ctx.createRadialGradient(830, 500, 40, 830, 500, 190);
+  mg.addColorStop(0, 'rgba(255,250,225,0.55)'); mg.addColorStop(1, 'rgba(255,250,225,0)');
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(830, 500, 190, 0, TAU); ctx.fill();
+  ctx.fillStyle = hsl(46, 92, 95); ctx.beginPath(); ctx.arc(830, 500, 78, 0, TAU); ctx.fill();
+  ctx.fillStyle = BG; ctx.beginPath(); ctx.arc(862, 474, 70, 0, TAU); ctx.fill();
+  for (let i = 0; i < 7; i++) {
+    const x = 140 + 760 * hash(i + 1), y = 360 + 380 * hash(i + 11);
+    if (Math.hypot(x - 830, y - 500) < 150) continue;
+    const tw = 0.55 + 0.45 * Math.sin(TAU * (1 + (i % 3)) * p / T + TAU * hash(i + 21));
+    star4(x, y, 14 + 8 * hash(i + 31), 0.35 + 0.5 * tw, '#FFFBEA');
+  }
+}
+function drawGround() {
+  ctx.beginPath(); ctx.moveTo(-20, gy(-20));
+  for (let x = -20; x <= W + 20; x += 4) ctx.lineTo(x, gy(x));
+  ctx.lineTo(W + 20, H + 20); ctx.lineTo(-20, H + 20); ctx.closePath();
+  ctx.fillStyle = GROUND_C; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-20, gy(-20) + 6);
+  for (let x = -20; x <= W + 20; x += 4) ctx.lineTo(x, gy(x) + 6);
+  ctx.strokeStyle = GROUND_EDGE; ctx.lineWidth = 12; ctx.stroke();
+  // grass tufts and pebbles, fixed
+  for (let i = 0; i < 9; i++) {
+    const x = 60 + 980 * hash(i + 50), y = gy(x) + 40 + 300 * hash(i + 60);
+    ctx.fillStyle = hsl(98, 26, 57); ctx.beginPath(); ctx.ellipse(x, y, 16 + 10 * hash(i + 70), 7, 0, 0, TAU); ctx.fill();
+  }
+}
+function footPath(sn) {
+  const lift = 75 * sn.tail, X = SX;
+  ctx.beginPath();
+  ctx.moveTo(X + 140, LEDGE + 2);
+  ctx.lineTo(X + 520, LEDGE + 2);
+  ctx.quadraticCurveTo(X + 560, LEDGE + 2 - lift * 0.3, X + 582, LEDGE - 6 - lift);
+  ctx.quadraticCurveTo(X + 540, LEDGE - 62 - lift * 0.6, X + 430, LEDGE - 92);
+  ctx.lineTo(X + 230, LEDGE - 100);
+  ctx.quadraticCurveTo(X + 110, LEDGE - 100, X + 108, LEDGE - 45);
+  ctx.quadraticCurveTo(X + 108, LEDGE + 2, X + 140, LEDGE + 2);
+  ctx.closePath();
+}
+function bodyT(sn) { ctx.translate(0, LEDGE); ctx.scale(1, sn.sy); ctx.translate(0, -LEDGE); }
+function drawFoot(sn) {
+  ctx.save(); bodyT(sn);
+  footPath(sn); ctx.fillStyle = bodyGrad(LEDGE - 110, LEDGE + 2); ctx.fill();
+  // where the shell sits: a soft pale patch, seen when the shell is off
+  ctx.fillStyle = hsl(20, 70, 84); ctx.beginPath(); ctx.ellipse(SX + 385, LEDGE - 92, 100, 16, 0, 0, TAU); ctx.fill();
+  // top shine
+  ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.ellipse(SX + 250, LEDGE - 78, 70, 9, -0.03, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function drawStalk(sn, bx, by, a0, eyeTarget, far) {
+  const L = 128 * (1 - 0.14 * sn.droop);
+  const a = a0 - 0.85 * sn.droop + 0.45 * sn.look;
+  const tx = bx + L * Math.sin(a), ty = by - L * Math.cos(a);
+  const cx = bx + L * 0.55 * Math.sin(a0 - 0.2 * sn.droop), cy = by - L * 0.55 * Math.cos(a0 - 0.2 * sn.droop);
+  const shade = far ? -8 : 0;
+  ctx.strokeStyle = hsl(BODY[0], BODY[1], BODY[2] + shade); ctx.lineCap = 'round';
+  ctx.lineWidth = 24; ctx.beginPath(); ctx.moveTo(bx, by + 10); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke();
+  // eyeball
+  const er = far ? 34 : 38;
+  ctx.fillStyle = far ? '#EFEBE3' : '#FFFDF8'; ctx.beginPath(); ctx.arc(tx, ty, er, 0, TAU); ctx.fill();
+  // pupil: sleepy looks forward-down; while tracking it looks at the shell
+  let px = -8, py = 8;
+  if (sn.track > 0) {
+    const w = headPt(sn, tx, ty), dx = eyeTarget[0] - w[0], dy = eyeTarget[1] - w[1], d = Math.hypot(dx, dy) || 1;
+    const c = Math.cos(-sn.tilt), s = Math.sin(-sn.tilt), lx = (dx * c - dy * s) / d, ly = (dx * s + dy * c) / d;
+    px = lerp(px, 14 * lx, sn.track); py = lerp(py, 14 * ly, sn.track);
+  }
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(tx + px, ty + py, far ? 16 : 18, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(tx + px - 5, ty + py - 6, 5, 0, TAU); ctx.fill();
+  // eyelid in body colour, with a darker lid line (sleepy reads from the lid)
+  if (sn.lid > 0.01) {
+    const ly = ty - er + 2 * er * sn.lid;
+    ctx.save(); ctx.beginPath(); ctx.arc(tx, ty, er + 1.5, 0, TAU); ctx.clip();
+    ctx.fillStyle = hsl(BODY[0], BODY[1], BODY[2] - 4 + shade); ctx.fillRect(tx - er - 4, ty - er - 4, 2 * er + 8, ly - (ty - er - 4));
+    // the lid line stops at the middle of the eye: a fully shut eye reads as a closed-eye curve
+    const ll = Math.min(ly, ty + 0.3 * er), cl = smooth(seg(sn.lid, 0.8, 1));
+    ctx.strokeStyle = hsl(BODY[0] - 8, 50, 38); ctx.lineWidth = 5 + 3 * cl; ctx.beginPath();
+    ctx.moveTo(tx - er - 2, ll - 6 * cl); ctx.quadraticCurveTo(tx, ll + 14 * cl, tx + er + 2, ll - 6 * cl); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawHead(sn, p, eyeTarget) {
+  const X = SX;
+  ctx.save(); bodyT(sn);
+  ctx.translate(PIVOT[0], PIVOT[1]); ctx.rotate(sn.tilt); ctx.translate(-PIVOT[0], -PIVOT[1]);
+  // far stalk behind the head
+  drawStalk(sn, X + 228, 852, 0.22, eyeTarget, true);
+  // neck + head in one path (the union fills once)
+  ctx.beginPath();
+  ctx.ellipse(X + 215, 1065, 90, 112, 0, 0, TAU);
+  ctx.moveTo(X + 304, 935); ctx.ellipse(X + 200, 935, 104, 98, 0, 0, TAU);
+  ctx.fillStyle = bodyGrad(835, LEDGE); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.42)'; ctx.beginPath(); ctx.ellipse(X + 160, 880, 32, 15, -0.5, 0, TAU); ctx.fill();
+  // near stalk
+  drawStalk(sn, X + 168, 856, -0.22, eyeTarget, false);
+  // cheek
+  ctx.fillStyle = `rgba(255,120,120,${0.25 + 0.4 * sn.blush})`;
+  ctx.beginPath(); ctx.ellipse(X + 172, 972, 26 + 6 * sn.blush, 14 + 3 * sn.blush, 0, 0, TAU); ctx.fill();
+  // mouth
+  const mx = X + 122, my = 982;
+  if (sn.mouth > 0.04) {
+    ctx.fillStyle = '#5A2A26'; ctx.beginPath(); ctx.ellipse(mx, my + 4, 7 + 17 * sn.mouth, 5 + 22 * sn.mouth, 0, 0, TAU); ctx.fill();
+  } else {
+    ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(mx + 4, my - 12, 18, Math.PI * (0.5 - 0.25 * sn.smile), Math.PI * (0.5 + 0.3 * sn.smile)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawShell(o) {
+  ctx.save(); ctx.translate(o.x, o.y); ctx.scale(o.sqx, o.sqy);
+  const g = ctx.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.1, 0, 0, R * 1.02);
+  g.addColorStop(0, hsl(SHELL[0] + 8, SHELL[1], SHELL[2] + 14)); g.addColorStop(0.6, hsl(SHELL[0], SHELL[1], SHELL[2])); g.addColorStop(1, hsl(SHELL[0] - 4, SHELL[1] - 8, SHELL[2] - 16));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+  // the spiral turns with the shell
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R * 0.96, 0, TAU); ctx.clip(); ctx.rotate(o.ang);
+  for (const [col, lw, off] of [[GROOVE, 9, Math.PI], [SPIRAL, 17, 0]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath();
+    const N = 90, turns = 2.25;
+    for (let k = 0; k <= N; k++) {
+      const a = k / N * turns * TAU + off, r = R * 0.06 + R * 0.86 * (k / N) * (off ? 0.93 : 1);
+      const x = r * Math.cos(a), y = r * Math.sin(a);
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  const rg = ctx.createRadialGradient(0, 0, R * 0.7, 0, 0, R);
+  rg.addColorStop(0, 'rgba(90,30,20,0)'); rg.addColorStop(1, 'rgba(90,30,20,0.28)');
+  ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(-R * 0.42, -R * 0.48, R * 0.24, R * 0.12, -0.65, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(-R * 0.12, -R * 0.66, R * 0.05, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+// the dandelion fluff that tickles the snail's nose (1.2 - 3.95 s)
+function drawFluff(p, sn) {
+  if (p < 1.2 || p > 3.95) return;
+  const nose = headPt(sn, SX + 100, 945);
+  let x, y, rot = 0;
+  if (p < 2.3) {
+    const u = seg(p, 1.2, 2.3), e = smooth(u);
+    x = lerp(-60, nose[0] - 6, e) + 40 * Math.sin(TAU * 1.5 * u) * (1 - u);
+    y = lerp(620, nose[1] - 56, e); rot = 0.4 * Math.sin(TAU * 1.5 * u) * (1 - u);
+  } else if (p < 3.5) { x = nose[0] - 6 + 3 * Math.sin(TAU * 4 * p); y = nose[1] - 56; rot = 0.08 * Math.sin(TAU * 3 * p); }
+  else { const v = p - 3.5; x = nose[0] - 6 - 1300 * v; y = nose[1] - 56 - 500 * v + 300 * v * v; rot = -6 * v; }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1.9, 1.9);
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 34); ctx.stroke();
+  for (let i = 0; i < 9; i++) { const an = -Math.PI * (0.1 + 0.8 * i / 8); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(28 * Math.cos(an), 28 * Math.sin(an)); ctx.stroke();
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(28 * Math.cos(an), 28 * Math.sin(an), 4, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = hsl(30, 40, 60); ctx.beginPath(); ctx.ellipse(0, 36, 3.5, 5, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function drawSneeze(p, sn) {
+  if (p < T_SNZ || p > T_SNZ + 0.65) return;
+  const v = p - T_SNZ, m = headPt(sn, SX + 110, 985);
+  for (let i = 0; i < 16; i++) {
+    const an = Math.PI + (hash(i + 80) - 0.5) * 1.1, sp = 650 + 650 * hash(i + 90);
+    const x = m[0] + Math.cos(an) * sp * v, y = m[1] + Math.sin(an) * sp * v + 700 * v * v;
+    ctx.globalAlpha = 1 - smooth(v / 0.65);
+    ctx.fillStyle = i % 3 ? hsl(195, 70, 88) : '#FFFFFF';
+    ctx.beginPath(); ctx.arc(x, y, 6 + 9 * hash(i + 100), 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // burst lines
+  const a = 1 - smooth(seg(v, 0, 0.3));
+  if (a > 0.01) {
+    ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    for (const an of [Math.PI - 0.45, Math.PI, Math.PI + 0.45]) {
+      const r0 = 50 + 260 * smooth(seg(v, 0, 0.3)), r1 = r0 + 70;
+      ctx.beginPath(); ctx.moveTo(m[0] + r0 * Math.cos(an), m[1] + r0 * Math.sin(an)); ctx.lineTo(m[0] + r1 * Math.cos(an), m[1] + r1 * Math.sin(an)); ctx.stroke();
+    }
+  }
+}
+
+function draw(t) {
+  const p = ((t % T) + T) % T;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  drawSky(p);
+  drawGround();
+  const sn = snail(p), sh = shell(p, sn);
+  // the eye stalks lean toward the shell while it's away
+  sn.look = sn.track * clamp((sh.x - (SX + 385)) / 450, -0.3, 1);
+  softShadow(SX + 360, LEDGE + 6, 300, 28, 1);
+  if (!sh.on) { const gx = sh.gx; ctx.save(); ctx.translate(gx, gy(gx) + 4); ctx.rotate(Math.atan(gdy(gx))); softShadow(0, 0, 95 * (1 - sh.h / 1400), 16, 1 - sh.h / 700); ctx.restore(); }
+  drawFoot(sn);
+  drawShell(sh);
+  drawHead(sn, p, [sh.x, sh.y]);
+  drawFluff(p, sn);
+  drawSneeze(p, sn);
+  // pop ring where the shell left
+  if (p >= T_SNZ && p < T_SNZ + 0.4) {
+    const u = seg(p, T_SNZ, T_SNZ + 0.4), a = snail(T_SNZ).attach;
+    ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 20 * (1 - u) + 1;
+    ctx.beginPath(); ctx.arc(a[0], a[1], R + 20 + 160 * (1 - Math.pow(1 - u, 2)), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  // dust puff where the shell lands
+  if (p >= T_LAND && p < T_LAND + 0.45) {
+    const u = seg(p, T_LAND, T_LAND + 0.45), gx = XL, gyy = gy(XL);
+    for (let i = 0; i < 6; i++) { const side = i < 3 ? -1 : 1, d = 30 + 110 * (1 - Math.pow(1 - u, 3)) * (0.6 + 0.4 * hash(i + 140));
+      ctx.globalAlpha = 0.8 * (1 - smooth(u)); ctx.fillStyle = '#FFF8EC';
+      ctx.beginPath(); ctx.arc(gx + side * d, gyy - 10 - 40 * u * hash(i + 150) + side * d * 0.4, 14 + 10 * hash(i + 160), 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  // click sparkles when the shell lands home
+  if (p >= T_CLICK && p < T_CLICK + 0.4) {
+    const u = seg(p, T_CLICK, T_CLICK + 0.4);
+    for (let i = 0; i < 4; i++) { const an = -Math.PI * (0.1 + 0.8 * i / 3), d = R + 25 + 70 * smooth(u);
+      star4(sh.x + d * Math.cos(an), sh.y + d * Math.sin(an), 26 * Math.sin(Math.PI * u), 1, i % 2 ? '#FFFFFF' : '#F4C84A'); }
+  }
+}
+window.draw = draw;
+
+// live preview (skipped when rendering frames: loop.html?render=1)
+if (!location.search.includes('render')) {
+  const tick = now => { draw((now / 1000) % T); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+} else { draw(0); }
+</script>
+</body>
+</html>

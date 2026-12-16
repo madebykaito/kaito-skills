@@ -19,6 +19,7 @@ const TITLES = {
   'visual-styles': 'Visual styles',
   pages: 'Page types',
   'seo-marketing': 'SEO and marketing',
+  'go-to-market': 'Launches and go-to-market',
   video: 'Video',
   media: 'Images and media',
   engineering: 'Engineering',

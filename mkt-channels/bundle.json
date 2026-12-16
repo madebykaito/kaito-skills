@@ -1,0 +1,14 @@
+{
+  "name": "mkt-channels",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"community-forum","domain":"go-to-market","use":"plan Show HN and forum launches and community posts"},
+    {"name":"directory-submission","domain":"go-to-market","use":"submit a product to SaaS, AI and software directories"},
+    {"name":"product-hunt-launch","domain":"go-to-market","use":"plan and run a Product Hunt launch"},
+    {"name":"distribution-channels","domain":"go-to-market","use":"choose and sequence owned, earned and paid channels"},
+    {"name":"employee-generated-content","domain":"go-to-market","use":"run founder and employee LinkedIn or X advocacy"},
+    {"name":"education-program","domain":"go-to-market","use":"design a student and educator discount program"},
+    {"name":"public-relations","domain":"go-to-market","use":"plan digital PR, journalist pitches and press embargoes"}
+  ]
+}
