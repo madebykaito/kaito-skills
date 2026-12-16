@@ -90,6 +90,14 @@ function parse(raw, doc, n) {
 }
 const isEntry = (e) => !e.gone && (e.type === 'fact' || e.type === 'learn' || e.type === 'rule');
 const guarded = (e) => e.meta.status === 'guarded';  // a check enforces it now: kept and shown, never loaded
+// contradicted: a correction supersedes older active facts and lessons it contradicts. It must say "not", "instead",
+// "archived" and the like, and share half its words with them (or their topic). At most 3, most similar first.
+const NEG = /\b(not|never|no longer|instead|stop|wrong|stale|outdated|old|archived?|deprecated|replaced|moved)\b|n't\b/i;
+function contradicted(text, pool, topic) {
+  if (!NEG.test(text)) return [];
+  return pool.filter((e) => (e.type === 'fact' || e.type === 'learn') && !guarded(e) && ((topic && e.meta.topic === topic) || overlap(text, e.text) >= 0.5))
+    .sort((x, y) => overlap(text, y.text) - overlap(text, x.text) || x.n - y.n).slice(0, 3);
+}
 const conf = (e) => (e.type === 'learn' ? e.date : e.meta.confirmed || e.date || '');
 const help = (e) => +e.meta.help || 0;
 const harm = (e) => +e.meta.harm || 0;
@@ -472,8 +480,13 @@ function put(what, target, mode, ref) {
     }
     if (best && bs >= 0.8) return done(confirm(best, kind));
   }
-  const e = fresh(doc, type, kind, text, o);
+  const gone = kind === 'correction' && mode === 'auto' ? contradicted(text, own.flatMap(live).filter(fits), o.topic) : [];
+  const e = fresh(doc, type, kind, text, gone.length ? { ...o, supersedes: idOf(gone[0]) } : o);
   doc.entries.push(e); doc.dirty = true;
+  if (gone.length) {
+    for (const x of gone) archive(x, 'superseded', idOf(e));
+    return done(`saved ${idOf(e)} superseded ${gone.map(idOf).join(' ')}`, kind);
+  }
   return done(`saved ${idOf(e)}`, kind);
 }
 
@@ -624,7 +637,8 @@ function body(ok) {
   const rules = [...pick(P, 'rule'), ...pick(O, 'rule')];
   for (const e of rules.slice(0, RULES)) items.push({ l: line(e), entry: true, id: idOf(e), g: 'rule', p: 0 });
   if (rules.length > RULES) items.push({ l: `rules_more: ${rules.length - RULES}; kaito-mem.sh show --type rule`, g: 'rule', p: 0 });
-  const lp = [...pick(P, 'learn'), ...pick(O, 'learn')].sort(rank);
+  const lead = (e) => (e.kind === 'correction' && e.meta.supersedes && age(e.date) <= 14 ? 1 : 0);  // a fresh superseding correction first
+  const lp = [...pick(P, 'learn'), ...pick(O, 'learn')].sort((x, y) => lead(y) - lead(x) || rank(x, y));
   const np = Math.min(lp.length, LEARN_P);
   hidden += lp.length - np;
   for (const e of lp.slice(0, np)) items.push({ l: line(e), entry: true, id: idOf(e), g: 'learn', p: 2 });
@@ -1142,10 +1156,25 @@ function ledgerCmd(sub, op, arg) {
 }
 
 // ---- main ----------------------------------------------------------------------------------------------------------
+// stale: of the names and ids on stdin (KM_TEXT, one per line), print each one an archived superseded entry names:
+// <name>\t<that entry's id>\t<the id that replaced it>. The PreToolUse hook asks before a write to it.
+function stale() {
+  const T = [...new Set((E.KM_TEXT || '').split('\n').map((t) => t.trim()).filter((t) => t.length >= 6))].slice(0, 10);
+  const arch = ['project', 'global', ...(FILES.owner ? ['owner'] : [])].flatMap((k) => (load(k, true)?.entries || []).filter((e) => isEntry(e) && e.meta.why === 'superseded'));
+  const cur = ['project', 'old', 'global', ...(FILES.owner ? ['owner'] : [])].flatMap(live);
+  for (const t of T) {
+    const l = t.toLowerCase();
+    if (cur.some((e) => e.text.toLowerCase().includes(l))) continue;  // a live entry still names it: current, not stale
+    const h = arch.find((e) => e.text.toLowerCase().includes(l));
+    if (h) say(`${t}\t${idOf(h)}\t${h.meta.by || ''}`);
+  }
+  return 0;
+}
 function main(argv) {
   const [cmd, a, b, c, d] = argv;
   switch (cmd) {
     case 'where': return where();
+    case 'stale': return stale();
     case 'scoped': return scoped(a, b);
     case 'show': return show(E.KM_TOPIC || '', E.KM_TYPE || '');
     case 'propose': return propose();

@@ -59,19 +59,19 @@ K="${KAITO_HOME:-$HOME/.kaito}"
 # capture <kind> stays the lesson command below; only capture on|off|status is prompt capture.
 case "${1:-}:${2:-}" in telemetry:*|review:*|capture:on|capture:off|capture:status) KAITO_HOME=$K exec node "$here/kaito-telemetry.mjs" "$@" ;; esac
 # Take the options out of the arguments, wherever they are.
-OWN=""; ow=0; TOPIC=""; SCOPE=""; REPL=""; SRC=""; TYPE=""; DAYS=""; SKILL=""; QPATH=""; TOOL=""; LABEL=""; SECTION=""; DOMAIN=""
+OWN=""; ow=0; TOPIC=""; SCOPE=""; REPL=""; TASK=""; SRC=""; TYPE=""; DAYS=""; SKILL=""; QPATH=""; TOOL=""; LABEL=""; SECTION=""; DOMAIN=""
 FORCE=""; APPLY=0; ORPH=0; SKILLS=0; HOOK=0; SID=""; ALL=""; YES=0; JSON=""; REPO=""; n=$#; i=0
 while [ "$i" -lt "$n" ]; do
   a=$1; shift; i=$((i + 1))
   case "$a" in
-    --owner|--topic|--scope|--replaces|--src|--type|--days|--skill|--path|--tool|--session|--label|--section|--domain)
+    --owner|--topic|--scope|--replaces|--supersedes|--task|--src|--type|--days|--skill|--path|--tool|--session|--label|--section|--domain)
       if [ "$i" -ge "$n" ] || [ -z "$1" ]; then
         [ "$a" = --owner ] && echo "kaito-mem: --owner needs one owner id" >&2 || echo "kaito-mem: $a needs a value" >&2; exit 2
       fi
       v=$1; shift; i=$((i + 1))
       case "$a" in
         --owner) [ "$ow" = 0 ] || { echo "kaito-mem: --owner needs one owner id" >&2; exit 2; }; OWN=$v; ow=1 ;;
-        --topic) TOPIC=$v ;; --scope) SCOPE=$v ;; --replaces) REPL=$v ;; --src) SRC=$v ;; --type) TYPE=$v ;;
+        --topic) TOPIC=$v ;; --scope) SCOPE=$v ;; --replaces|--supersedes) REPL=$v ;; --task) TASK=$v ;; --src) SRC=$v ;; --type) TYPE=$v ;;
         --days) DAYS=$v ;; --skill) SKILL=$v ;; --path) QPATH=$v ;; --tool) TOOL=$v ;; --label) LABEL=$v ;; --section) SECTION=$v ;; --domain) DOMAIN=$v ;;
         --session) case "$v" in *[!A-Za-z0-9._-]*) ;; *) SID=$v ;; esac ;;  # anything else is not an id: ignored
       esac ;;
@@ -412,7 +412,8 @@ wr() {
 wdone() {
   case "$rc:$1" in
     0:quiet) ;;
-    0:receipt) printf '%s\n' "${out%% *}" ;;
+    0:receipt) printf '%s\n' "${out%% *}"
+      case "$out" in *" superseded "*) printf 'superseded: %s (undo: kaito-mem.sh archive restore <id>)\n' "${out#* superseded }" ;; esac ;;
     0:*) printf '%s\n' "$out" ;;
     65:*) printf '%s\n' "$out"; exit 65 ;;
     2:*) exit 2 ;;
@@ -430,6 +431,20 @@ iskind() { case "$1" in correction|preference|worked|failed|convention) return 0
 # where reads the owner file too; with --owner a ref is looked up in the owner's memory, else in the shared files
 lockfor() { if [ -n "$OWN" ] && [ "$(engine locate "$1" ${2:-} 2>/dev/null)" = owner ]; then KM_DOMAIN=owner; LD=$OM; else KM_DOMAIN=shared; LD=$M; fi; export KM_DOMAIN; }
 
+# kids [<task>]: child repos of a workspace folder that have kaito project memory; with a task, only the ones it names.
+# At most 5.
+kids() {
+  kn=0
+  for x in "$p"/*/.git; do
+    [ -e "$x" ] || continue; d=${x%/.git}; b=${d##*/}
+    [ -z "${1:-}" ] || printf %s "$1" | grep -qiwF -- "$b" || continue
+    cs=$(cd "$d" && KAITO_HOME="$K" sh "$here/kaito-mem.sh" slug < /dev/null 2>/dev/null) || continue
+    co=$(sh "$here/kaito-codegraph.sh" slug "$(cd "$d" && pwd -P)")
+    [ -f "$M/projects/$cs.md" ] || [ -f "$M/projects/$co.md" ] || continue
+    echo "$d"; kn=$((kn + 1)); [ "$kn" -lt 5 ] || break
+  done
+}
+
 case "${1:-}" in
   slug) echo "$s" ;;
   label) echo "${id:-$p}" ;;
@@ -442,13 +457,32 @@ case "${1:-}" in
     fi
     # where task: a routed task starts (an earlier one still open had no closeout); --hook: the session hook opens it
     if [ $# -eq 2 ] && [ "$2" = task ]; then KM_START=task; [ "$HOOK" = 0 ] || KM_START=hook; fi
+    self="$(cd "$here" && pwd -P)/kaito-mem.sh"
+    # a workspace folder (several repos): the owner bound to it, and the memory of each child repo kaito knows
+    if [ "$ws" != 0 ] && [ -z "$OWN" ]; then
+      oc="$(cd "$here" && pwd -P)/../../ops/business/scripts/kaito-owner.mjs"; [ -f "$oc" ] || oc="$K/store/business/scripts/kaito-owner.mjs"
+      r=$( [ -f "$oc" ] && node "$oc" resolve --cwd "$p" 2>/dev/null) || r=""
+      case "$(printf '%s\n' "$r" | sed -n 's/^via=//p')" in binding*)
+        ow=$(printf '%s\n' "$r" | sed -n 's/^owner=//p')
+        [ -z "$ow" ] || { wt=""; [ $# -eq 2 ] && [ "$2" = task ] && wt=task; set -- where $wt
+          [ "$HOOK" = 0 ] || set -- "$@" --hook; [ -z "$SID" ] || set -- "$@" --session "$SID"; [ -z "$TASK" ] || set -- "$@" --task "$TASK"
+          exec sh "$self" "$@" --owner "$ow"; } ;;
+      esac
+    fi
+    kl=""
+    if [ "$ws" != 0 ]; then kl=$(kids "$TASK"); [ -n "$kl" ] || [ -z "$TASK" ] || kl=$(kids ""); fi
     if [ "$g" = 0 ] || [ "$p" = / ] || [ "$p" = "$hm" ]; then i=n/a
     elif [ -e "$p/.codegraph" ]; then i=yes; else i=no; fi  # a dangling link is not an index
     KM_HEAD=$(printf "%s\n" "slug=$s" "project_file=$pf" "indexed=$i"
       [ -z "$OWN" ] || printf "%s\n" "owner=$OWN" "owner_file=$OF"
-      [ "$ws" = 0 ] || echo "workspace: $ws repos; project memory is off in this folder, cd into one repo for it")
+      [ "$ws" = 0 ] || echo "workspace: $ws repos; project memory below for $(printf '%s' "$kl" | grep -c .) of them; project writes need cd into one repo")
     export KM_HEAD
     engine where
+    if [ -n "$kl" ]; then
+      kc=$(printf '%s\n' "$kl" | grep -c .); cb=${KM_BYTES:-0}; [ "$cb" -gt 0 ] || { [ "$HOOK" = 1 ] && cb=2400 || cb=6000; }
+      cb=$((cb / kc)); [ "$cb" -ge 1000 ] || cb=1000
+      printf '%s\n' "$kl" | while IFS= read -r d; do echo "repo: ${d##*/}"; (cd "$d" && KAITO_HOME="$K" KM_BYTES=$cb sh "$self" where < /dev/null) || :; done
+    fi
     ;;
   note)
     [ $# -eq 3 ] || { echo "usage: kaito-mem.sh note global|project \"<text>\" [--topic <t>] [--scope <s>] [--force] | note owner \"<text>\" --owner <id>" >&2; exit 2; }
@@ -659,5 +693,6 @@ case "${1:-}" in
       *) echo "kaito-mem: the merge did not finish; projects/$2.md was kept, run it again" >&2; exit 1 ;;
     esac
     ;;
-  *) echo "usage: kaito-mem.sh dir | slug | label | where [task] | where --skills [--domain <d>]|--skill <n>|--path <f>|--tool <n> | note global|project|owner \"<text>\" | capture <kind> [global] < lesson | learn <kind> \"<text>\" [global] | propose | apply add|update|confirm|retire | forget|promote \"<id or text>\" [global|project|owner] | vote <id> +|-|0 | show | archive list|restore <id> | curate | compact [--apply] | guard <id> \"<by>\" | stats | merge <old-slug> | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear | brief <fp> | codegraph-decision yes|no | set board|brief_fp \"<value>\" | local-skills | skills domain|stats|promote|demote | pillars status|init|migrate|gaps|set|rm|confirm|state|load|export | telemetry route|end|show | capture on|off|status | review due|run|propose|list|show|apply|reject; add --owner <id> for one business owner's memory" >&2; exit 2 ;;
+  stale) KM_TEXT=$(head -c 4000); export KM_TEXT; engine stale ;;  # names on stdin: the ones memory marks superseded
+  *) echo "usage: kaito-mem.sh dir | slug | label | where [task] [--task <text>] | stale (names on stdin) | where --skills [--domain <d>]|--skill <n>|--path <f>|--tool <n> | note global|project|owner \"<text>\" | capture <kind> [global] < lesson | learn <kind> \"<text>\" [global] | propose | apply add|update|confirm|retire | forget|promote \"<id or text>\" [global|project|owner] | vote <id> +|-|0 | show | archive list|restore <id> | curate | compact [--apply] | guard <id> \"<by>\" | stats | merge <old-slug> | closeout saved|nothing_to_save|skipped|status | inbox list [--all]|add|drop <n>|clear | brief <fp> | codegraph-decision yes|no | set board|brief_fp \"<value>\" | local-skills | skills domain|stats|promote|demote | pillars status|init|migrate|gaps|set|rm|confirm|state|load|export | telemetry route|end|show | capture on|off|status | review due|run|propose|list|show|apply|reject; add --owner <id> for one business owner's memory" >&2; exit 2 ;;
 esac

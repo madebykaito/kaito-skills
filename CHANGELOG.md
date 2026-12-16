@@ -4,6 +4,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Kaito memory comes first everywhere
+
+- `setup` always puts a precedence block first in `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.grok/AGENTS.md`: kaito memory and rules win any conflict. It replaces the old opt-in nudge. Cursor gets it from its session hook.
+- `setup` turns off Claude Code auto-memory and copies its memory files into kaito memory once. `--uninstall` restores the setting.
+- A `capture correction` that contradicts older facts retires them as superseded and is listed first. `--supersedes <id>` names one.
+- In a folder of repos, `where` loads the memory of up to five child repos and the owner bound to the folder, instead of saying memory is off. `--task` picks the repos a task names.
+- A Claude Code PreToolUse hook asks before an MCP write to a Sheets, Drive, Docs, Gmail or Linear target named archive, old, backup or "copy of", or one memory marks superseded.
+- `helpmekaito` states the user's intent in one line before the route.
+- README leads with the memory story.
+
 ## [2.0.1] - 2026-12-15
 
 Skills are grouped into bundles, routing reads one more small index for the large families, Claude Code no longer lists every skill, and local skills are ranked by how they perform. Skill names and `/name` commands do not change. Run `./setup` again after upgrading.

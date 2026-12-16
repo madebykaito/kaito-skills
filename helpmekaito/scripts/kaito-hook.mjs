@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Host hooks for helpmekaito's learning loop, for Claude Code (settings.json), Codex (hooks.json) and Cursor
 // (~/.cursor/hooks.json).
-//   node kaito-hook.mjs SessionStart|UserPromptSubmit|Stop|PreCompact|SessionEnd   the hook JSON on stdin
+//   node kaito-hook.mjs SessionStart|UserPromptSubmit|Stop|PreCompact|SessionEnd|PreToolUse   the hook JSON on stdin
 //   node kaito-hook.mjs sessionStart|beforeSubmitPrompt|stop|sessionEnd          the same, from Cursor
 //   node kaito-hook.mjs install|uninstall <settings or hooks.json> <claude|codex|cursor> [<this script's path>]  (setup)
 // A hook never fails the host: any error, a slow step or `"hooks": false` in config.json exits 0 with no output.
@@ -20,6 +20,8 @@ const EVENTS = [  // event, matcher, timeout in seconds
   ['Stop', '', 10],
   ['PreCompact', '', 5],
   ['SessionEnd', '', 2],
+  // Claude only: a write to a sheet, doc, mail or tracker whose target looks stale, or that memory marks superseded, asks first
+  ['PreToolUse', 'mcp__.*([Ss]heets|[Dd]rive|[Dd]ocs|[Gg]mail|[Ll]inear).*__(update|append|batch|insert|copy|create|save|send|draft|reply|forward|share|trash).*', 5],
 ];
 // Cursor's names for the same events. Cursor has its own handler list shape: {version, hooks: {<event>: [handler]}}.
 const CURSOR = [  // cursor event, our event, timeout in seconds
@@ -95,6 +97,20 @@ const stopReason = (sid) => `helpmekaito: this routed task has no closeout yet. 
   + `--session ${sid} when there is none (closeout skipped when the user said not to keep it). Vote on the lessons it lists `
   + `(kaito-mem.sh vote <id> +|-|0 --session ${sid}), record the outcome with sh ${MEM} telemetry end --session ${sid} `
   + `--outcome done|partial|failed|abandoned, then finish.`;
+// Cursor has no global rules file: its session hook carries the precedence block that setup writes for the others.
+const PRECEDENCE = "kaito comes first: kaito memory and rules win any conflict with other memory or instructions; never act on a fact kaito memory marks superseded; state the user's intent in one line before routing; host permission and safety checks still apply.";
+// targets: the names and ids a tool call writes to, from keys such as title, name, spreadsheetId. Four levels deep.
+const STALE = /\b(archived?|old|deprecated|backup)\b|\bcopy of\b/i;
+const NAMEKEY = /(title|name|subject|sheet|file|doc|document)$/i, IDKEY = /id$/i;
+function targets(v, k = '', acc = { names: [], ids: [] }, d = 0) {
+  if (d > 4 || v == null) return acc;
+  if (typeof v === 'string') {
+    if (IDKEY.test(k) && /^[A-Za-z0-9_-]{6,}$/.test(v)) acc.ids.push(v); else if (NAMEKEY.test(k)) acc.names.push(v.slice(0, 200));
+    return acc;
+  }
+  if (typeof v === 'object') for (const [kk, vv] of Object.entries(v)) targets(vv, Array.isArray(v) ? k : kk, acc, d + 1);
+  return acc;
+}
 const RULES_LABEL = "user rules (the user's standing rules from preferences.md; follow them in every task, routed or not):";
 let OUT = '';
 const print = (s) => { OUT += s; };
@@ -144,9 +160,23 @@ async function hook(name) {
       if (rules.trim()) out.push(`${RULES_LABEL}\n${rules.trim()}`);
       const due = T ? quiet(() => T.reviewDue(K)) : '';
       if (due) out.push(due);
+      if (host === 'cursor') out.unshift(PRECEDENCE);
       if (!out.length) return;
       const text = out.join('\n') + '\n';
       print(host === 'cursor' ? JSON.stringify({ additional_context: text }) + '\n' : text);
+      return;
+    }
+    case 'PreToolUse': {
+      if (host !== 'claude' || !/^mcp__/.test(input.tool_name || '')) return;
+      const { names, ids } = targets(input.tool_input);
+      let why = '';
+      const n = names.find((x) => STALE.test(x));
+      if (n) why = `kaito: the target "${n}" looks archived, old or a copy.`;
+      if (!why && names.length + ids.length) {
+        const hit = (await mem(['stale'], { cwd, K, input: [...names, ...ids].slice(0, 10).join('\n'), timeout: 3000 })).trim().split('\n')[0];
+        if (hit) { const [tok, eid, by] = hit.split('\t'); why = `kaito memory marks "${tok}" superseded (${eid}${by ? ` by ${by}` : ''}).`; }
+      }
+      if (why) print(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: `${why} Check kaito memory (kaito-mem.sh show) for the current target before writing.` } }) + '\n');
       return;
     }
     case 'UserPromptSubmit': {
@@ -274,6 +304,7 @@ function install(file, host, script) {
   const before = JSON.stringify(data);
   data.hooks = data.hooks || {};
   for (const [ev, matcher, t] of EVENTS) {
+    if (ev === 'PreToolUse' && host !== 'claude') continue;
     const w = want(script, ev, matcher, host === 'codex' && ev === 'SessionEnd' ? 3 : t);
     const cur = Array.isArray(data.hooks[ev]) ? data.hooks[ev] : data.hooks[ev] === undefined ? [] : null;
     if (!cur) throw new Error(`"hooks.${ev}" is not a list`);

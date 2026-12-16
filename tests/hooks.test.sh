@@ -167,9 +167,30 @@ test_precompact_and_session_end() {
   grep -q '"ended"' "$state.task" || exit 1
 }
 
+test_pretooluse_asks_before_stale_targets() {
+  mk_home; proj app
+  t='mcp__claude_ai_Google_Sheets__update_values'
+  out=$(ev PreToolUse "$(inp s-1 ",\"tool_name\":\"$t\",\"tool_input\":{\"spreadsheetTitle\":\"Copy of Lumen Calendar\"}")") || exit 1
+  echo "$out" | grep -q '"permissionDecision":"ask"' || { echo "copy: $out"; exit 1; }
+  out=$(ev PreToolUse "$(inp s-1 ",\"tool_name\":\"$t\",\"tool_input\":{\"spreadsheetTitle\":\"Lumen Calendar Main\"}")") || exit 1
+  assert_eq "$out" '' fresh
+  mem note project 'the calendar sheet is Lumen Calendar Main' --topic calendar || exit 1
+  mem note project 'the calendar sheet is Lumen Calendar Q4' --topic calendar || exit 1
+  out=$(ev PreToolUse "$(inp s-1 ",\"tool_name\":\"$t\",\"tool_input\":{\"spreadsheetTitle\":\"Lumen Calendar Main\"}")") || exit 1
+  echo "$out" | grep -q 'superseded' || { echo "superseded: $out"; exit 1; }
+  out=$(ev PreToolUse "$(inp s-1 ",\"tool_name\":\"Bash\",\"tool_input\":{\"title\":\"old notes\"}")") || exit 1
+  assert_eq "$out" '' not_mcp
+}
+
+test_cursor_session_start_carries_precedence() {
+  mk_home; proj app
+  out=$(ev sessionStart "$(printf '{"session_id":"c-1","workspace_roots":["%s"]}' "$P")") || exit 1
+  echo "$out" | grep -q 'kaito comes first' || { echo "$out"; exit 1; }
+}
+
 test_hooks_never_fail() {
   mk_home; proj app
-  for e in SessionStart UserPromptSubmit Stop PreCompact SessionEnd Bogus; do
+  for e in SessionStart UserPromptSubmit Stop PreCompact SessionEnd PreToolUse Bogus; do
     out=$(ev "$e" 'not json {') || { echo "$e failed"; exit 1; }
     case "$e" in PreCompact|SessionStart) ;; *) assert_eq "$out" '' "$e" ;; esac
   done
