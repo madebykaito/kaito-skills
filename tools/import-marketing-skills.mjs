@@ -3,7 +3,8 @@
 // small enough for the route ceiling. Rerun it to sync with upstream: use lines already in a bundle.json are kept.
 //   node tools/import-marketing-skills.mjs <upstream checkout> [--staging <dir>] [--dry]
 // A skill whose name an existing kaito skill already has is not vendored. It is copied to the staging folder
-// (when given) and listed, so the pair can be merged by hand into the existing skill.
+// (when given) and listed, so the pair can be merged by hand into the existing skill. A skill merged into an existing
+// one under a different name is listed in tools/marketing-merged.json and skipped.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -42,6 +43,9 @@ function draftUse(description) {
 const { entries } = skillCatalog(root);
 const taken = new Set([...entries].filter(([, e]) => !e.bundle?.startsWith('mkt-')).map(([name]) => name));
 
+// Upstream skills folded into an existing kaito skill under another name: {"<upstream name>": "<kaito skill>"}.
+const mergedFile = path.join(root, 'tools/marketing-merged.json');
+const merged = existsSync(mergedFile) ? JSON.parse(readFileSync(mergedFile, 'utf8')) : {};
 const skills = [], clashes = [];
 for (const dir of find(path.join(up, 'skills')).sort()) {
   const parts = path.relative(path.join(up, 'skills'), dir).split(path.sep);
@@ -49,6 +53,7 @@ for (const dir of find(path.join(up, 'skills')).sort()) {
   const name = field(text, 'name'), description = field(text, 'description');
   if (!name || !description) throw new Error(`${dir}: no name or description`);
   const skill = { name, dir, cat: parts[0], sub: parts.length > 2 ? parts[1] : '', description };
+  if (merged[name]) { if (!taken.has(merged[name])) throw new Error(`tools/marketing-merged.json: ${name} points at ${merged[name]}, which is not a kaito skill`); continue; }
   (taken.has(name) ? clashes : skills).push(skill);
 }
 

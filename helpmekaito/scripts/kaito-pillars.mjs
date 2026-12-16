@@ -8,7 +8,8 @@
 //   | load --core <pillar> [--budget <bytes>]
 //   | export [--task "<text>"] [--pillars <csv>] [--out <file>]
 // load --core prints one pillar's core sections and nothing else; the session hook runs it for preferences. load
-// --after-hook leaves those preferences sections out and takes their bytes off the ceilings.
+// --after-hook leaves out what the hook printed of those preferences sections (a core rule the hook cut at its limit
+// still loads) and takes the printed bytes off the ceilings.
 // Writes take the memory lock (<memory root>/.lock, the format of kaito-memory-lock.sh), write a temp file beside the
 // target and rename it. Exit codes: 0 ok, 1 failed, 2 usage or refused, 4 no such line, 73 read-only, 74 busy.
 import fs from 'node:fs';
@@ -517,14 +518,17 @@ function block(title, parts) {  // parts: [{ heading, its }]
 }
 const bytes = (s) => Buffer.byteLength(s);
 // select: the text one pillar contributes, within its ceiling, and the sections it used. only: 'core' takes the core
-// sections alone, 'rest' takes every other section.
-function select(name, task, ceil, only) {
+// sections alone, 'rest' takes every other section. printed: with 'rest', the text the session hook already showed;
+// a core item the hook cut at its byte limit is not in it, so it loads here and no rule is lost between the two.
+function select(name, task, ceil, only, printed) {
   const t = read(fileOf(name)); if (t == null) return null;
   const doc = parse(t);
   const title = doc.pre.find((l) => /^#\s/.test(l)) || `# ${name}`;
   const core = new Set((CORE[name] || []).map(keyOf));
+  const shown = only === 'rest' && printed != null ? new Set(printed.split('\n')) : null;
   const all = doc.sections.map((s) => ({ heading: s.heading, its: items(s.body) }))
-    .filter((p) => p.its.length && (!only || core.has(keyOf(p.heading)) === (only === 'core')));
+    .map((p) => (shown && core.has(keyOf(p.heading)) ? { ...p, its: p.its.filter((it) => !it.lines.every((l) => shown.has(l))) } : p))
+    .filter((p) => p.its.length && (!only || (shown && core.has(keyOf(p.heading))) || core.has(keyOf(p.heading)) === (only === 'core')));
   if (!all.length) return null;
   const done = (parts) => { const text = block(title, parts); return { text, sections: parts.filter((p) => p.its.length).map((p) => `${name}#${p.heading}`) }; };
   const whole = done(all);
@@ -589,14 +593,18 @@ function coreOf(name, override) {
 }
 function gather(a, afterHook) {
   const c = budget(a.budget), task = taskOf(a.task);
+  const hook = afterHook ? coreOf('preferences')?.text || '' : null;
   if (afterHook) {  // the hook already printed these bytes, so the task's ceilings shrink by them
-    const used = bytes(coreOf('preferences')?.text || '');
-    c.preferences -= used;
+    const used = bytes(hook);
+    // The core rules the hook cut get their own room on top of the pillar's ceiling: a standing rule is never
+    // dropped to make space for an optional section. The total ceiling still holds.
+    const cut = Math.max(0, bytes(select('preferences', task, Infinity, 'core')?.text || '') - used);
+    c.preferences += cut - used;
     if (a.budget == null) c.total -= used;  // an explicit --budget is for this output alone
   }
   let left = c.total; const blocks = [], sections = [];
   for (const n of wanted(a)) {
-    const r = select(n, task, Math.min(c[n], left), afterHook && n === 'preferences' ? 'rest' : '');
+    const r = select(n, task, Math.min(c[n], left), afterHook && n === 'preferences' ? 'rest' : '', hook);
     if (!r) continue;
     blocks.push(r.text); sections.push(...r.sections);
     left -= bytes(r.text) + (blocks.length > 1 ? 2 : 0);
