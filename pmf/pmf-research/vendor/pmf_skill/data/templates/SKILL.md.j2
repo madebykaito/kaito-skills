@@ -1,0 +1,51 @@
+---
+name: "pmf-{{ product.short_id }}"
+description: "Routes focused PMF (product-market-fit) research tasks for {{ product.display_name }}: {% for c in collectors %}{{ c.effective_id }}{% if not loop.last %}, {% endif %}{% endfor %}. Each task emits JSON validating against a published schema."
+---
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# PMF Skill: {{ product.display_name }}
+
+{{ product.value_prop }}
+
+Primary segment: **{{ primary_segment.display_name }}**.
+
+## Routing
+
+This skill is a **router**. Each PMF (product-market-fit) task corresponds to one reference and one output schema. The runner emits ONLY JSON validating against that schema.
+
+| `task_id` | Reference | Output schema |
+|---|---|---|
+{%- for collector in collectors %}
+| `{{ collector.effective_id }}` | [`references/{{ collector.effective_id }}.md`](references/{{ collector.effective_id }}.md) | [`schemas/{{ collector.effective_id }}.schema.json`](schemas/{{ collector.effective_id }}.schema.json) |
+{%- endfor %}
+
+Support references (no standalone output, read for context):
+
+- [`references/product-context.md`](references/product-context.md) — segment portfolio, signals, non-fit cues.
+- [`references/evidence-schema.md`](references/evidence-schema.md) — quality status enum, reason codes, decision lenses.
+- [`references/source-registry.md`](references/source-registry.md) — source lifecycle and performance signals.
+- [`references/scheduler-prompts.md`](references/scheduler-prompts.md) — brief shape and per-runtime invocation patterns.
+
+## Input contract
+
+Every run receives a **brief** matching [`schemas/scheduler-task-brief.schema.json`](schemas/scheduler-task-brief.schema.json). Required fields: `task_id`, `run_date`, `target_segment_or_scope`, `decision_objective`, `recency_scope`, `source_priority`, `exclusions`, `locale_or_language_scope`, `collector_focus`. See [`references/scheduler-prompts.md`](references/scheduler-prompts.md) for concrete brief examples per task.
+
+## Cross-cutting schemas
+
+These three are not routable as tasks; they shape what collectors emit and reference:
+
+- [`schemas/scheduler-task-brief.schema.json`](schemas/scheduler-task-brief.schema.json) — the brief every run receives.
+- [`schemas/normalized-finding.schema.json`](schemas/normalized-finding.schema.json) — shape of a single normalized PMF finding produced from collector output.
+- [`schemas/source-registry-entry.schema.json`](schemas/source-registry-entry.schema.json) — entry shape for the source registry that collectors read and update.
+
+## Routing rules
+
+- If `task_id` is missing, vague, or names a support reference, refuse with `insufficient_input`.
+- Read [`references/product-context.md`](references/product-context.md) plus the named task reference; do not read other collector references.
+- Output ONLY JSON matching the task's schema. No prose, no markdown fences, no extra keys.
+- Use one of the quality statuses (`accepted_finding`, `watchlist_candidate`, `rejected_candidate`, `no_new_information`, `insufficient_input`) on every record per [`references/evidence-schema.md`](references/evidence-schema.md).
+- Cite sources by `source_id` referencing [`samples/source-registry.seed.json`](samples/source-registry.seed.json) or new candidate entries; do not invent source IDs.
+
+For editor-grade agents (Cursor, Windsurf), see [`AGENTS.md`](AGENTS.md).
+For Codex CLI, invoke with `--output-schema schemas/<task>.schema.json`.

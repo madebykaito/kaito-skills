@@ -1,0 +1,306 @@
+{
+ "music": {
+  "gain": 0.9,
+  "bpm": 72,
+  "root": 110.0,
+  "mood": "tense",
+  "end_swell": true
+ },
+ "cover": 0,
+ "hide_lines": [],
+ "shots": [
+  {
+   "fn": "S_open",
+   "at": 0,
+   "transition": "cut",
+   "move": true,
+   "what": "the hall, the title, the clock",
+   "beats": {
+    "minute": "minute",
+    "stole": "stole"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.35
+   }
+  },
+  {
+   "fn": "S_guards",
+   "at": "three",
+   "transition": "dip",
+   "what": "eyes light one by one, ONE OF THEM TOOK IT",
+   "beats": {
+    "g1": [
+     "guardians",
+     "shimmer",
+     0.5
+    ],
+    "g2": [
+     "one#3",
+     "shimmer",
+     0.5
+    ],
+    "g3": [
+     "of",
+     "shimmer",
+     0.5
+    ],
+    "took": "took"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.3
+   }
+  },
+  {
+   "fn": "S_rule",
+   "at": 7,
+   "transition": "cut",
+   "what": "THE THIEF ALWAYS LIES / THE OTHER TWO TELL THE TRUTH",
+   "beats": {
+    "two": "other",
+    "_truth": "always#2"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_gold",
+   "at": "gold",
+   "transition": "zoom",
+   "focus": [
+    200,
+    900
+   ],
+   "what": "Gold: BRONZE TOOK IT",
+   "beats": {
+    "says": [
+     "says",
+     null
+    ],
+    "l1": "bronze",
+    "l2": [
+     "took#2",
+     "click",
+     0.5
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_silver",
+   "at": "silver",
+   "transition": "slide_left",
+   "what": "Silver: GOLD IS TELLING THE TRUTH",
+   "beats": {
+    "says": [
+     "says#2",
+     null
+    ],
+    "l1": "gold#2",
+    "l2": [
+     "truth#2",
+     "click",
+     0.5
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_bronze",
+   "at": "bronze#2",
+   "transition": "slide_left",
+   "what": "Bronze: SILVER TOOK IT",
+   "beats": {
+    "says": [
+     "says#3",
+     null
+    ],
+    "l1": "silver#2",
+    "l2": [
+     "took#3",
+     "click",
+     0.5
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_board",
+   "at": 18,
+   "transition": "cut",
+   "what": "the board: three claims, the rule, WHO STOLE THE GEM?",
+   "beats": {
+    "c1": [
+     "which",
+     "pop",
+     0.5
+    ],
+    "c2": 0.25,
+    "c3": 0.5,
+    "q": "stole#2"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.3
+   }
+  },
+  {
+   "fn": "S_pause",
+   "at": "pause",
+   "transition": "cut",
+   "move": true,
+   "what": "PAUSE NOW, then ANSWER IN 3 2 1",
+   "beats": {
+    "pause": [
+     "pause",
+     "thud",
+     0.6
+    ],
+    "c3": [
+     "19.77s",
+     "blip",
+     0.7
+    ],
+    "c2": [
+     "20.77s",
+     "blip",
+     0.7
+    ],
+    "c1": [
+     "21.77s",
+     "blip",
+     0.8
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.4
+   }
+  },
+  {
+   "fn": "S_backs",
+   "at": 22,
+   "transition": "dip",
+   "what": "Gold and Silver joined: SILVER BACKS GOLD, ONE LIES = BOTH LIE",
+   "beats": {
+    "both": [
+     "so#2",
+     "pop",
+     0.5
+    ],
+    "_lies": "lies"
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_oneliar",
+   "at": "but",
+   "transition": "cut",
+   "what": "BUT THERE'S ONLY ONE LIAR",
+   "beats": {
+    "one": [
+     "liar",
+     "thud",
+     0.5
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_honest",
+   "at": "so#3",
+   "transition": "cut",
+   "what": "ticks: Gold HONEST, Silver HONEST",
+   "beats": {
+    "k1": [
+     "gold#4",
+     "pop",
+     0.6
+    ],
+    "k2": [
+     "silver#4",
+     "pop",
+     0.6
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_accuse",
+   "at": "and#3",
+   "transition": "cut",
+   "what": "Gold's arrow to Bronze",
+   "beats": {
+    "bronze": [
+     "bronze#3",
+     "swish",
+     0.4
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.25
+   }
+  },
+  {
+   "fn": "S_thief",
+   "at": "bronze#4",
+   "transition": "zoom",
+   "focus": [
+    880,
+    900
+   ],
+   "what": "Bronze, red eyes, THE THIEF stamp",
+   "beats": {
+    "thief": [
+     "thief#2",
+     "thud",
+     0.9
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.2
+   }
+  },
+  {
+   "fn": "S_end",
+   "at": "blaming",
+   "transition": "cut",
+   "what": "Bronze smug, then the end card",
+   "beats": {
+    "_v": "very",
+    "card": [
+     "38.48s",
+     "ding",
+     0.4
+    ]
+   },
+   "amb": {
+    "kind": "rain",
+    "level": 0.15
+   }
+  }
+ ]
+}

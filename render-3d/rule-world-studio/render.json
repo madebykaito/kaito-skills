@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "use": "make a blocky 3D town story with an absurd money rule",
+  "engine": "blender",
+  "needs": ["blender", "python3", "ffmpeg"],
+  "accounts": [],
+  "setup": "python3 -m pip install pillow numpy imageio-ffmpeg faster-whisper kokoro soundfile && python3 kit/setup.py",
+  "story": "examples/<slug>/ with script.md, plan.json and scene.py (copy examples/sound_town; keep it inside examples/ so scene.py finds ../../kit)",
+  "render": "python3 kit/voice.py {story} && python3 kit/render.py {story} && python3 kit/finish.py {story} --out {out}/final.mp4",
+  "draft": "python3 kit/voice.py {story} && python3 kit/render.py {story} --preview && python3 kit/finish.py {story} --out {out}/draft.mp4",
+  "proof": {
+    "cmd": "sh kit/proof.sh",
+    "out": "proof.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "copy voice.wav to {story}/voice.wav and delete {story}/words.json, then run python3 kit/voice.py {story} to align the words",
+  "aspect": "9:16",
+  "fits": ["story", "comedy", "ad"],
+  "look": "sunlit toy town, blocky people, lime-yellow one-word captions and gold coin pops"
+}

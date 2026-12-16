@@ -87,6 +87,31 @@ Stage 3, finish and publish:
 4. `shot-judge final`, then the person's verdict with `shot-judge gate`. Do not record a verdict the person did not give.
 5. Publish with the AI label: `instagram-publish` or `social-publish` with `--project <dir>`, which reads `ai_label` from `receipt.json` and sets the AI disclosure. The founder approves the exact payload first.
 
+## Launch
+
+A product launch or a campaign with several posts, run from one campaign folder ([contract](../../campaign/campaign/references/contract.md)). `campaign status` names the next stage, its skill, the one file it reads and the one it writes. Each stage is its own task, in a subagent or a fresh session, so the six-skill cap counts per stage and no stage carries another's context. For an owner, resolve it with `business` first in every stage.
+
+1. `campaign init`. Main.
+2. `pmf-research`: one collector per subagent, in parallel, each with web search. Standard tier. Then `audience`: the card. Main.
+3. `marketing-brief`: `brief.md`. Stop for the person's yes on positioning (gate 1). Main.
+4. `trend-scan`: sourced, dated rows. Standard tier, searches in one batch.
+5. `launch` or `marketing-plan`: `plan.md` and `calendar.csv`, then `campaign post add` per row. Main.
+6. Per post, in parallel: `format-pick`, then `video-script` for video or `copywriting` or `social` for the rest, then `stop-slop`. Standard tier. Stop for the person's yes on the plan and scripts (gate 2).
+7. Per post: `render-flow` for an engine video (Engine video below), `post-kit` for carousels, quote cards, stories and text. Heavy renders run one at a time.
+8. Stop for the person's yes on the final assets (gate 3). Publish each post through `business` with `instagram-publish` or `social-publish`; the founder approves the exact payload.
+9. `marketing-retro`, with real numbers in `ledger.md`. Do not invent metrics.
+
+## Engine video
+
+A video drawn by a rendering engine, with no video model. `render-flow status` names the next stage.
+
+1. `video-script`: brief, hooks, script, lint, lines. Main.
+2. `voiceover`, then `video-script retime`: scenes are timed to the measured voice.
+3. `render-flow pick` (or `format-pick` inside a campaign), then the storyboard. Main.
+4. Scene build: write the kit's story file by that kit's own skill, one kit only.
+5. `render-flow render --draft`, `shot-judge` on the draft, fix, then the full render. Background.
+6. `music`, `captions`, `render-flow finish`, `shot-judge final`, then the person's verdict.
+
 ## Research project
 
 1. `brainstorming-research`: question, method and scope into an approved design doc. Main.

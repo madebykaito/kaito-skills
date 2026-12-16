@@ -4,6 +4,7 @@
   "license": "MIT",
   "skills": [
     {"name": "video-script", "domain": "video", "use": "write the script and shot list for a Reel, Short or vertical ad, stage by stage"},
+    {"name": "render-flow", "domain": "video", "use": "make a video in stages with engines, no video model"},
     {"name": "art-direction", "domain": "media", "use": "set the look of a local Reel before any image is made: palette, type, camera and market codes"},
     {"name": "shot-judge", "domain": "media", "use": "judge generated stills, clips or the final cut and decide whether they look like AI slop"},
     {"name": "captions", "domain": "video", "use": "make caption PNGs for a video, with correct shaping of Bengali and other Indic scripts"},

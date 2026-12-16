@@ -197,7 +197,8 @@ test_non_git_subfolder_uses_the_nearest_project_above() {
 test_workspace_folder_refuses_project_writes() {
   mk_home; proj ws; git -C "$P" init -q a >/dev/null; mkdir "$P/b"; git -C "$P/b" init -q
   out=$(cd "$P" && sh "$MEM" where) || exit 1
-  echo "$out" | grep -qx 'workspace: 2 repos; project memory is off in this folder, cd into one repo for it' || { echo "$out"; exit 1; }
+  echo "$out" | grep -qx 'workspace: 2 repos; project memory below for 0 of them; project writes need cd into one repo' || { echo "$out"; exit 1; }
+  ! echo "$out" | grep -q 'is off' || exit 1
   err=$(cd "$P" && sh "$MEM" note project "a fact for the whole folder" 2>&1); assert_eq "$?" 2 note
   case "$err" in *"holds 2 git repos"*) ;; *) echo "$err"; exit 1 ;; esac
   (cd "$P" && printf '%s\n' 'a lesson for the whole folder' | sh "$MEM" capture convention >/dev/null 2>&1); assert_eq "$?" 2 capture
@@ -208,6 +209,19 @@ test_workspace_folder_refuses_project_writes() {
   pline preferences 'While working' 'global facts still save from here' || exit 1
   # inside one of the repos, project memory works
   (cd "$P/a" && sh "$MEM" note project "repo a has its own memory") || exit 1
+}
+
+test_workspace_loads_child_repo_memory() {
+  mk_home; proj ws
+  for r in shop blog notes; do git -C "$P" init -q "$r" >/dev/null; done
+  (cd "$P/shop" && sh "$MEM" note project "shop exports orders as weekly CSV files") || exit 1
+  (cd "$P/blog" && sh "$MEM" note project "blog posts go out on Thursday mornings") || exit 1
+  out=$(cd "$P" && sh "$MEM" where) || exit 1
+  echo "$out" | grep -q '^workspace: 3 repos; project memory below for 2 of them' || { echo "$out"; exit 1; }
+  for x in 'repo: shop' 'repo: blog' 'weekly CSV' 'Thursday mornings'; do echo "$out" | grep -q "$x" || { echo "missing $x"; echo "$out"; exit 1; }; done
+  out=$(cd "$P" && sh "$MEM" where --task "fix the export in shop") || exit 1
+  echo "$out" | grep -q 'weekly CSV' || { echo "$out"; exit 1; }
+  ! echo "$out" | grep -q 'Thursday mornings' || { echo "$out"; exit 1; }
 }
 
 test_stale_lock_is_broken_and_a_live_one_is_not() {

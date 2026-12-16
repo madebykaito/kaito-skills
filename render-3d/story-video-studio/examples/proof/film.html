@@ -1,0 +1,53 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"../engine/vendor/three.module.js"}}</script>
+</head><body>
+<canvas id="film" width="1080" height="1920"></canvas>
+<script src="timing.js"></script>
+<script type="module">
+// Proof scene: one room, one door with red light under it, one stickman, two voice lines, a short end card.
+import { createStage, THREE, room, door, practical, coldFill, accent, Stickman, hud, ruleSticker, endCard,
+         chunkCaptions, drawCaptions, loadFonts, clamp, ease, spring } from '../engine/stage.js';
+
+const stage = createStage(document.getElementById('film'));
+const { scene } = stage;
+const wordAt = (line, word) => { const x = TIMING.lines[line].words.find(w => w.w.toLowerCase().replace(/\W/g, '') === word); return x ? x.s : TIMING.lines[line].start; };
+
+// the set, built once
+const set = new THREE.Group();
+set.add(room({ w: 5, d: 5, h: 2.7, holes: [{ x: 0, y: 0, w: 0.9, h: 2.05 }] }));
+const frontDoor = door(); frontDoor.position.set(-0.45, 0, -2.5); set.add(frontDoor);
+const lamp = practical('#ffb46b', 6, 9); lamp.position.set(1.4, 2.2, 0.6); set.add(lamp);
+const gap = accent('#ff3b30', 18, 0.6); gap.position.set(0, 1.0, -3.6); gap.target.position.set(0, 0, 0); set.add(gap, gap.target);
+scene.add(set); stage.sets.room = set; stage.use('room');
+coldFill(scene);
+scene.fog = new THREE.Fog('#0b0d12', 8, 30);
+
+const man = new Stickman({ mark: { type: 'cap', color: '#d93b30' } });
+man.mesh.position.set(0.3, 0, 0.4); scene.add(man.mesh);
+
+const SHOT_B = wordAt(1, 'never');
+const END = 2.0;
+window.CHUNKS = chunkCaptions(TIMING);
+window.TOTAL = TIMING.voice_end + END;
+
+window.seek = t => {
+  const breathe = 0.03 * Math.sin(t * 2.2);
+  man.pose({ facing: 0, lean: breathe, mood: 'scared', armL: [0.3, -0.25], armR: [-0.3, 0.25] });
+  frontDoor.userData.open(t > SHOT_B ? 0.12 * ease((t - SHOT_B) / 0.6) : 0);
+  if (t < SHOT_B) stage.aim([0.3, 1.3, 3.6 - 0.4 * t / SHOT_B], [0.2, 1.1, 0.4], 66);
+  else stage.aim([0.9, 1.2, 1.4], [0, 1.0, -2.5], 70);
+  stage.draw(t, { fisheye: 0 });
+  const c = stage.ctx;
+  hud(c, 1, t < SHOT_B ? '11:58 PM' : '11:59 PM');
+  ruleSticker(c, 1, ['NEVER OPEN', 'THE DOOR'], spring(t - SHOT_B));
+  drawCaptions(c, window.CHUNKS, t);
+  if (t >= window.TOTAL - END) endCard(c, window.TOTAL - END, t, 'DO YOU OPEN IT?', 'OPEN IT', 'WAIT', 2);
+};
+
+await loadFonts();
+window.READY = true;
+</script>
+</body></html>

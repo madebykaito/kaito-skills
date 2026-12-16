@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "use": "make a fake mobile game ad with 3D gameplay in Blender",
+  "engine": "blender",
+  "needs": [
+    "blender",
+    "python3",
+    "node",
+    "npm",
+    "playwright",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "python3 -m pip install numpy scipy pillow opencv-python playwright && python3 -m playwright install chromium",
+  "story": "a folder with a copy of scripts/sim/ (main.js holds the gameplay beats)",
+  "render": "bash scripts/make.sh {out} full {story}",
+  "draft": "bash scripts/make.sh {out} draft {story}",
+  "proof": {
+    "cmd": "bash scripts/make.sh \"${KIT_OUT:-out}/work\" draft",
+    "out": "work/ad.mp4"
+  },
+  "voice": "none",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "ad",
+    "game",
+    "loop"
+  ],
+  "look": "lane-defense mobile game in 3D with cartoon explosions and in-game UI only",
+  "story_dir": true
+}

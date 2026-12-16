@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PMF Normalized Finding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "date",
+    "task_id",
+    "segment",
+    "job_to_be_done",
+    "problem_frame",
+    "evidence_summary",
+    "source_ids",
+    "current_alternative",
+    "product_fit",
+    "gap_type",
+    "funnel_stage",
+    "confidence",
+    "quality_status",
+    "quality_reason_codes",
+    "recommended_action_type",
+    "recommended_action",
+    "next_experiment"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "task_id": {
+      "type": "string",
+      "enum": [
+        "communities",
+        "competitors",
+        "market-behavior",
+        "search-trends",
+        "interview",
+        "validation",
+        "other"
+      ]
+    },
+    "segment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "job_to_be_done": {
+      "type": "string",
+      "minLength": 1
+    },
+    "problem_frame": {
+      "type": "string",
+      "enum": [
+        "existing_material",
+        "discovery_triggered",
+        "recurring_production",
+        "exploratory",
+        "non_fit"
+      ]
+    },
+    "trigger_moment": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_material_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "desired_output": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence_summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "current_alternative": {
+      "type": "string"
+    },
+    "product_fit": {
+      "type": "string",
+      "enum": [
+        "solves_now",
+        "partial_fit",
+        "blocked",
+        "unknown"
+      ]
+    },
+    "gap_type": {
+      "type": "string",
+      "enum": [
+        "none",
+        "must_have",
+        "conversion",
+        "workflow",
+        "trust",
+        "quality",
+        "distribution",
+        "pricing",
+        "channel",
+        "retention",
+        "unknown"
+      ]
+    },
+    "funnel_stage": {
+      "type": "string",
+      "enum": [
+        "unaware",
+        "problem_aware",
+        "solution_aware",
+        "product_aware",
+        "activation",
+        "retention",
+        "willingness_to_pay",
+        "unknown"
+      ]
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "quality_status": {
+      "type": "string",
+      "enum": [
+        "accepted_finding",
+        "watchlist_candidate",
+        "rejected_candidate",
+        "no_new_information",
+        "insufficient_input"
+      ]
+    },
+    "quality_reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "duplicate",
+          "stale",
+          "irrelevant",
+          "generic",
+          "unsourced",
+          "too_weak",
+          "promotional",
+          "vendor_only",
+          "not_actionable",
+          "outside_target_segment",
+          "already_captured",
+          "missing_required_input",
+          "low_product_fit"
+        ]
+      }
+    },
+    "recommended_action_type": {
+      "type": "string",
+      "enum": [
+        "product_change",
+        "article",
+        "social_post",
+        "community_reply",
+        "direct_contact",
+        "interview",
+        "template_demo",
+        "comparison_page",
+        "landing_page",
+        "outreach_experiment",
+        "message_test",
+        "ignore",
+        "more_research"
+      ]
+    },
+    "recommended_action": {
+      "type": "string"
+    },
+    "next_experiment": {
+      "type": "string"
+    },
+    "validation_signal_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "signal_category",
+          "evidence_summary",
+          "source_ids",
+          "confidence"
+        ],
+        "properties": {
+          "signal_category": {
+            "type": "string",
+            "enum": [
+              "activation",
+              "retention",
+              "willingness_to_pay",
+              "referral",
+              "integration_demand",
+              "community_pull",
+              "user_workaround",
+              "complaint_pattern",
+              "pricing_confidence",
+              "public_traction_claim"
+            ]
+          },
+          "evidence_summary": {
+            "type": "string"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        }
+      }
+    },
+    "missing_intelligence": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "classification",
+        "data_category",
+        "segment",
+        "decision_blocked",
+        "recommended_resolution"
+      ],
+      "properties": {
+        "classification": {
+          "type": "string",
+          "enum": [
+            "not_collected",
+            "requires_validation_signal",
+            "requires_new_collector",
+            "outside_scheduler_scope"
+          ]
+        },
+        "data_category": {
+          "type": "string"
+        },
+        "segment": {
+          "type": "string"
+        },
+        "decision_blocked": {
+          "type": "string"
+        },
+        "recommended_resolution": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

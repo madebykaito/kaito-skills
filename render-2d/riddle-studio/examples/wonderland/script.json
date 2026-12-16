@@ -1,0 +1,27 @@
+{
+ "slug": "wonderland",
+ "title": "Can you solve the|Wonderland riddle?",
+ "world": "wonderland",
+ "voice": "am_liam+am_puck", "speed": 0.85,
+ "gap": 0.22, "max_pause": 0.3, "tail": 1.7,
+ "lines": [
+  {"say": "You have one minute | before this hall | floods with tears."},
+  {"say": "Three doors. | Only one | leads to the garden."},
+  {"say": "The Hatter, | the Cat | and the Queen | guard them.", "pause": 0.1},
+  {"say": "Exactly one of them | tells the truth.", "pause": 0.15},
+  {"say": "The Hatter says: | the way out | is NOT my door."},
+  {"say": "The Cat says: | the way out | IS the Hatter's door."},
+  {"say": "The Queen says: | the Cat is lying.", "pause": 0.15},
+  {"say": "So which door | do you take?"},
+  {"say": "Pause now | and solve it yourself.", "pause": 3.6},
+  {"say": "Look at | the Cat and the Queen."},
+  {"say": "If the Cat | tells the truth, | the Queen is lying."},
+  {"say": "If the Cat lies, | the Queen is right."},
+  {"say": "Either way, | one of those two | is the honest one."},
+  {"say": "And there's | only one."},
+  {"say": "So the Hatter | is lying.", "pause": 0.1},
+  {"say": "And if he's lying, | the way out | IS his door.", "pause": 0.2},
+  {"say": "The Cat told the truth | all along."},
+  {"say": "The Queen | just likes calling | people liars."}
+ ]
+}

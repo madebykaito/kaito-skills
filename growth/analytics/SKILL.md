@@ -188,6 +188,8 @@ checkout_payment_completed
 4. Configure custom events
 5. Mark conversions in Admin
 
+If signed-in measurement calls for GA4 User-ID, use an approved, opaque identifier from the application. Set it after authentication, clear it on sign-out, and test both transitions so a shared device cannot attribute signed-out events to the previous user. Check consent rules before sending the ID.
+
 ### Event Example
 
 ```javascript
@@ -272,7 +274,7 @@ You can't tag links that ChatGPT, Claude, Perplexity, Gemini, or Copilot put in 
 
 - Add a GA4 channel group rule that matches known assistant referrers and sources into an "AI assistants" channel, and update the list as new assistants appear.
 - Treat that channel as the floor. Assistant-driven visits that show up as direct or branded search can be most of the effect, and they won't carry the referrer.
-- For measuring the full effect (exposure, delayed visits, and longer attribution windows), see **ai-seo**. For reconciling it with other sources, see **attribution**.
+- Compare tagged visits against branded search, direct traffic, and self-reported discovery over the same periods. Report those signals without assigning their unexplained changes to assistants. Use **generative-engine-optimization** for citation visibility.
 
 ---
 
@@ -291,7 +293,7 @@ Use a fixed follow-up window such as revenue collected within 30 days of each vi
 
 Source B converts fewer visitors but produces more revenue per visitor. RPV equals buyer conversion rate × revenue per buyer for this matched cohort; repeat purchases belong in revenue per buyer, not an assumed single-order value.
 
-**Decision rule:** when conversion rate and RPV disagree, investigate order value, repeat purchases, refunds, and customer mix before favoring the higher conversion rate. Use RPV with acquisition cost per visitor and contribution margin to test a budget change; a higher RPV alone does not imply higher profit or incremental impact. Show cohort counts and uncertainty, especially when a few large buyers dominate. Hand disputes about which touch deserves credit to **attribution**.
+**Decision rule:** when conversion rate and RPV disagree, investigate order value, repeat purchases, refunds, and customer mix before favoring the higher conversion rate. Use RPV with acquisition cost per visitor and contribution margin to test a budget change; a higher RPV alone does not imply higher profit or incremental impact. Show cohort counts and uncertainty, especially when a few large buyers dominate. Show the impact of another plausible source rule when allocation would change the decision.
 
 Include source, cohort dates, follow-up window, visitors, buyers, conversion rate, revenue, RPV, and acquisition cost in the view. Reconcile summed cohort revenue to the backend total for those same visitors and window; explain exclusions and identity gaps.
 
@@ -406,8 +408,6 @@ To see GA4, Search Console, and ad platform numbers in one place, the options in
 ## Related Skills
 
 - **ab-testing**: For experiment tracking
-- **conversion-tracking**: For getting conversions (including GA4 key events from forms and bookings) to ad platforms and GA4, and verifying they arrive
-- **attribution**: For attribution models, multi-touch/MMM/incrementality, and reconciling conflicting numbers across tools (once tracking is live)
-- **seo-audit**: For organic traffic analysis
-- **cro**: For conversion optimization (uses this data)
-- **revops**: For pipeline metrics, CRM tracking, and revenue attribution
+- **ads** and the platform skill for ad-side conversion checks
+- **seo-audit** for organic search diagnosis
+- **cro** for conversion optimization

@@ -1,0 +1,52 @@
+{
+  "title": "Leather vs Iron vs Diamond Armor Test (1:1 Pink Studio)",
+  "duration_s": 19.733,
+  "fps": 30,
+  "frames": 592,
+  "resolution": [1080, 1920],
+  "studio": {
+    "wall_hex": "#C86A82",
+    "floor_hex": "#DE8BA2"
+  },
+  "tiers": [
+    {
+      "id": "leather",
+      "title": "LEATHER ARMOR",
+      "weapon": "Pump Shotgun",
+      "start_s": 0.0,
+      "end_s": 6.0,
+      "verdict_s": 5.0,
+      "verdict": "fail",
+      "badge_color": "#A6602C",
+      "badge_hi": "#D4884A",
+      "badge_dark": "#6E3A18",
+      "accent_color": "#4E2710"
+    },
+    {
+      "id": "iron",
+      "title": "IRON ARMOR",
+      "weapon": "Assault Rifle",
+      "start_s": 6.0,
+      "end_s": 10.25,
+      "verdict_s": 9.25,
+      "verdict": "pass",
+      "badge_color": "#DCDFE6",
+      "badge_hi": "#FFFFFF",
+      "badge_dark": "#96A0B0",
+      "accent_color": "#7B8494"
+    },
+    {
+      "id": "diamond",
+      "title": "DIAMOND ARMOR",
+      "weapon": "Long Sniper Rifle",
+      "start_s": 10.25,
+      "end_s": 19.733,
+      "verdict_s": 18.75,
+      "verdict": "ambiguous",
+      "badge_color": "#34E8FA",
+      "badge_hi": "#B0FCFF",
+      "badge_dark": "#12A2BA",
+      "accent_color": "#0A6D80"
+    }
+  ]
+}

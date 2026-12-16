@@ -1,0 +1,17 @@
+{
+  "name": "open-analytics-ai-traffic-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch-traffic": "node fetch-ga4-traffic.mjs",
+    "merge-traffic": "node merge-traffic-weekly.mjs",
+    "fetch-all": "npm run fetch-traffic && npm run merge-traffic",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@google-analytics/data": "^4.12.0",
+    "dotenv": "^16.4.7",
+    "yaml": "^2.7.0"
+  }
+}

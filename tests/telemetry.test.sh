@@ -329,7 +329,7 @@ test_cursor_events_use_cursor_shapes() {
   mem pillars init > /dev/null || exit 1  # current pillars: the context starts with the memory block
   printf '%s' 'use pnpm for every install here' | mem capture convention > /dev/null || exit 1
   out=$(ev sessionStart '{"conversation_id":"cu-1","workspace_roots":["'"$P"'"],"hook_event_name":"sessionStart"}') || exit 1
-  printf '%s' "$out" | node -e 'const o = JSON.parse(require("fs").readFileSync(0, "utf8")); process.exit(/^kaito memory/.test(o.additional_context) && /use pnpm/.test(o.additional_context) ? 0 : 1)' || { echo "$out"; exit 1; }
+  printf '%s' "$out" | node -e 'const o = JSON.parse(require("fs").readFileSync(0, "utf8")); process.exit(/^kaito comes first/.test(o.additional_context) && /\nkaito memory/.test(o.additional_context) && /use pnpm/.test(o.additional_context) ? 0 : 1)' || { echo "$out"; exit 1; }
   ev beforeSubmitPrompt '{"conversation_id":"cu-1","workspace_roots":["'"$P"'"],"prompt":"no, use yarn"}' || exit 1
   mem inbox list | grep -q 'no, use yarn' || exit 1
   mem where task --session cu-1 > /dev/null || exit 1

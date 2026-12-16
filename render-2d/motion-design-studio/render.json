@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "use": "make a 10-second product motion-design ad (kinetic type)",
+  "engine": "python",
+  "needs": ["python3", "ffmpeg"],
+  "accounts": [],
+  "setup": "python3 -m pip install -r requirements.txt",
+  "story": "project.json: a copy of example.json with the brand, product, price and accent; the scene code in scripts/render.py is edited for a new story",
+  "render": "python3 scripts/render.py --layout tall --config {story} --out {out}/spot.mp4",
+  "draft": "python3 scripts/render.py --layout tall --size 360 --fps 30 --config {story} --out {out}/spot.mp4",
+  "proof": {
+    "cmd": "python3 scripts/render.py --size 360 --fps 30 --out \"${KIT_OUT:-out}/proof.mp4\"",
+    "out": "proof.mp4"
+  },
+  "voice": "none",
+  "voice_in": null,
+  "aspect": "16:9",
+  "fits": ["ad", "product-demo", "launch", "kinetic-type"],
+  "look": "Clean paper-and-ink product spot with a procedural 3D hero, springy type and synthesized contact sounds."
+}

@@ -1,0 +1,29 @@
+PERSONA, OPTION 1: THE PARAGRAPH METHOD (a persona from words only)
+Model: ugc-image-1 on VidLab, 9:16, 4K (2160x3840), text only, $0.09 per image, about 4 minutes each (prices seen Dec 2026).
+Prompt limit: 2,000 characters. Script: scripts/personas/paragraph.py
+Gives: styled creator frames with strong light, mid-sentence. The best VidLab 1.5 start frames came from this method.
+
+=== TEMPLATE (one flowing paragraph, keep this order) ===
+[PERSON: ethnicity, exact age, skin, eyes, brows, hair in detail (length, colour, part, texture), makeup or none, lips, expression ("lips slightly parted mid-sentence talking candidly to the camera")]. Vertical 9:16 candid front-facing iPhone selfie photograph taken [inside / in] [PLACE] [TIME OF DAY + weather]. [SURROUNDINGS in concrete detail: seat, ceiling, windows, what is visible outside, objects behind]. Wearing [CLOTHES + small jewellery]. Chest-up framing, one arm extended slightly toward the lower-right foreground holding the phone, looking straight into the front camera lens. [LIGHT: source, direction, warmth], realistic skin pores and natural texture, authentic unedited smartphone UGC [car-talk / couch-talk / bedroom] video frame. Completely clean raw photograph with no text, no captions, no words, no watermarks, no icons, and no UI overlays.
+
+=== REALISM EDITS (use them unless you want the glam look) ===
+These words make a model shoot, and model shoots read as AI: "glowing skin", "glam makeup", "glossy lips slightly parted", "voluminous", "fitted" or cropped tops, posed head tilts, golden or coloured light.
+For a real person:
+- Drop every beauty word.
+- Write the exact real age. This model makes people look younger, so write the age you want them to look.
+- Bare face or light makeup. Unretouched skin with pores, fine lines and slightly uneven tone.
+- Plain loose clothes. Head straight. A closed-mouth smile.
+- An ordinary lived-in place. Flat daylight or one plain lamp.
+- Men: "good-looking in an ordinary way, natural skin". Never "glam" or "glowing". A man in a cropped tank top in a gym mirror read as feminine.
+- Keep the plain last sentence above as it is. Adding "not a screenshot of an app or a story" CAUSED fake story headers in every image of one batch.
+Re-roll when you see: text or letters, a drawn-on app interface, light stripes over the eyes, plastic skin, bad hands, skin that is two different tones on face, neck and hands.
+
+=== EXAMPLE A (a man, passed the "is this a real person" check) ===
+Handsome White man in his mid 30s with lightly tanned natural skin, bright blue-grey eyes, laugh lines at the corners of his eyes, short golden stubble, thick sandy-blond hair pushed back with a little grey at the temples, a warm open smile with lips parted mid-sentence talking candidly to the camera. Vertical 9:16 candid front-facing iPhone selfie photograph taken in a lived-in living room at night. Sitting back on a sofa against a big cream cushion with a mustard-yellow cushion beside him, a warm off-white wall behind, a large colourful abstract painting in a dark frame hanging over his shoulder, a dark wood bookshelf with framed photos and small objects on the other side, and a recessed ceiling spotlight above. Wearing a soft washed forest-green crew-neck t-shirt and a brown leather-strap watch. Chest-up framing shot from low at chest height looking up at him, one arm extended toward the lower-right foreground holding the phone, easy and relaxed, looking down into the front camera lens. Warm yellow tungsten light from the ceiling spot and a lamp off to the side, soft shadows under his brow and jaw, an overall amber cast with a little phone-camera grain, realistic skin pores and natural texture, authentic unedited smartphone UGC couch-talk video frame. Completely clean raw photograph with no text, no captions, no words, no watermarks, no icons, and no UI overlays.
+
+=== EXAMPLE B (a woman, written with the realism edits) ===
+Latina woman, 27 years old, light olive skin with slightly uneven tone and a little redness around the nose, dark brown eyes, natural unshaped brows, shoulder-length dark chestnut hair worn down and a little messy with a side part, a few flyaway hairs, one small freckle above her lip on the right, bare face with no makeup, natural lips, closed-mouth calm expression. Vertical 9:16 candid front-facing iPhone selfie photograph taken inside a parked car on an overcast afternoon. Dark grey headliner and a grab handle at the top left, the driver window on the left showing a grey parking lot, the headrest behind her. Wearing a plain heather-grey hoodie, small silver studs. Chest-up framing, one arm extended slightly toward the lower-right foreground holding the phone, looking straight into the front camera lens. Flat soft daylight from the windscreen, unretouched skin with visible pores, realistic skin pores and natural texture, authentic unedited smartphone UGC car-talk video frame. Completely clean raw photograph with no text, no captions, no words, no watermarks, no icons, and no UI overlays.
+
+=== COMBINED WITH A REAL PHOTO'S LOOK ===
+Take the room, light, colour cast, camera angle, distance, pose and energy from a real photo you like (for example a Pinterest pin) and write them into the paragraph.
+Never describe or recreate the real person in the photo. Invent a different person. Do not copy the exact outfit. Skip photos labelled "AI modified".

@@ -142,3 +142,10 @@ visitor@example.test
 # Vendored Anthropic skills: font licence credits and an upstream example address.
 email@anthropic/canvas-design/canvas-fonts/
 email@anthropic/mcp-builder/reference/
+# Vendored upstream text: font licence credits and placeholder addresses in examples.
+email@render-2d/doodle-love-story/fonts/
+email@render-2d/riddle-studio/fonts/
+email@render-3d/history-i-guess/fonts/
+email@render-3d/history-i-guess/examples/
+email@mkt-strategies-brand/brand-protection/
+email@mkt-open-analytics/seo-weekly-report/scripts/

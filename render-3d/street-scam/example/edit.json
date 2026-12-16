@@ -1,0 +1,86 @@
+{
+ "frame": [
+  1080,
+  1920
+ ],
+ "fps": 24,
+ "words": "words.json",
+ "music": "synth:tense",
+ "music_volume": 0.28,
+ "sfx": [
+  {
+   "src": "synth:hit",
+   "at": 13.25,
+   "dur": 1.6,
+   "vol": 0.7
+  }
+ ],
+ "whoosh_on_cuts": 0.25,
+ "captions": {
+  "font": "Inter Medium",
+  "size": 64,
+  "y": 0.74,
+  "max_words": 1,
+  "outline": 2,
+  "shadow": 3,
+  "pop": false
+ },
+ "grade": {
+  "contrast": 1.03,
+  "saturation": 1.05,
+  "sharpen": 0.6,
+  "vignette": 0.1
+ },
+ "shots": [
+  {
+   "src": "shots/s01_wide.mp4",
+   "dur": 1.6,
+   "say": "If a stranger at a famous landmark"
+  },
+  {
+   "src": "shots/s02_ots.mp4",
+   "dur": 1.4,
+   "say": "walks straight up to you"
+  },
+  {
+   "src": "shots/s03_offer.mp4",
+   "dur": 1.6,
+   "say": "and offers a free friendship bracelet"
+  },
+  {
+   "src": "shots/s04_insert.mp4",
+   "dur": 1.0,
+   "say": "don't touch it."
+  },
+  {
+   "src": "shots/s05_react.mp4",
+   "dur": 1.2,
+   "say": "Before you can react"
+  },
+  {
+   "src": "shots/s06_tie.mp4",
+   "dur": 1.8,
+   "say": "he ties it onto your wrist"
+  },
+  {
+   "src": "shots/s07_knot.mp4",
+   "dur": 1.4,
+   "say": "with a knot you can't undo."
+  },
+  {
+   "src": "shots/s08_demand.mp4",
+   "dur": 1.8,
+   "say": "Then he demands cash for it"
+  },
+  {
+   "src": "shots/s09_loud.mp4",
+   "dur": 1.4,
+   "say": "and gets loud if you refuse."
+  },
+  {
+   "src": "shots/s10_punch.mp4",
+   "dur": 2.8,
+   "say": "The only safe move? Bring a bigger argument."
+  }
+ ]
+}

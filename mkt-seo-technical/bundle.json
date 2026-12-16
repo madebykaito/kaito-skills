@@ -1,0 +1,16 @@
+{
+  "name": "mkt-seo-technical",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"canonical-tag","domain":"go-to-market","use":"fix duplicate pages with canonical tags"},
+    {"name":"core-web-vitals","domain":"go-to-market","use":"audit and improve Core Web Vitals: LCP, INP, CLS"},
+    {"name":"site-crawlability","domain":"go-to-market","use":"audit crawl, redirects, status codes and crawl budget"},
+    {"name":"indexing","domain":"go-to-market","use":"fix pages not indexed, noindex and soft-404 issues"},
+    {"name":"indexnow","domain":"go-to-market","use":"set up IndexNow URL pings for Bing and Yandex"},
+    {"name":"mobile-friendly","domain":"go-to-market","use":"audit mobile-first indexing and mobile usability"},
+    {"name":"rendering-strategies","domain":"go-to-market","use":"choose SSR, SSG or CSR so crawlers see content"},
+    {"name":"robots-txt","domain":"go-to-market","use":"write or audit robots.txt and AI crawler rules"},
+    {"name":"xml-sitemap","domain":"go-to-market","use":"build or audit XML sitemaps and sitemap indexes"}
+  ]
+}

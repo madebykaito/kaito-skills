@@ -1,0 +1,4 @@
+interface:
+  display_name: "Page Content Adapter"
+  short_description: "Adapt shared-section copy to each host page"
+  default_prompt: "Audit or adapt the copy of this shared section to match its host page's task, verified facts, and existing component fields without altering layout or behavior."

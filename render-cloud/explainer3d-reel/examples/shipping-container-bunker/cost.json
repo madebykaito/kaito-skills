@@ -1,0 +1,13 @@
+{
+  "video_usd": 2.61,
+  "stills_usd": 0.87,
+  "clips_usd": 1.74,
+  "paid_calls": 48,
+  "elevenlabs_chars": 2050,
+  "buckets": {
+    "video": {
+      "usd": 2.61,
+      "calls": 48
+    }
+  }
+}

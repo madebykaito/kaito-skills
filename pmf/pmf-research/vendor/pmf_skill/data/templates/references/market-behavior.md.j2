@@ -1,0 +1,238 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# Reference: `market-behavior`
+
+Scheduler task: `market-behavior`
+**task_kind**: `pmf_market_collector`
+**Output schema**: `schemas/market-behavior.schema.json`
+
+Return **only** JSON matching the schema. No prose. No Markdown
+fences. No extra keys.
+
+## Purpose
+
+Investigate user pain, current workflows, buying/switching
+behavior, and segment fit for {{ product.display_name }}. Produce
+`behavior_signals[]` (atomic observations) and
+`segment_scorecards[]` (comparable evaluations of primary and
+challenger segments).
+
+Behavior beats survey opinion; capture verbatim user-language
+whenever possible.
+
+## Required input brief fields
+
+`task_id`, `run_date`, `target_segment_or_scope`,
+`decision_objective`, `recency_scope`, `source_priority`,
+`exclusions`, `locale_or_language_scope`, `collector_focus`.
+
+`collector_focus` for this task should include:
+
+- Optional `problem_frames` — subset of `existing_material`,
+  `discovery_triggered`, `recurring_production`, `exploratory`,
+  `non_fit` to scope the run.
+- Optional `segments_to_score` — array of segment names to fill
+  `segment_scorecards`.
+- Optional `scorecard_required` boolean — when true, all listed
+  segments need a scorecard.
+- Optional `behavioral_signals_required` boolean — when true, do
+  not promote findings without at least one validation signal.
+
+If required brief fields are missing, return a schema-valid output
+with `quality_summary.overall_status = "insufficient_input"` and
+`reason_codes: ["missing_required_input"]`.
+
+## Core problem to validate
+
+The primary wedge for {{ product.display_name }} is the
+{{ primary_segment.display_name }} segment ({{ primary_segment.id }}).
+Look for situations where these users already have the raw inputs
+the product was designed for, but lack an efficient way to convert
+them into the desired output.
+
+A common current workflow to look for:
+
+- The user assembles inputs manually from disparate sources.
+- The user stitches together generic AI or single-purpose tools.
+- The user manually patches gaps the tools leave behind.
+- The user repeats the workflow for every new piece of source
+  material, with no reusable structure.
+
+This workflow is slow, hard to revise, often expensive, and
+uncomfortable for users handling private, client-owned,
+educational, or proprietary material.
+
+## Problem frame taxonomy
+
+Set `behavior_signals[].problem_frame` from the schema enum:
+
+- `existing_material` — user already has source material the
+  product expects (the primary wedge case for
+  {{ product.display_name }}).
+- `discovery_triggered` — user just discovered something and
+  wants the product's output now (see discovery-triggered
+  guidance below).
+- `recurring_production` — user produces the same kind of output
+  on a recurring cadence (weekly cycle, monthly cycle, etc.).
+- `exploratory` — user is investigating whether the product could
+  help their workflow; no confirmed job yet.
+- `non_fit` — user wants something {{ product.display_name }} is
+  not. Capture as evidence to refine positioning; do not chase.
+
+## Discovery-triggered research guidance
+
+Discovery-triggered behavior is hard to spot in surveys; look for
+"I didn't know I could do this" reactions, one-off behaviors that
+recurred when a trigger reappeared, and cross-domain transfer
+patterns.
+
+When the brief includes `discovery_triggered` in
+`collector_focus.problem_frames`:
+
+- Capture the **trigger moment** explicitly
+  (`behavior_signals[].trigger_moment`) — what made the user want
+  the product's output right now.
+- Capture the **source-material type**
+  (`behavior_signals[].source_material_type`) — file format,
+  origin, format constraints.
+- Capture the **desired output** — what the user wanted to walk
+  away with.
+- Be conservative on `product_fit`: discovery-triggered jobs are
+  often `partial_fit` or `blocked` unless evidence of repeat use
+  exists.
+- Do not promote a discovery-triggered finding to
+  `quality_status: accepted_finding` without independent
+  source-backing.
+
+## Segment-specific pain to search for
+
+{% for segment in segments %}
+### {{ segment.display_name }} ({{ segment.id }})
+
+Look for recurring frustrations specific to
+{{ segment.display_name | lower }}.
+
+- Description: {{ segment.description }}
+- Locales in scope: {{ segment.locales | join(", ") }}.
+{% if segment.is_primary %}- Primary wedge segment for {{ product.display_name }}; treat scorecards on this segment as the comparable baseline.
+{% endif %}{% if segment.phase %}- Rollout phase: `{{ segment.phase }}`{% if active_phase and segment.phase == active_phase.id %} — the ACTIVE phase; score this segment now.{% else %} — score as a watchlist candidate, not the active-phase baseline.{% endif %}
+{% endif %}
+
+Surface workarounds, complaint threads, and verbatim
+job-statements that match how this segment phrases the work in
+their own language. Tag the locale on every captured quote.
+{% endfor %}
+
+## Behavior signal fields
+
+Each `behavior_signals[]` entry requires: `id`, `segment`,
+`job_to_be_done`, `problem_frame`, `trigger_moment`,
+`source_material_type`, `desired_output`, `pain_intensity`,
+`job_frequency`, `current_workflow`, `current_alternative`,
+`switching_barrier`, `product_fit`, `gap_type`,
+`marketing_language_signal`, `quality_gate`,
+`validation_signal_links[]`, `source_ids`, `next_experiment`.
+
+`pain_intensity`, `job_frequency`, and intensity-style fields use
+`low`/`medium`/`high`/`unknown` from the shared `level` enum.
+
+`product_fit` is one of `solves_now`, `partial_fit`, `blocked`,
+`unknown`.
+
+`gap_type` enum: `none`, `must_have`, `conversion`, `workflow`,
+`trust`, `quality`, `distribution`, `pricing`, `channel`,
+`retention`, `unknown`.
+
+`marketing_language_signal` captures user-originated wording (set
+`origin: user_originated`) or a competitor phrase that resonated
+(`origin: competitor_originated`). See
+`references/evidence-schema.md` for the rules.
+
+`next_experiment` MUST be concrete (template demo, interview
+ask, landing page test, message test). "Do more research" alone
+is not acceptable unless paired with a coverage-gap note.
+
+## Segment scorecard criteria
+
+Each `segment_scorecards[]` entry requires: `segment`, `job`,
+`pain_intensity`, `job_frequency`, `reachability`,
+`platform_fit`, `source_to_output_fit`, `switching_friction`,
+`activation_likelihood`, `repeat_use_potential`,
+`willingness_to_pay`, `product_gap_risk`, `recommendation`.
+
+`recommendation` is one of `focus`, `challenge`, `pause`,
+`ignore`, `replace_primary`.
+
+Use scorecards to make the primary wedge a comparable hypothesis,
+not a default. The current primary hypothesis is
+"{{ primary_segment.display_name }}". Score challenger segments
+from `product-context.md` against it on the same criteria so a
+primary swap is a small decision.
+{% if phases %}
+Because {{ product.display_name }} is phased, anchor scoring to the **active
+phase**{% if active_phase %} (`{{ active_phase.id }}` — {{ active_phase.display_name }}){% endif %}:
+the primary hypothesis and its same-phase peers are the live comparison. Treat
+segments bound to later phases as watchlist candidates — capture a scorecard when
+evidence appears, but do not let a later-phase segment justify
+`recommendation: replace_primary` until that phase is in focus.
+{% endif %}
+Broad audience labels (e.g., "creators", "professionals") are
+invalid without a job, trigger, source-material type, desired
+output, channel, and validation path. If a segment cannot be
+scored, set `recommendation: pause` and explain in
+`switching_friction`.
+
+## Marketing language capture
+
+When users describe their job in their own words, capture it as a
+`marketing_language_signal` on the relevant `behavior_signal`.
+Required fields per the schema: `origin`, `wording_or_angle`,
+`funnel_stage`, `region_or_language`, `objection_addressed`,
+`confidence`.
+
+`validation_backed` may only be used when paired with a behavioral
+signal (export, repeat use, payment, integration request,
+documented interview).
+
+Capture verbatim quotes only; tag with locale and segment. The
+toolkit does not translate captured language across locales — that
+is a downstream decision.
+
+## Source registry usage
+
+This task typically reads:
+
+- `community` and `social_account` (forums, subreddits,
+  LinkedIn).
+- `review_page` (App Store, G2, Capterra, Product Hunt comments).
+- `blog`, `newsletter`, `podcast` (industry coverage of the job
+  {{ product.display_name }} addresses).
+- `search_query_cluster` (for problem-frame discovery).
+- `public_person` (creators/operators whose writing reveals the
+  job).
+
+Every source touched should appear in `sources[]` with an `id`
+matching a `source-registry-entry` when known. Emit a
+`source_performance[]` block per source with
+`recommended_registry_action`.
+
+## Founder actions
+
+`founder_actions[]` MUST contain at least one item. Use
+`action_type` from the schema enum and ensure each action has a
+`success_signal` that could be measured within the
+`recency_scope`. For each accepted signal, emit a follow-up:
+e.g., an interview to confirm, a feature to spike, a landing-page
+variant to test.
+
+## Non-goals
+
+- Do not score competitor products here (use `competitors`).
+- Do not collect query-cluster intent data here (use
+  `search-trends`).
+- Do not capture model capability evidence (use
+  `open-model-updates`).
+- Do not generate public-facing copy from raw findings; route
+  through belief/hypothesis updates first.
+- Do not infer behavior from press releases.
+- Do not output prose. JSON-only.

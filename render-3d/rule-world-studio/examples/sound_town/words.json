@@ -1,0 +1,1377 @@
+[
+{
+"word": "In",
+"start": 0.0,
+"end": 0.14
+},
+{
+"word": "this",
+"start": 0.14,
+"end": 0.32
+},
+{
+"word": "town,",
+"start": 0.32,
+"end": 0.64
+},
+{
+"word": "every",
+"start": 1.02,
+"end": 1.2
+},
+{
+"word": "time",
+"start": 1.2,
+"end": 1.42
+},
+{
+"word": "someone",
+"start": 1.42,
+"end": 1.7
+},
+{
+"word": "makes",
+"start": 1.7,
+"end": 1.98
+},
+{
+"word": "your",
+"start": 1.98,
+"end": 2.16
+},
+{
+"word": "sound,",
+"start": 2.16,
+"end": 2.44
+},
+{
+"word": "you",
+"start": 2.56,
+"end": 2.58
+},
+{
+"word": "get",
+"start": 2.58,
+"end": 2.74
+},
+{
+"word": "$1.",
+"start": 2.74,
+"end": 3.02
+},
+{
+"word": "Here's",
+"start": 3.64,
+"end": 3.96
+},
+{
+"word": "the",
+"start": 3.96,
+"end": 4.06
+},
+{
+"word": "catch.",
+"start": 4.06,
+"end": 4.26
+},
+{
+"word": "Someone",
+"start": 4.82,
+"end": 5.0
+},
+{
+"word": "else",
+"start": 5.0,
+"end": 5.24
+},
+{
+"word": "has",
+"start": 5.24,
+"end": 5.48
+},
+{
+"word": "to",
+"start": 5.48,
+"end": 5.64
+},
+{
+"word": "make",
+"start": 5.64,
+"end": 5.8
+},
+{
+"word": "it.",
+"start": 5.8,
+"end": 5.98
+},
+{
+"word": "Our",
+"start": 6.32,
+"end": 6.44
+},
+{
+"word": "mayor's",
+"start": 6.44,
+"end": 6.82
+},
+{
+"word": "sound",
+"start": 6.82,
+"end": 7.02
+},
+{
+"word": "is",
+"start": 7.02,
+"end": 7.16
+},
+{
+"word": "a",
+"start": 7.16,
+"end": 7.28
+},
+{
+"word": "phone",
+"start": 7.28,
+"end": 7.48
+},
+{
+"word": "click.",
+"start": 7.48,
+"end": 7.72
+},
+{
+"word": "Click,",
+"start": 8.1,
+"end": 8.26
+},
+{
+"word": "click.",
+"start": 8.56,
+"end": 8.66
+},
+{
+"word": "He",
+"start": 9.04,
+"end": 9.14
+},
+{
+"word": "has",
+"start": 9.14,
+"end": 9.28
+},
+{
+"word": "a",
+"start": 9.28,
+"end": 9.38
+},
+{
+"word": "golden",
+"start": 9.38,
+"end": 9.62
+},
+{
+"word": "hot",
+"start": 9.62,
+"end": 9.92
+},
+{
+"word": "tub.",
+"start": 9.92,
+"end": 10.12
+},
+{
+"word": "There's",
+"start": 10.5,
+"end": 10.74
+},
+{
+"word": "a",
+"start": 10.74,
+"end": 10.86
+},
+{
+"word": "girl",
+"start": 10.86,
+"end": 11.04
+},
+{
+"word": "whose",
+"start": 11.04,
+"end": 11.22
+},
+{
+"word": "sound",
+"start": 11.22,
+"end": 11.54
+},
+{
+"word": "is",
+"start": 11.54,
+"end": 11.66
+},
+{
+"word": "a",
+"start": 11.66,
+"end": 11.78
+},
+{
+"word": "laugh.",
+"start": 11.78,
+"end": 11.94
+},
+{
+"word": "She",
+"start": 12.46,
+"end": 12.64
+},
+{
+"word": "owns",
+"start": 12.64,
+"end": 12.8
+},
+{
+"word": "the",
+"start": 12.8,
+"end": 12.98
+},
+{
+"word": "mall.",
+"start": 12.98,
+"end": 13.2
+},
+{
+"word": "The",
+"start": 13.6,
+"end": 13.7
+},
+{
+"word": "gym",
+"start": 13.7,
+"end": 13.88
+},
+{
+"word": "guy's",
+"start": 13.88,
+"end": 14.18
+},
+{
+"word": "sound",
+"start": 14.18,
+"end": 14.48
+},
+{
+"word": "is",
+"start": 14.48,
+"end": 14.64
+},
+{
+"word": "a",
+"start": 14.64,
+"end": 14.74
+},
+{
+"word": "grunt.",
+"start": 14.74,
+"end": 15.02
+},
+{
+"word": "Ugh,",
+"start": 15.5,
+"end": 15.72
+},
+{
+"word": "ugh.",
+"start": 15.88,
+"end": 16.04
+},
+{
+"word": "Even",
+"start": 16.44,
+"end": 16.58
+},
+{
+"word": "the",
+"start": 16.58,
+"end": 16.72
+},
+{
+"word": "baby",
+"start": 16.72,
+"end": 16.94
+},
+{
+"word": "is",
+"start": 16.94,
+"end": 17.14
+},
+{
+"word": "rich.",
+"start": 17.14,
+"end": 17.34
+},
+{
+"word": "His",
+"start": 17.8,
+"end": 17.96
+},
+{
+"word": "sound",
+"start": 17.96,
+"end": 18.24
+},
+{
+"word": "is",
+"start": 18.24,
+"end": 18.36
+},
+{
+"word": "a",
+"start": 18.36,
+"end": 18.44
+},
+{
+"word": "yawn.",
+"start": 18.44,
+"end": 18.76
+},
+{
+"word": "And",
+"start": 19.16,
+"end": 19.34
+},
+{
+"word": "me?",
+"start": 19.34,
+"end": 19.54
+},
+{
+"word": "My",
+"start": 19.98,
+"end": 20.1
+},
+{
+"word": "sound",
+"start": 20.1,
+"end": 20.44
+},
+{
+"word": "is",
+"start": 20.44,
+"end": 20.62
+},
+{
+"word": "a",
+"start": 20.62,
+"end": 20.74
+},
+{
+"word": "page",
+"start": 20.74,
+"end": 21.0
+},
+{
+"word": "flip.",
+"start": 21.0,
+"end": 21.28
+},
+{
+"word": "Nobody",
+"start": 21.76,
+"end": 22.0
+},
+{
+"word": "reads",
+"start": 22.0,
+"end": 22.3
+},
+{
+"word": "anymore.",
+"start": 22.3,
+"end": 22.58
+},
+{
+"word": "In",
+"start": 23.1,
+"end": 23.22
+},
+{
+"word": "12",
+"start": 23.22,
+"end": 23.5
+},
+{
+"word": "years,",
+"start": 23.5,
+"end": 23.8
+},
+{
+"word": "I",
+"start": 24.06,
+"end": 24.16
+},
+{
+"word": "made",
+"start": 24.16,
+"end": 24.34
+},
+{
+"word": "$3.",
+"start": 24.34,
+"end": 24.68
+},
+{
+"word": "Two",
+"start": 25.42,
+"end": 25.58
+},
+{
+"word": "from",
+"start": 25.58,
+"end": 25.78
+},
+{
+"word": "grandma,",
+"start": 25.78,
+"end": 26.08
+},
+{
+"word": "one",
+"start": 26.46,
+"end": 26.62
+},
+{
+"word": "from",
+"start": 26.62,
+"end": 26.76
+},
+{
+"word": "a",
+"start": 26.76,
+"end": 26.86
+},
+{
+"word": "guy",
+"start": 26.86,
+"end": 27.02
+},
+{
+"word": "reading",
+"start": 27.02,
+"end": 27.24
+},
+{
+"word": "a",
+"start": 27.24,
+"end": 27.38
+},
+{
+"word": "menu.",
+"start": 27.38,
+"end": 27.64
+},
+{
+"word": "So",
+"start": 27.64,
+"end": 28.26
+},
+{
+"word": "I",
+"start": 28.26,
+"end": 28.4
+},
+{
+"word": "went",
+"start": 28.4,
+"end": 28.56
+},
+{
+"word": "to",
+"start": 28.56,
+"end": 28.72
+},
+{
+"word": "the",
+"start": 28.72,
+"end": 28.84
+},
+{
+"word": "biggest",
+"start": 28.84,
+"end": 29.1
+},
+{
+"word": "party",
+"start": 29.1,
+"end": 29.44
+},
+{
+"word": "of",
+"start": 29.44,
+"end": 29.58
+},
+{
+"word": "the",
+"start": 29.58,
+"end": 29.68
+},
+{
+"word": "year",
+"start": 29.68,
+"end": 29.9
+},
+{
+"word": "with",
+"start": 29.9,
+"end": 30.18
+},
+{
+"word": "a",
+"start": 30.18,
+"end": 30.26
+},
+{
+"word": "plan.",
+"start": 30.26,
+"end": 30.5
+},
+{
+"word": "Plan",
+"start": 31.06,
+"end": 31.18
+},
+{
+"word": "one,",
+"start": 31.18,
+"end": 31.48
+},
+{
+"word": "free",
+"start": 31.94,
+"end": 32.22
+},
+{
+"word": "books",
+"start": 32.22,
+"end": 32.46
+},
+{
+"word": "at",
+"start": 32.46,
+"end": 32.62
+},
+{
+"word": "the",
+"start": 32.62,
+"end": 32.7
+},
+{
+"word": "door.",
+"start": 32.7,
+"end": 32.92
+},
+{
+"word": "Everybody",
+"start": 33.36,
+"end": 33.68
+},
+{
+"word": "used",
+"start": 33.68,
+"end": 34.0
+},
+{
+"word": "them",
+"start": 34.0,
+"end": 34.16
+},
+{
+"word": "as",
+"start": 34.16,
+"end": 34.26
+},
+{
+"word": "coasters,",
+"start": 34.26,
+"end": 34.7
+},
+{
+"word": "$0.",
+"start": 35.08,
+"end": 35.34
+},
+{
+"word": "Plan",
+"start": 35.9,
+"end": 36.4
+},
+{
+"word": "two,",
+"start": 36.4,
+"end": 36.7
+},
+{
+"word": "free",
+"start": 37.16,
+"end": 37.34
+},
+{
+"word": "snacks",
+"start": 37.34,
+"end": 37.64
+},
+{
+"word": "for",
+"start": 37.64,
+"end": 37.92
+},
+{
+"word": "every",
+"start": 37.92,
+"end": 38.2
+},
+{
+"word": "page",
+"start": 38.2,
+"end": 38.46
+},
+{
+"word": "flip.",
+"start": 38.46,
+"end": 38.7
+},
+{
+"word": "Everybody",
+"start": 39.08,
+"end": 39.42
+},
+{
+"word": "crunched",
+"start": 39.42,
+"end": 39.94
+},
+{
+"word": "chips",
+"start": 39.94,
+"end": 40.14
+},
+{
+"word": "instead.",
+"start": 40.14,
+"end": 40.56
+},
+{
+"word": "The",
+"start": 41.08,
+"end": 41.2
+},
+{
+"word": "crunch",
+"start": 41.2,
+"end": 41.44
+},
+{
+"word": "kid",
+"start": 41.44,
+"end": 41.64
+},
+{
+"word": "made",
+"start": 41.64,
+"end": 41.84
+},
+{
+"word": "$200.",
+"start": 41.84,
+"end": 42.34
+},
+{
+"word": "So",
+"start": 43.08,
+"end": 43.38
+},
+{
+"word": "I",
+"start": 43.38,
+"end": 43.52
+},
+{
+"word": "walked",
+"start": 43.52,
+"end": 43.76
+},
+{
+"word": "home",
+"start": 43.76,
+"end": 43.98
+},
+{
+"word": "alone.",
+"start": 43.98,
+"end": 44.26
+},
+{
+"word": "Then",
+"start": 44.78,
+"end": 45.02
+},
+{
+"word": "$1,",
+"start": 45.02,
+"end": 45.76
+},
+{
+"word": "$3,",
+"start": 46.26,
+"end": 46.54
+},
+{
+"word": "$6.",
+"start": 47.18,
+"end": 47.66
+},
+{
+"word": "On",
+"start": 48.14,
+"end": 48.3
+},
+{
+"word": "a",
+"start": 48.3,
+"end": 48.42
+},
+{
+"word": "park",
+"start": 48.42,
+"end": 48.6
+},
+{
+"word": "bench,",
+"start": 48.6,
+"end": 48.96
+},
+{
+"word": "a",
+"start": 49.18,
+"end": 49.26
+},
+{
+"word": "kid",
+"start": 49.26,
+"end": 49.4
+},
+{
+"word": "in",
+"start": 49.4,
+"end": 49.54
+},
+{
+"word": "green",
+"start": 49.54,
+"end": 49.78
+},
+{
+"word": "was",
+"start": 49.78,
+"end": 50.04
+},
+{
+"word": "studying,",
+"start": 50.04,
+"end": 50.36
+},
+{
+"word": "alone.",
+"start": 50.68,
+"end": 50.96
+},
+{
+"word": "Every",
+"start": 51.44,
+"end": 51.72
+},
+{
+"word": "page,",
+"start": 51.72,
+"end": 52.0
+},
+{
+"word": "$9.",
+"start": 52.42,
+"end": 52.64
+},
+{
+"word": "Next",
+"start": 53.32,
+"end": 53.66
+},
+{
+"word": "day",
+"start": 53.66,
+"end": 54.0
+},
+{
+"word": "at",
+"start": 54.0,
+"end": 54.26
+},
+{
+"word": "the",
+"start": 54.26,
+"end": 54.36
+},
+{
+"word": "town",
+"start": 54.36,
+"end": 54.6
+},
+{
+"word": "quiz",
+"start": 54.6,
+"end": 54.84
+},
+{
+"word": "show,",
+"start": 54.84,
+"end": 55.18
+},
+{
+"word": "the",
+"start": 55.18,
+"end": 55.66
+},
+{
+"word": "kid",
+"start": 55.66,
+"end": 55.84
+},
+{
+"word": "in",
+"start": 55.84,
+"end": 55.98
+},
+{
+"word": "green",
+"start": 55.98,
+"end": 56.18
+},
+{
+"word": "got",
+"start": 56.18,
+"end": 56.4
+},
+{
+"word": "50",
+"start": 56.4,
+"end": 56.8
+},
+{
+"word": "right",
+"start": 56.8,
+"end": 57.04
+},
+{
+"word": "answers.",
+"start": 57.04,
+"end": 57.42
+},
+{
+"word": "The",
+"start": 57.88,
+"end": 58.08
+},
+{
+"word": "mayor",
+"start": 58.08,
+"end": 58.26
+},
+{
+"word": "asked",
+"start": 58.26,
+"end": 58.6
+},
+{
+"word": "him,",
+"start": 58.6,
+"end": 58.76
+},
+{
+"word": "when",
+"start": 59.16,
+"end": 59.24
+},
+{
+"word": "did",
+"start": 59.24,
+"end": 59.38
+},
+{
+"word": "you",
+"start": 59.38,
+"end": 59.46
+},
+{
+"word": "get",
+"start": 59.46,
+"end": 59.62
+},
+{
+"word": "so",
+"start": 59.62,
+"end": 59.8
+},
+{
+"word": "smart?",
+"start": 59.8,
+"end": 60.16
+},
+{
+"word": "He",
+"start": 60.56,
+"end": 60.7
+},
+{
+"word": "said,",
+"start": 60.7,
+"end": 60.94
+},
+{
+"word": "while",
+"start": 61.22,
+"end": 61.46
+},
+{
+"word": "you",
+"start": 61.46,
+"end": 61.62
+},
+{
+"word": "were",
+"start": 61.62,
+"end": 61.72
+},
+{
+"word": "partying.",
+"start": 61.72,
+"end": 62.14
+},
+{
+"word": "That",
+"start": 62.58,
+"end": 62.7
+},
+{
+"word": "night,",
+"start": 62.7,
+"end": 62.92
+},
+{
+"word": "nobody",
+"start": 63.14,
+"end": 63.4
+},
+{
+"word": "partied.",
+"start": 63.4,
+"end": 63.88
+},
+{
+"word": "Everybody",
+"start": 64.14,
+"end": 64.4
+},
+{
+"word": "read.",
+"start": 64.4,
+"end": 64.78
+},
+{
+"word": "The",
+"start": 65.26,
+"end": 65.3
+},
+{
+"word": "mayor",
+"start": 65.3,
+"end": 65.54
+},
+{
+"word": "in",
+"start": 65.54,
+"end": 65.66
+},
+{
+"word": "his",
+"start": 65.66,
+"end": 65.76
+},
+{
+"word": "hot",
+"start": 65.76,
+"end": 66.02
+},
+{
+"word": "tub,",
+"start": 66.02,
+"end": 66.22
+},
+{
+"word": "flip,",
+"start": 66.5,
+"end": 66.66
+},
+{
+"word": "flip,",
+"start": 66.82,
+"end": 66.92
+},
+{
+"word": "flip.",
+"start": 67.1,
+"end": 67.2
+},
+{
+"word": "The",
+"start": 67.6,
+"end": 67.7
+},
+{
+"word": "laugh",
+"start": 67.7,
+"end": 67.92
+},
+{
+"word": "girl",
+"start": 67.92,
+"end": 68.16
+},
+{
+"word": "in",
+"start": 68.16,
+"end": 68.32
+},
+{
+"word": "the",
+"start": 68.32,
+"end": 68.4
+},
+{
+"word": "mall,",
+"start": 68.4,
+"end": 68.64
+},
+{
+"word": "flip,",
+"start": 68.82,
+"end": 68.96
+},
+{
+"word": "flip.",
+"start": 69.1,
+"end": 69.24
+},
+{
+"word": "The",
+"start": 69.66,
+"end": 69.76
+},
+{
+"word": "gym",
+"start": 69.76,
+"end": 70.02
+},
+{
+"word": "guy,",
+"start": 70.02,
+"end": 70.24
+},
+{
+"word": "flip,",
+"start": 70.4,
+"end": 70.52
+},
+{
+"word": "flip.",
+"start": 70.68,
+"end": 70.82
+},
+{
+"word": "Even",
+"start": 71.2,
+"end": 71.4
+},
+{
+"word": "the",
+"start": 71.4,
+"end": 71.54
+},
+{
+"word": "baby,",
+"start": 71.54,
+"end": 71.72
+},
+{
+"word": "flip,",
+"start": 71.88,
+"end": 72.02
+},
+{
+"word": "flip.",
+"start": 72.18,
+"end": 72.28
+},
+{
+"word": "And",
+"start": 72.62,
+"end": 72.8
+},
+{
+"word": "every",
+"start": 72.8,
+"end": 73.0
+},
+{
+"word": "flip",
+"start": 73.0,
+"end": 73.22
+},
+{
+"word": "came",
+"start": 73.22,
+"end": 73.5
+},
+{
+"word": "to",
+"start": 73.5,
+"end": 73.68
+},
+{
+"word": "me.",
+"start": 73.68,
+"end": 73.82
+},
+{
+"word": "The",
+"start": 74.2,
+"end": 74.34
+},
+{
+"word": "mayor",
+"start": 74.34,
+"end": 74.54
+},
+{
+"word": "went",
+"start": 74.54,
+"end": 74.76
+},
+{
+"word": "broke.",
+"start": 74.76,
+"end": 75.02
+},
+{
+"word": "By",
+"start": 75.42,
+"end": 75.58
+},
+{
+"word": "Monday,",
+"start": 75.58,
+"end": 75.86
+},
+{
+"word": "I",
+"start": 76.08,
+"end": 76.18
+},
+{
+"word": "had",
+"start": 76.18,
+"end": 76.3
+},
+{
+"word": "a",
+"start": 76.3,
+"end": 76.38
+},
+{
+"word": "million",
+"start": 76.38,
+"end": 76.72
+},
+{
+"word": "dollars.",
+"start": 76.72,
+"end": 77.08
+},
+{
+"word": "I",
+"start": 77.54,
+"end": 77.74
+},
+{
+"word": "bought",
+"start": 77.74,
+"end": 77.9
+},
+{
+"word": "the",
+"start": 77.9,
+"end": 78.04
+},
+{
+"word": "mall",
+"start": 78.04,
+"end": 78.32
+},
+{
+"word": "and",
+"start": 78.32,
+"end": 78.48
+},
+{
+"word": "the",
+"start": 78.48,
+"end": 78.6
+},
+{
+"word": "hot",
+"start": 78.6,
+"end": 78.8
+},
+{
+"word": "tub.",
+"start": 78.8,
+"end": 79.04
+},
+{
+"word": "And",
+"start": 79.36,
+"end": 79.64
+},
+{
+"word": "I",
+"start": 79.64,
+"end": 79.74
+},
+{
+"word": "bought",
+"start": 79.74,
+"end": 79.92
+},
+{
+"word": "the",
+"start": 79.92,
+"end": 80.06
+},
+{
+"word": "kid",
+"start": 80.06,
+"end": 80.22
+},
+{
+"word": "in",
+"start": 80.22,
+"end": 80.34
+},
+{
+"word": "green,",
+"start": 80.34,
+"end": 80.58
+},
+{
+"word": "the",
+"start": 80.68,
+"end": 80.76
+},
+{
+"word": "biggest",
+"start": 80.76,
+"end": 80.98
+},
+{
+"word": "library",
+"start": 80.98,
+"end": 81.42
+},
+{
+"word": "in",
+"start": 81.42,
+"end": 81.64
+},
+{
+"word": "the",
+"start": 81.64,
+"end": 81.74
+},
+{
+"word": "world.",
+"start": 81.74,
+"end": 81.94
+},
+{
+"word": "He",
+"start": 82.02,
+"end": 82.1
+},
+{
+"word": "didn't",
+"start": 82.1,
+"end": 82.24
+},
+{
+"word": "say",
+"start": 82.24,
+"end": 82.44
+},
+{
+"word": "thank",
+"start": 82.44,
+"end": 82.68
+},
+{
+"word": "you,",
+"start": 82.68,
+"end": 82.88
+},
+{
+"word": "he",
+"start": 83.22,
+"end": 83.36
+},
+{
+"word": "just",
+"start": 83.36,
+"end": 83.54
+},
+{
+"word": "turned",
+"start": 83.54,
+"end": 83.76
+},
+{
+"word": "the",
+"start": 83.76,
+"end": 83.88
+},
+{
+"word": "page.",
+"start": 83.88,
+"end": 84.12
+},
+{
+"word": "Flip,",
+"start": 84.12,
+"end": 84.84
+},
+{
+"word": "flip,",
+"start": 85.12,
+"end": 85.26
+},
+{
+"word": "flip.",
+"start": 85.46,
+"end": 85.62
+}
+]

@@ -1,0 +1,21 @@
+{
+  "title": "Potion Blob",
+  "seconds": 7.0,
+  "fps": 30,
+  "sounds": [
+    {
+      "kind": "pop",
+      "at": 3.5
+    },
+    {
+      "kind": "pop",
+      "at": 5.0
+    },
+    {
+      "kind": "whoosh",
+      "from": 5.95,
+      "to": 6.9
+    }
+  ],
+  "cover_at": 3.2
+}

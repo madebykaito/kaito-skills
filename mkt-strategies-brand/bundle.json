@@ -1,0 +1,27 @@
+{
+  "name": "mkt-strategies-brand",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"brand-monitoring","domain":"go-to-market","use":"monitor brand mentions and trademark misuse"},
+    {"name":"brand-protection","domain":"go-to-market","use":"act on fake sites, phishing and brand impersonation"},
+    {"name":"branding","domain":"go-to-market","use":"define brand purpose, positioning, story and voice"},
+    {"name":"content-marketing","domain":"go-to-market","use":"plan content types, mix and repurposing across channels"},
+    {"name":"integrated-marketing","domain":"go-to-market","use":"coordinate channels into one integrated campaign plan"},
+    {"name":"rebranding-strategy","domain":"go-to-market","use":"plan a rebrand, domain change and 301 migration"},
+    {"name":"domain-architecture","domain":"go-to-market","use":"decide subfolder, subdomain or separate domain"},
+    {"name":"domain-selection","domain":"go-to-market","use":"choose a new domain: brand or keyword, TLD"},
+    {"name":"multi-domain-brand-seo","domain":"go-to-market","use":"make the parent domain rank for brand searches"},
+    {"name":"generative-engine-optimization","domain":"go-to-market","use":"get cited by ChatGPT, Perplexity and AI Overviews"},
+    {"name":"localization-strategy","domain":"go-to-market","use":"plan multilingual rollout, locales and hreflang"},
+    {"name":"open-source-strategy","domain":"go-to-market","use":"plan open source growth and commercial model"},
+    {"name":"discount-marketing-strategy","domain":"go-to-market","use":"plan discounts, promo codes, LTDs and sales events"},
+    {"name":"pricing-strategy","domain":"go-to-market","use":"design pricing tiers, models and freemium"},
+    {"name":"cold-start-strategy","domain":"go-to-market","use":"find first users for a new product with no traction"},
+    {"name":"growth-funnel","domain":"go-to-market","use":"diagnose growth bottlenecks with the AARRR funnel"},
+    {"name":"gtm-strategy","domain":"go-to-market","use":"plan go-to-market motion, ICP and market entry"},
+    {"name":"indie-hacker-strategy","domain":"go-to-market","use":"plan growth for a solo or bootstrapped founder"},
+    {"name":"pmf-strategy","domain":"go-to-market","use":"validate product-market fit before scaling"},
+    {"name":"research-sources","domain":"go-to-market","use":"find sources for content ideas and market tracking"}
+  ]
+}

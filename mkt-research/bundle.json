@@ -1,0 +1,13 @@
+{
+  "name": "mkt-research",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"competitor-research","domain":"go-to-market","use":"analyze competitors, their keywords, content and pricing"},
+    {"name":"keyword-clustering","domain":"go-to-market","use":"group keywords by user task and page intent"},
+    {"name":"keyword-discovery","domain":"go-to-market","use":"find long-tail keywords from a seed or competitors"},
+    {"name":"keyword-mapping","domain":"go-to-market","use":"map keyword groups to existing or new site pages"},
+    {"name":"keyword-opportunity","domain":"go-to-market","use":"rank keyword groups by demand, fit and difficulty"},
+    {"name":"keyword-research","domain":"go-to-market","use":"run keyword research from seed to page mapping"}
+  ]
+}

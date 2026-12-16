@@ -307,7 +307,7 @@ test_route_fixtures_cover_the_domains() {
   node -e '
     const fs = require("fs"), root = process.argv[1];
     const fx = JSON.parse(fs.readFileSync(root + "/tests/fixtures/routes/prompts.json", "utf8"));
-    const domains = ["writing", "frontend", "motion", "interface-rules", "visual-styles", "pages", "seo-marketing", "video", "media", "engineering", "research", "business"];
+    const domains = ["writing", "frontend", "motion", "interface-rules", "visual-styles", "pages", "seo-marketing", "go-to-market", "video", "media", "engineering", "research", "business"];
     if (!Array.isArray(fx) || fx.length < 60) throw new Error("need at least 60 fixtures, have " + fx.length);
     const skills = new Set(require("child_process").execFileSync("node", [process.argv[2], root], { encoding: "utf8" }).split("\n").filter(Boolean).map((p) => p.split("/").pop()));
     skills.add("gstack");

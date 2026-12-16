@@ -118,6 +118,8 @@ You can combine multiple schema types on one page using `@graph`:
 }
 ```
 
+Use shared absolute `@id` values for the same entities across templates. Derive dates, names, prices, URLs, and relationships from the same source as visible content. For type selection, safe script rendering, and duplicate injection checks, see [JSON-LD modeling and verification](references/modeling-and-verification.md).
+
 ---
 
 ## Validation and Testing
@@ -146,7 +148,7 @@ You can combine multiple schema types on one page using `@graph`:
 ### Dynamic Sites (React, Next.js)
 - Component that renders schema
 - Server-side rendered for SEO
-- Serialize data to JSON-LD
+- Serialize data with the escaping shown in [JSON-LD modeling and verification](references/modeling-and-verification.md)
 
 ### CMS / WordPress
 - Plugins (Yoast, Rank Math, Schema Pro)
@@ -171,6 +173,7 @@ You can combine multiple schema types on one page using `@graph`:
 - [ ] Requested Google appearance is currently supported, or a separate semantic consumer is identified
 - [ ] Validates in Schema.org Validator; supported Google features also pass Rich Results Test
 - [ ] Required-field errors resolved; recommended-field warnings reviewed
+- [ ] Initial HTML contains the expected nodes with no conflicting template or plugin output
 - [ ] Matches page content
 - [ ] All required properties included
 
@@ -189,6 +192,7 @@ You can combine multiple schema types on one page using `@graph`:
 ## Related Skills
 
 - **seo-audit**: For overall SEO including schema review
-- **ai-seo**: For AI search optimization (schema helps AI understand content)
+- **entity-seo** for brand and author entity strategy
+- **page-metadata** for lifecycle checks on head tags
 - **programmatic-seo**: For templated schema at scale
-- **site-architecture**: For breadcrumb structure and navigation schema planning
+- **website-structure** for breadcrumb structure and navigation planning

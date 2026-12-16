@@ -205,6 +205,8 @@ Return:
 
 ---
 
+Use **pricing-strategy** when the value metric, plan boundaries, or prices are still open. Check that billing interval, amount charged, currency, limits, and CTA destination agree across plan cards, comparison, and checkout.
+
 ## Quick questions (if user gives you only “make a pricing page”)
 - Free plan or trial?
 - Monthly/annual pricing numbers?

@@ -1,0 +1,9 @@
+{
+ "pills": [
+  {"text": "Roland Garros · April 1915", "beat": "garros", "seconds": 3.4},
+  {"text": "Fokker E.I · July 1915", "beat": "scourge", "seconds": 3.4}
+ ],
+ "cuts": {"default": "whip"},
+ "whip_frames": 3,
+ "music_db": -21
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "use": "make a 3D how-it-worked explainer of a historic machine",
+  "engine": "blender",
+  "needs": [
+    "blender",
+    "python3",
+    "ffmpeg"
+  ],
+  "accounts": [],
+  "setup": "python3 kit/setup.py",
+  "story": "stories/<slug>/ with script.md, plan.json and scene.py (copy examples/propeller_gun)",
+  "render": "mkdir -p {out} && python3 kit/voice.py {story} && python3 kit/render.py {story} && python3 kit/finish.py {story} --out {out}/final.mp4",
+  "draft": "mkdir -p {out} && python3 kit/voice.py {story} && python3 kit/render.py {story} --preview && python3 kit/finish.py {story} --out {out}/final.mp4",
+  "proof": {
+    "cmd": "python3 kit/setup.py --no-kokoro && S=\"${KIT_OUT:-out}/propeller_gun\" && rm -rf \"$S\" && mkdir -p \"$S\" && cp -R examples/propeller_gun/. \"$S\" && python3 kit/voice.py \"$S\" && python3 kit/render.py \"$S\" --preview && python3 kit/finish.py \"$S\"",
+    "out": "propeller_gun/final.mp4"
+  },
+  "voice": "builtin",
+  "voice_in": "copy voice.wav to {story}/voice.wav, then run python3 kit/voice.py {story} --align-only",
+  "aspect": "9:16",
+  "fits": [
+    "explainer",
+    "history",
+    "science",
+    "engineering"
+  ],
+  "look": "bright sky over fields plus a wooden workshop, orange moving parts, heavy white captions",
+  "story_dir": true
+}

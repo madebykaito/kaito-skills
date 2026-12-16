@@ -28,7 +28,8 @@ Because agents read the store and not the repo, you can edit or switch branches 
 | `~/.codex/hooks.json` | The same hooks for Codex | When `~/.codex` exists, unless turned off |
 | `~/.claude/settings.json` | Allow rules for kaito scripts and `~/.kaito` | Only if you say yes |
 | `~/.claude/settings.json` | The `ponytail` SessionStart hook | Only if you say yes |
-| `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` | A one-line `helpmekaito` nudge between markers | Only if you say yes |
+| `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md` | The kaito precedence block between markers, first in the file | Always; `--uninstall` removes it |
+| `~/.claude/settings.json` `autoMemoryEnabled` | `false`, so kaito memory is the one store | Always; `--uninstall` restores it |
 | `~/.codex/config.toml` | `~/.kaito` added to `writable_roots` | Only if you say yes |
 | `~/.claude/settings.json` | A plugin set to off in `enabledPlugins` | Only if you say yes, per plugin |
 | Global git ignore | `.codegraph` | Default yes |

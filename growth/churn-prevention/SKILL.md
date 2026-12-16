@@ -345,6 +345,8 @@ For the complete dunning playbook with provider-specific setup, see [references/
 
 ---
 
+Map retention across onboarding, adoption, expansion, and renewal. Give each stage a value milestone, an owner, and a signal for early intervention. Review support cases, survey replies, and reviews together. Flag recurring issues by cohort and business impact, then assign product blockers and service issues to their owners. Track whether a change improved the next relevant retention milestone.
+
 ## Metrics & Measurement
 
 ### Key Churn Metrics
@@ -437,8 +439,7 @@ For implementation, see the [tools registry](https://github.com/coreyhaines31/ma
 ## Related Skills
 
 - **emails**: For win-back email sequences after cancellation
-- **paywalls**: For in-app upgrade moments and trial expiration
-- **pricing**: For plan structure and annual discount strategy
-- **onboarding**: For activation to prevent early churn
+- **pricing-strategy** for plan structure and annual discount decisions
+- **growth-funnel** for locating bottlenecks across acquisition through referral
 - **analytics**: For setting up churn signal events
 - **ab-testing**: For testing cancel flow variations with statistical rigor

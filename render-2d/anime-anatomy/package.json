@@ -1,0 +1,14 @@
+{
+  "name": "anime-anatomy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Anime anatomy muscle explainer videos made in code: Canvas in Chrome, local speech, FFmpeg.",
+  "scripts": {
+    "render": "node scripts/render.mjs",
+    "sheet": "node scripts/render.mjs --sheet",
+    "doctor": "node scripts/render.mjs --doctor"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "playwright-core": "1.66.0" }
+}

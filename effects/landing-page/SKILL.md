@@ -201,6 +201,8 @@ Return:
 
 ---
 
+Before handoff, follow the primary CTA from the hero and final section on desktop and mobile. Confirm both paths fulfill the same offer and produce the expected conversion event in **analytics**. Use **lead-magnets** when the asset or gating strategy still needs designing.
+
 ## Quick questions (if user says “make a landing page”)
 - What’s the ONE primary CTA?
 - Who is the ICP and what’s the main pain?

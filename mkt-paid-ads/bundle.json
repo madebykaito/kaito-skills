@@ -1,0 +1,18 @@
+{
+  "name": "mkt-paid-ads",
+  "source": "[kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"app-ads","domain":"go-to-market","use":"plan or audit mobile app install ads on Apple and Google"},
+    {"name":"ctv-ads","domain":"go-to-market","use":"plan or check connected TV and streaming TV ad campaigns"},
+    {"name":"directory-listing-ads","domain":"go-to-market","use":"plan paid ads on G2, Capterra and app marketplaces"},
+    {"name":"display-ads","domain":"go-to-market","use":"build or audit Google Display and Demand Gen campaigns"},
+    {"name":"native-ads","domain":"go-to-market","use":"run native ads on Taboola and Outbrain with bridge pages"},
+    {"name":"google-ads","domain":"go-to-market","use":"set up or audit Google Ads search, PMax and bidding"},
+    {"name":"linkedin-ads","domain":"go-to-market","use":"plan or audit LinkedIn Ads for B2B leads and ABM"},
+    {"name":"meta-ads","domain":"go-to-market","use":"set up or audit Facebook and Instagram ad campaigns"},
+    {"name":"reddit-ads","domain":"go-to-market","use":"plan or audit paid Reddit ads and subreddit targeting"},
+    {"name":"tiktok-ads","domain":"go-to-market","use":"plan or optimize TikTok Ads, Spark Ads and Smart+"},
+    {"name":"youtube-ads","domain":"go-to-market","use":"plan or audit YouTube video ads and their creative"}
+  ]
+}

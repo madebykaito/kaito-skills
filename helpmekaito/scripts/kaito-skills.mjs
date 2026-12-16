@@ -27,7 +27,7 @@ const K = E.KM_KHOME || '', M = E.KM_M || '', ROOT = E.KM_ROOT || '';
 const PROJECT = [E.KM_PF, E.KM_PO].filter(Boolean);  // this project's file, then an older one still to be folded in
 const SLUGS = PROJECT.map((f) => path.basename(f, '.md'));
 const USER = path.join(K, 'local-skills'), INDEX = path.join(USER, '.index.json');
-export const DOMAINS = ['writing', 'frontend', 'motion', 'interface-rules', 'visual-styles', 'pages', 'seo-marketing', 'video', 'media',
+export const DOMAINS = ['writing', 'frontend', 'motion', 'interface-rules', 'visual-styles', 'pages', 'seo-marketing', 'go-to-market', 'video', 'media',
   'engineering', 'research', 'business'];
 const OUTCOMES = ['done', 'partial', 'failed', 'abandoned'];
 const WEAK_MIN = 3;  // finished tasks before a record can say weak

@@ -231,6 +231,8 @@ Key emails:
 
 ---
 
+For a newsletter or automated lifecycle program, check permission, domain authentication, suppression, and measurement before scheduling. See [sending and measurement](references/sending-and-measurement.md). Use **cold-email** for prospect outreach.
+
 ## Email Copy Guidelines
 
 ### Structure
@@ -367,8 +369,7 @@ For implementation, see the [tools registry](https://github.com/coreyhaines31/ma
 
 - **lead-magnets**: For planning lead magnets that feed into nurture sequences
 - **churn-prevention**: For cancel flows, save offers, and dunning strategy (email supports this)
-- **onboarding**: For in-app onboarding (email supports this)
+- **cold-email** for B2B prospect outreach
 - **copywriting**: For landing pages emails link to
 - **ab-testing**: For testing email elements
-- **popups**: For email capture popups
-- **revops**: For lifecycle stages that trigger email sequences
+- **analytics** for campaign attribution and outcome tracking

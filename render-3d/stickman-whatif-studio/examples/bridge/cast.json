@@ -1,0 +1,20 @@
+{
+ "chars": {
+  "sergeant": {"outfit": "#2c4a30", "trim": "#d8d8d0", "hat": "shako", "hat_color": "#18181c", "plume": "#2c4a30", "hair": "short", "hair_color": "#4a2f1b",
+               "extras": ["cross_straps", "belt", "epaulettes"], "strap_color": "#1c1c1f", "facial": "mustache"},
+  "general":  {"outfit": "#b3302a", "trim": "#f2c14e", "hat": "shako", "hat_color": "#18181c", "plume": "#f4f1ea", "hair": "side_part", "hair_color": "#9a9a9a",
+               "extras": ["buttons", "sash", "epaulettes", "collar"], "facial": "mustache"},
+  "kid":      {"outfit": "#e0703a", "hat": "none", "hair": "bun", "hair_color": "#a8743c", "extras": ["dress", "collar"], "height": 0.72},
+  "dad":      {"outfit": "#3f6e8f", "hat": "flat_cap", "hat_color": "#6b5b4b", "hair": "short", "hair_color": "#3b2a1e", "extras": ["vest", "tie"], "facial": "stubble"},
+  "guard":    {"outfit": "#1f2d4d", "hat": "police_cap", "trim": "#f2c14e", "extras": ["buttons", "badge", "belt"], "hair": "short", "hair_color": "#1f1a17"}
+ },
+ "groups": {
+  "rifleman": {"count": 12, "seed": 4, "base": {"outfit": "#2c4a30", "trim": "#d8d8d0", "hat": "shako", "hat_color": "#18181c", "plume": "#2c4a30",
+                                                "extras": ["cross_straps", "belt"], "strap_color": "#1c1c1f", "hair": "short"},
+               "vary": {"hair_color": ["#3b2a1e", "#6b4423", "#a8743c", "#1f1a17"], "facial": ["none", "none", "mustache", "stubble"]}},
+  "trooper":  {"count": 4, "seed": 7, "base": {"outfit": "#6b6a3e", "trim": "#c9b458", "hat": "beret", "hat_color": "#7a1f2b", "extras": ["belt", "buttons"]},
+               "vary": {"hair_color": ["#3b2a1e", "#1f1a17", "#a8743c"], "facial": ["none", "stubble"]}}
+ },
+ "crowd": {"count": 18, "seed": 9, "hats": ["none", "none", "none", "beret", "straw_hat", "headscarf"],
+           "outfits": ["#d9534f", "#5bc0de", "#f0ad4e", "#5cb85c", "#8e44ad", "#34495e", "#e67e22", "#16a085", "#c0392b", "#2980b9"]}
+}

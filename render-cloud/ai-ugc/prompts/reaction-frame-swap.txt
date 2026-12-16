@@ -1,0 +1,6 @@
+Image 1 is a real frame from a phone front-camera video. Image 2 shows a {noun}.
+Recreate image 1 exactly, but the person in it is the {noun} from image 2: {pos} face, face shape, skin tone, eyes, nose, lips, eyebrows, hair color, hair length and hairstyle. {Pron} is wearing {outfit} instead of the clothes in image 1. Keep {keep}.
+Keep everything else from image 1 identical: the exact framing and crop, how close {pron} is to the lens, the camera angle, {pos} head position and tilt, {pos} exact facial expression and mouth shape, where {pos} hands are and how they touch {pos} face, the room behind {obj}, the light direction, the exposure, the color and the white balance.
+It must look like a real unedited frame from a phone front camera: slight noise and grain, soft focus, smeared fine detail from phone processing, slight wide-angle distortion, real skin with visible pores, small blemishes, redness around the nose and cheeks, under-eye shadows, frizz and flyaway hairs. Not retouched, no skin smoothing, no glam makeup, no studio light, not a model photo.
+No glasses, no hat, none of the jewellery from image 1, nobody else in the frame.
+Remove all text, captions, stickers and emojis that were on image 1; no on-screen interface; the phone itself is not visible.

@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/schmittsfn/pmf-skill/blob/main/src/pmf_skill/data/schemas/config.schema.json",
+  "title": "PMF Configuration Document",
+  "description": "User-authored configuration for the PMF Skill Toolkit. Generated skills are deterministic functions of this document plus the methodology body shipped by the installed toolkit version.",
+  "type": "object",
+  "required": ["schema_version", "product", "segments", "collectors"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "description": "Major.minor version of this configuration schema. The toolkit refuses to generate against an unknown schema_version."
+    },
+    "product": {
+      "type": "object",
+      "required": ["display_name", "short_id", "value_prop"],
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "short_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$",
+          "description": "Stable kebab-case identifier. The generated skill is named pmf-{short_id}."
+        },
+        "value_prop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "is_ai_product": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, the methodology body emits AI-specific framing (voice/capability competitive analysis, etc.). Rendering hint only."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The market category you want to be compared on (e.g. 'structured audio experiences'). Surfaced in the positioning section instead of leaving the category implicit."
+        },
+        "context_doc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Project-relative path to a founder-owned product-context document the generated skill points collectors to for long-form positioning, journeys, and contact lists. Opaque to the toolkit; never read or fetched."
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/Segment" }
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 6,
+      "description": "Optional ordered rollout stages (e.g. private -> share -> discover). When present, exactly one phase has status 'active' (enforced by the toolkit), and segments may bind to a phase via segment.phase. Omit entirely to use the flat primary-wedge model.",
+      "items": { "$ref": "#/$defs/Phase" }
+    },
+    "competitors": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/Competitor" }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "string",
+        "description": "Either \"GLOBAL\" or an ISO-3166 alpha-2 country code.",
+        "pattern": "^(GLOBAL|[A-Z]{2})$"
+      },
+      "default": ["GLOBAL"]
+    },
+    "source_seeds": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/SourceSeed" }
+    },
+    "collectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/CollectorEntry" }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "author_name": { "type": "string" },
+        "author_email": { "type": "string", "format": "email" },
+        "license": {
+          "type": "string",
+          "description": "SPDX license identifier embedded in the generated README.",
+          "default": "MIT"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Segment": {
+      "type": "object",
+      "required": ["id", "display_name", "is_primary", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$"
+        },
+        "display_name": { "type": "string", "minLength": 1 },
+        "is_primary": { "type": "boolean" },
+        "phase": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$",
+          "description": "Optional id of the phase (from top-level `phases`) this segment belongs to. Only meaningful when `phases` is configured."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "locales": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "string",
+            "description": "BCP-47 language tag.",
+            "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?(-[a-zA-Z]{2,8})?$"
+          },
+          "default": ["en"]
+        }
+      }
+    },
+    "Phase": {
+      "type": "object",
+      "required": ["id", "display_name", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$"
+        },
+        "display_name": { "type": "string", "minLength": 1 },
+        "status": {
+          "type": "string",
+          "enum": ["active", "next", "later"],
+          "description": "active = the current validation focus (exactly one across all phases); next = the immediately upcoming stage; later = future."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "Competitor": {
+      "type": "object",
+      "required": ["id", "display_name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$"
+        },
+        "display_name": { "type": "string", "minLength": 1 },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Opaque to the toolkit; recorded for the generated skill to reference. The toolkit never fetches it."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "SourceSeed": {
+      "type": "object",
+      "required": ["id", "source_type", "url_or_locator"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "community",
+            "blog",
+            "newsletter",
+            "news_outlet",
+            "social_account",
+            "search_query_cluster",
+            "product_page",
+            "review_page",
+            "organization",
+            "public_person",
+            "user_provided_lead"
+          ]
+        },
+        "url_or_locator": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Opaque to the toolkit; never fetched. Used by the generated skill as a starting hint for the agent runtime."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "CollectorEntry": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Built-in preset ID or a custom-* ID for user-defined collectors.",
+          "pattern": "^(communities|competitors|market-behavior|search-trends|custom-[a-z0-9-]+)$"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "rename_to": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$",
+          "description": "If set, the generated skill exposes the collector under this ID instead of `id`."
+        },
+        "user_defined": {
+          "type": "object",
+          "required": ["reference_path", "schema_path", "task_kind"],
+          "additionalProperties": false,
+          "properties": {
+            "reference_path": {
+              "type": "string",
+              "description": "Project-relative path to a Jinja2 reference template (.md.j2)."
+            },
+            "schema_path": {
+              "type": "string",
+              "description": "Project-relative path to a JSON Schema (.schema.json) for this collector's output."
+            },
+            "task_kind": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "description": "Embedded into the SKILL.md routing copy."
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": { "pattern": "^custom-" }
+            }
+          },
+          "then": {
+            "required": ["user_defined"]
+          }
+        }
+      ]
+    }
+  }
+}

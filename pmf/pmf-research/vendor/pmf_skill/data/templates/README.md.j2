@@ -1,0 +1,105 @@
+<!-- pmf-skill:generated v={{ toolkit_version }} -->
+
+# pmf-{{ product.short_id }}
+
+A product-market-fit research framework for **{{ product.display_name }}**.
+
+> {{ product.value_prop }}
+
+## Why this exists
+
+Researching product-market fit is easy to do badly. You bookmark a few subreddits, read some competitor pages, take notes in scattered docs, and never close the loop on what you learned. This skill is the opposite of that — a small, opinionated framework that turns one focused question into one structured finding, day after day, until you've actually mapped your market.
+
+It's tuned for **{{ product.display_name }}** specifically: the segments, competitors, regions, and source seeds in `pmf-skill.yaml` flow into every task. Primary audience in scope: **{{ primary_segment.display_name }}** — {{ primary_segment.description }}
+{% if phases %}
+Research is anchored to the **{{ active_phase.display_name }}** phase: the current validation focus is the primary audience and its same-phase peers; segments bound to later phases stay on the watchlist until their phase comes into focus.
+{% endif %}
+## What it does
+
+You (or an AI agent on your behalf) ask it one of these questions on a regular cadence:
+
+{% for collector in collectors -%}
+{% if collector.effective_id == "communities" -%}
+- **`communities`** — Where does the {{ primary_segment.display_name | lower }} audience already gather? Who answers questions there? What's a respectful way to show up?
+{% elif collector.effective_id == "competitors" -%}
+- **`competitors`** — Who else solves the same job? What do they claim, what does the market actually say back, and where's the gap?
+{% elif collector.effective_id == "market-behavior" -%}
+- **`market-behavior`** — How does the market do this job today? What's the workaround buyers have cobbled together, and is the pain big enough to switch?
+{% elif collector.effective_id == "search-trends" -%}
+- **`search-trends`** — What are buyers typing into search when they hit the friction? What content would meet them there?
+{% else -%}
+- **`{{ collector.effective_id }}`** — Custom collector (see `references/{{ collector.effective_id }}.md`).
+{% endif -%}
+{% endfor %}
+
+Each question runs as a separate task and produces a structured JSON finding. The skill captures the audience's behavior; it doesn't theorize about it.
+
+## A typical week
+
+1. Schedule one task per day (Monday `communities`, Tuesday `competitors`, and so on).
+2. Each run writes a JSON file under `Docs/PMF/raw/`.
+3. Once a week, skim the findings. Promote anything labeled `accepted_finding` into your beliefs/hypotheses notes.
+4. When the same observation shows up three times across two sources, you have a pattern worth acting on.
+
+The discipline: every finding cites a source, every source is in the registry, every record carries one of five quality statuses (`accepted_finding`, `watchlist_candidate`, `rejected_candidate`, `no_new_information`, `insufficient_input`). No more "I think the market wants X" floating around — only sourced, structured evidence.
+
+## What you'll get out
+
+A typical `accepted_finding` from the `communities` task looks like this (abbreviated):
+
+```json
+{
+  "id": "comm-{{ primary_segment.id }}-example",
+  "name": "<community name>",
+  "audience_fit": "{{ primary_segment.display_name }} who match the segment description",
+  "jobs_or_pains_observed": ["<verbatim voice-of-customer phrasing of the job>"],
+  "quality_gate": {"status": "accepted_finding", "decision_usefulness": "high"},
+  "recommended_action": {
+    "action_type": "community_reply",
+    "action": "Reply to the next weekly thread with a 60-second {{ product.display_name }} demo.",
+    "success_signal": "Three substantive replies and one DM within seven days."
+  }
+}
+```
+
+A community to engage with, an angle that fits **{{ product.display_name }}**, and a measurable signal of whether the angle worked. Your job is to do the outreach; the skill's job is to keep the question, the source, and the success signal honest.
+
+## How to invoke it
+
+Use whichever agent runtime is closest to hand. All three produce the same JSON output, validated against the same schema.
+
+```bash
+# Claude Code
+claude -p --bare --output-format json \
+  "Use {{ skill_dir_name }}/SKILL.md for task {{ collectors[0].effective_id }}. Output ONLY valid JSON matching {{ skill_dir_name }}/schemas/{{ collectors[0].effective_id }}.schema.json." \
+  | jq -r '.result' | jq .
+
+# Codex CLI
+codex exec \
+  --sandbox read-only \
+  --output-schema {{ skill_dir_name }}/schemas/{{ collectors[0].effective_id }}.schema.json \
+  --output-last-message Docs/PMF/raw/$(date -u +%Y-%m-%d)-{{ collectors[0].effective_id }}.json \
+  "Use the {{ skill_dir_name }} skill for task {{ collectors[0].effective_id }}. Output only JSON matching the schema."
+
+# Cursor / Windsurf
+# Open this directory in your agent — it reads AGENTS.md and dispatches from there.
+```
+
+For longer-lived setups, every task takes a structured **brief** (segment, decision objective, recency scope, source priorities). See [`references/scheduler-prompts.md`](references/scheduler-prompts.md) for ready-to-paste briefs per task.
+
+## What lives where
+
+- **`SKILL.md`** — entry point for Claude Code.
+- **`AGENTS.md`** — entry point for Cursor, Windsurf, and other editor-grade agents. Also the place to look for the full file index and per-schema descriptions.
+- **`references/`** — the methodology body. One document per task plus four shared support references (product context, evidence/quality gates, source registry, scheduler prompts).
+- **`schemas/`** — JSON Schemas the output validates against.
+- **`samples/`** — schema-valid sample outputs you can use as a starting point or for diffing real runs against.
+
+## Updating
+
+Edit `pmf-skill.yaml` (one directory up) and run `pmf-skill generate`. The toolkit is idempotent — an unchanged config produces zero file changes — so you can re-run any time without fear of clobbering your work.
+
+## Versions
+
+Generated by **pmf-skill {{ toolkit_version }}** (methodology body **{{ methodology_version }}**).
+License: {{ metadata.license }}{% if metadata.author_name %} — {{ metadata.author_name }}{% endif %}.

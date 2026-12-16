@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "use": "make a painted AI history Short from a true story",
+  "engine": "cloud",
+  "needs": [
+    "chatcut-desktop"
+  ],
+  "accounts": [
+    "ChatCut account with credits (sign in inside ChatCut Desktop)"
+  ],
+  "setup": null,
+  "story": "script and shot table saved in the working folder (copy the layout in prompts/shot_table.md)",
+  "render": "in ChatCut Desktop, follow SKILL.md steps 3 to 6 and export the 1080x1920 mp4 to {out}",
+  "draft": null,
+  "proof": null,
+  "voice": "builtin",
+  "voice_in": null,
+  "aspect": "9:16",
+  "fits": [
+    "history",
+    "story",
+    "explainer"
+  ],
+  "look": "Painted cel-shaded 2D animation, one narrator, 2-word mustard-yellow captions low in frame"
+}

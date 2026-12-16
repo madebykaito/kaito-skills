@@ -1,0 +1,12 @@
+{
+  "name": "campaign",
+  "source": "Kaito Junior",
+  "license": "MIT",
+  "skills": [
+    {"name": "campaign", "domain": "go-to-market", "use": "run a product launch or campaign, stage by stage"},
+    {"name": "audience", "domain": "go-to-market", "use": "build an audience card from PMF findings"},
+    {"name": "trend-scan", "domain": "go-to-market", "use": "find what is trending now, sourced and dated"},
+    {"name": "format-pick", "domain": "go-to-market", "use": "pick the format and engine for one post"},
+    {"name": "post-kit", "domain": "go-to-market", "use": "make a carousel, quote card, story or text post"}
+  ]
+}

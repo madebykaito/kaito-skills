@@ -1,0 +1,151 @@
+{%- set frames = ['existing_material', 'discovery_triggered', 'recurring_production', 'exploratory', 'non_fit'] -%}
+{%- set fits = {'existing_material': 'solves_now', 'discovery_triggered': 'partial_fit', 'recurring_production': 'solves_now', 'exploratory': 'partial_fit', 'non_fit': 'blocked'} -%}
+{%- set gaps = {'existing_material': 'workflow', 'discovery_triggered': 'conversion', 'recurring_production': 'workflow', 'exploratory': 'trust', 'non_fit': 'none'} -%}
+{%- set statuses = {'existing_material': 'accepted_finding', 'discovery_triggered': 'watchlist_candidate', 'recurring_production': 'accepted_finding', 'exploratory': 'watchlist_candidate', 'non_fit': 'rejected_candidate'} -%}
+{%- set usefulness = {'existing_material': 'high', 'discovery_triggered': 'medium', 'recurring_production': 'high', 'exploratory': 'medium', 'non_fit': 'low'} -%}
+{%- set freq = {'existing_material': 'high', 'discovery_triggered': 'low', 'recurring_production': 'high', 'exploratory': 'medium', 'non_fit': 'high'} -%}
+{%- set pain = {'existing_material': 'high', 'discovery_triggered': 'medium', 'recurring_production': 'medium', 'exploratory': 'medium', 'non_fit': 'high'} -%}
+{%- set recs = {True: 'focus', False: 'challenge'} -%}
+{%- set seeds = source_seeds if source_seeds else [] -%}
+{%- set sample_sources = [] -%}
+{%- for seed in seeds[:5] -%}
+{%- set _ = sample_sources.append(seed) -%}
+{%- endfor -%}
+{%- if sample_sources | length < 3 -%}
+{%- for i in range(3 - (sample_sources | length)) -%}
+{%- set _ = sample_sources.append({'id': 'seed-fallback-' + i|string, 'url_or_locator': 'https://example.invalid/seed-' + i|string, 'source_type': 'community', 'notes': 'Fallback seed for sample template.'}) -%}
+{%- endfor -%}
+{%- endif -%}
+{
+  "_meta": {"generator": "pmf-skill", "version": "{{ toolkit_version }}", "do_not_edit": true},
+  "schema_version": "1.0",
+  "run": {
+    "run_id": "run-market-behavior-sample",
+    "run_date": "2026-05-12",
+    "task": "market-behavior",
+    "task_kind": "pmf_market_collector",
+    "target_segment_or_scope": "{{ primary_segment.display_name }} plus challenger segments across {{ regions | join(', ') }}",
+    "decision_objective": "Identify the jobs, pains, and switching barriers for {{ primary_segment.display_name | lower }} that {{ product.display_name }} could address, and whether challenger segments justify quarterly investment.",
+    "recency_scope": "last 30 days",
+    "locale_or_language_scope": "{{ primary_segment.locales | join(', ') }}",
+    "assumptions": [
+      "Behavior signals are evidence of jobs, not feature requests.",
+      "{{ product.display_name }} value prop frames product fit: {{ product.value_prop }}",
+      "Primary wedge is {{ primary_segment.display_name | lower }}; treated as a hypothesis until behavioral signals confirm.",
+      "Challenger segments earn investment only when repeat-use evidence appears."
+    ]
+  },
+  "quality_summary": {
+    "overall_status": "accepted_finding",
+    "reason_codes": ["low_product_fit"],
+    "sources_checked": [
+{%- for src in sample_sources %}
+      "src-sample-{{ src.id }}"{% if not loop.last %},{% endif %}
+{%- endfor %}
+    ],
+    "summary": "Sample run produced by pmf-skill covering all five problem frames across {{ segments | length }} segments. Replace with real collector output before making decisions."
+  },
+  "sources": [
+{%- for src in sample_sources %}
+    {
+      "id": "src-sample-{{ src.id }}",
+      "title": "Sample evidence from {{ src.id }}",
+      "url": {% if src.url_or_locator %}"{{ src.url_or_locator }}"{% else %}null{% endif %},
+      "source_type": "{{ src.source_type if src.source_type else 'forum' }}",
+      "observed_date": "2026-05-12",
+      "notes": "{{ src.notes if src.notes else 'Sample source seeded from configuration.' }}"
+    }{% if not loop.last %},{% endif %}
+{%- endfor %}
+  ],
+  "behavior_signals": [
+{%- for frame in frames %}
+{%- set segment_index = loop.index0 % (segments | length) %}
+{%- set seg = segments[segment_index] %}
+{%- set src = sample_sources[loop.index0 % (sample_sources | length)] %}
+    {
+      "id": "behavior-sample-{{ '%03d' | format(loop.index) }}-{{ frame | replace('_', '-') }}",
+      "segment": "{{ seg.id }}",
+      "job_to_be_done": "Job representative of {{ seg.display_name }} framed as {{ frame | replace('_', ' ') }} that aligns with {{ product.display_name }}'s value prop.",
+      "problem_frame": "{{ frame }}",
+      "trigger_moment": "Sample trigger for {{ frame | replace('_', ' ') }} within {{ seg.display_name | lower }}; replace with the real moment users reach for {{ product.display_name }}.",
+      "source_material_type": "Sample source material typical for {{ seg.display_name | lower }}.",
+      "desired_output": "Sample output a {{ seg.display_name | lower }} user wants from {{ product.display_name }}.",
+      "pain_intensity": "{{ pain[frame] }}",
+      "job_frequency": "{{ freq[frame] }}",
+      "current_workflow": "Sample workaround a {{ seg.display_name | lower }} user runs today across multiple tools.",
+      "current_alternative": "Sample named alternative used by {{ seg.display_name | lower }} today.",
+      "switching_barrier": "Sample barrier blocking {{ seg.display_name | lower }} from adopting {{ product.display_name }}.",
+      "product_fit": "{{ fits[frame] }}",
+      "gap_type": "{{ gaps[frame] }}",
+      "marketing_language_signal": {
+        "origin": "user_originated",
+        "wording_or_angle": "Sample user wording capturing the {{ frame | replace('_', ' ') }} job in {{ seg.display_name | lower }}.",
+        "funnel_stage": "{% if frame == 'existing_material' or frame == 'recurring_production' %}solution_aware{% else %}problem_aware{% endif %}",
+        "region_or_language": "{{ seg.locales | join(', ') }}",
+        "objection_addressed": "Sample objection {{ seg.display_name | lower }} users voice about adopting {{ product.display_name }}.",
+        "confidence": "{% if frame == 'non_fit' or frame == 'exploratory' %}low{% else %}medium{% endif %}"
+      },
+      "quality_gate": {
+        "status": "{{ statuses[frame] }}",
+        "reason_codes": [{% if frame == 'discovery_triggered' %}"low_product_fit"{% elif frame == 'exploratory' %}"too_weak"{% elif frame == 'non_fit' %}"outside_target_segment", "low_product_fit"{% endif %}],
+        "decision_usefulness": "{{ usefulness[frame] }}",
+        "notes": "Sample {{ statuses[frame] | replace('_', ' ') }} entry illustrating a {{ frame | replace('_', ' ') }} signal."
+      },
+      "source_ids": ["src-sample-{{ src.id }}"],
+      "next_experiment": "Run the real `market-behavior` collector and replace this {{ frame | replace('_', ' ') }} sample with grounded evidence."
+    }{% if not loop.last %},{% endif %}
+{%- endfor %}
+  ],
+  "segment_scorecards": [
+{%- for segment in segments %}
+    {
+      "segment": "{{ segment.id }}",
+      "job": "Representative job for {{ segment.display_name | lower }} aligned to {{ product.display_name }}.",
+      "pain_intensity": "{% if segment.is_primary %}high{% elif loop.index0 % 2 == 0 %}medium{% else %}high{% endif %}",
+      "job_frequency": "{% if segment.is_primary %}high{% elif loop.index0 % 3 == 0 %}medium{% else %}high{% endif %}",
+      "reachability": "{% if segment.is_primary %}high{% else %}medium{% endif %}",
+      "mac_fit": "high",
+      "source_to_audio_fit": "{% if segment.is_primary %}high{% elif loop.index0 % 2 == 0 %}medium{% else %}high{% endif %}",
+      "switching_friction": "medium",
+      "activation_likelihood": "{% if segment.is_primary %}high{% else %}medium{% endif %}",
+      "repeat_use_potential": "{% if segment.is_primary %}high{% elif loop.index0 % 3 == 0 %}low{% else %}medium{% endif %}",
+      "willingness_to_pay": "{% if segment.is_primary %}high{% elif loop.index0 % 2 == 0 %}low{% else %}medium{% endif %}",
+      "product_gap_risk": "{% if segment.is_primary %}low{% else %}medium{% endif %}",
+      "recommendation": "{% if segment.is_primary %}focus{% elif loop.index0 % 3 == 0 %}pause{% else %}challenge{% endif %}"
+    }{% if not loop.last %},{% endif %}
+{%- endfor %}
+  ],
+  "source_performance": [
+{%- for src in sample_sources %}
+    {
+      "source_id": "src-sample-{{ src.id }}",
+      "usefulness": "{% if loop.index0 == 0 %}high{% elif loop.index0 == 1 %}medium{% else %}low{% endif %}",
+      "novelty": "{% if loop.index0 == 0 %}medium{% elif loop.index0 == 1 %}high{% else %}low{% endif %}",
+      "actionability": "{% if loop.index0 == 0 %}high{% else %}medium{% endif %}",
+      "noise_level": "{% if loop.index0 == 0 %}low{% else %}medium{% endif %}",
+      "recommended_registry_action": "{% if loop.index0 == 0 %}promote{% elif loop.index0 == 1 %}keep_active{% else %}explore_more{% endif %}",
+      "reason": "Sample performance rating for {{ src.id }} based on the seeded source registry."
+    }{% if not loop.last %},{% endif %}
+{%- endfor %}
+  ],
+  "founder_actions": [
+    {
+      "action_type": "template_demo",
+      "action": "Ship a {{ product.display_name }} template demo targeting {{ primary_segment.display_name | lower }} based on the existing-material problem frame.",
+      "rationale": "Primary-wedge evidence: the highest-confidence signal in this sample lives in the existing-material frame.",
+      "success_signal": "Three substantive replies and one import from a real {{ primary_segment.display_name | lower }} user within seven days."
+    },
+    {
+      "action_type": "interview",
+      "action": "Interview five {{ segments[1].display_name | lower if segments | length > 1 else primary_segment.display_name | lower }} candidates to test the recurring-production hypothesis.",
+      "rationale": "Resolve uncertainty in the challenger segment scorecard before committing investment.",
+      "success_signal": "Five interviews completed; recurring-production hypothesis classified within 21 days."
+    },
+    {
+      "action_type": "more_research",
+      "action": "Run the real `market-behavior` collector for {{ product.display_name }} and replace this sample.",
+      "rationale": "Sample output cannot inform real decisions; replace with grounded evidence.",
+      "success_signal": "A real `market-behavior` run replaces this file."
+    }
+  ]
+}

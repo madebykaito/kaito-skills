@@ -1,0 +1,295 @@
+{
+ "topic": "How a Claude skill works, and how to make one",
+ "slug": "claude_skills",
+ "voice": "am_michael",
+ "speed": 1.1,
+ "tail": 0.8,
+ "captions": {
+  "dot claude slash skills": ".claude/skills",
+  "skill dot M D": "SKILL.md",
+  "slash weekly report": "/weekly-report"
+ },
+ "keys": [
+  "Claude",
+  "skill",
+  "trigger",
+  "once",
+  "description",
+  "folder",
+  "file",
+  "steps",
+  "prompt"
+ ],
+ "sources": [
+  "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview (read 2026-10-30): metadata ~100 tokens per Skill, loaded at startup; SKILL.md body under 5k tokens, loaded when triggered; description max 1,024 characters, must say what it does and when to use it",
+  "https://code.claude.com/docs/en/skills (read 2026-10-30): ~/.claude/skills/<skill-name>/SKILL.md; descriptions in context, full content only when invoked; invoke directly with /skill-name; keep SKILL.md under 500 lines"
+ ],
+ "beats": [
+  {
+   "label": "the problem",
+   "say": "You paste the same long prompt into every new Claude chat.",
+   "title": "SAME *PROMPT*",
+   "card": {
+    "type": "chat",
+    "tab": "chat · new",
+    "cues": [
+     null,
+     null
+    ],
+    "msgs": [
+     {
+      "from": "you",
+      "text": "Write it in my voice, short lines…"
+     },
+     {
+      "from": "you",
+      "text": "Write it in my voice, short lines…"
+     }
+    ]
+   },
+   "strike": [
+    1,
+    "every"
+   ],
+   "stamp": {
+    "text": "AGAIN",
+    "at": "chat"
+   }
+  },
+  {
+   "label": "the fix",
+   "stat": {
+    "label": "TOKENS",
+    "value": 100,
+    "at": "hundred"
+   },
+   "say": "About one hundred tokens. That's what a Claude skill costs, until you need it.",
+   "title": "ONE *SKILL*",
+   "card": {
+    "type": "folder",
+    "name": "weekly-report",
+    "items": [
+     "name",
+     "description",
+     "steps"
+    ],
+    "cues": [
+     null,
+     "skill",
+     "costs"
+    ],
+    "pill": {
+     "label": "AT STARTUP",
+     "value": 100,
+     "at": "hundred"
+    }
+   },
+   "ring": [
+    "pill",
+    "need"
+   ]
+  },
+  {
+   "point": 1,
+   "label": "the folder",
+   "stat": {
+    "label": "STEP",
+    "value": 1,
+    "at": "one"
+   },
+   "say": "Step one. In Claude Code, make a folder in dot claude slash skills, named after the job.",
+   "title": "ONE *FOLDER*",
+   "card": {
+    "type": "files",
+    "tab": "your computer",
+    "cues": [
+     "claude",
+     "skills",
+     "job"
+    ],
+    "hl": 2,
+    "rows": [
+     [
+      "~/.claude/",
+      0,
+      "folder"
+     ],
+     [
+      "skills/",
+      1,
+      "folder"
+     ],
+     [
+      "weekly-report/",
+      2,
+      "folder"
+     ]
+    ]
+   },
+   "term": {
+    "cmd": "mkdir ~/.claude/skills/weekly-report",
+    "at": "make"
+   },
+   "stamp": {
+    "text": "ONE PER JOB",
+    "at": "job"
+   }
+  },
+  {
+   "point": 2,
+   "label": "the file",
+   "stat": {
+    "label": "STEP",
+    "value": 2,
+    "at": "two"
+   },
+   "say": "Step two. Inside it, add one file called skill dot M D, with a name and a description on top.",
+   "title": "ONE *FILE*",
+   "card": {
+    "type": "code",
+    "tab": "SKILL.md",
+    "cues": [
+     null,
+     "name",
+     "description",
+     "skill"
+    ],
+    "lines": [
+     "---",
+     "name: weekly-report",
+     "description: My Monday report",
+     "---"
+    ]
+   },
+   "term": {
+    "cmd": "touch SKILL.md",
+    "at": "add"
+   }
+  },
+  {
+   "label": "the trigger",
+   "stat": {
+    "label": "MAX CHARS",
+    "value": 1024,
+    "at": "thousand"
+   },
+   "say": "Keep that description under one thousand and twenty four characters. It's the trigger.",
+   "focus": [
+    2,
+    "description"
+   ],
+   "stamp": {
+    "text": "THE TRIGGER",
+    "at": "trigger"
+   },
+   "ring": [
+    2,
+    "characters"
+   ]
+  },
+  {
+   "point": 3,
+   "label": "the steps",
+   "stat": {
+    "label": "MAX LINES",
+    "value": 500,
+    "at": "five"
+   },
+   "say": "Step three. Keep it under five hundred lines, and write the steps like you're briefing a new hire.",
+   "title": "THE *STEPS*",
+   "card": {
+    "type": "code",
+    "tab": "SKILL.md",
+    "cues": [
+     null,
+     "write",
+     "briefing",
+     "hire"
+    ],
+    "lines": [
+     "# Weekly report",
+     "- Read my notes",
+     "- Pull the numbers that moved",
+     "- Write it in short lines"
+    ]
+   },
+   "stamp": {
+    "text": "UNDER 500",
+    "at": "lines"
+   }
+  },
+  {
+   "label": "why it's cheap",
+   "stat": {
+    "label": "TOKENS",
+    "value": 100,
+    "at": "hundred"
+   },
+   "say": "Why it's cheap: at startup, Claude only reads the name and description. About one hundred tokens.",
+   "title": "LOADS *LATER*",
+   "card": {
+    "type": "compare",
+    "tab": "what Claude loads",
+    "items": [
+     {
+      "label": "at startup",
+      "show": "startup",
+      "note": "name + description",
+      "note_at": "name",
+      "value": 100,
+      "unit": "tokens",
+      "at": "hundred"
+     },
+     {
+      "label": "when it runs",
+      "beat": 7,
+      "show": "full",
+      "value": 5000,
+      "unit": "tokens",
+      "at": "five"
+     }
+    ],
+    "extra": [
+     {
+      "kind": "chip",
+      "text": "your request matches",
+      "ok": true,
+      "beat": 7,
+      "at": "matches"
+     }
+    ]
+   }
+  },
+  {
+   "say": "The full file, under five thousand tokens, loads only when your request matches that description.",
+   "stamp": {
+    "text": "ON DEMAND",
+    "at": "only"
+   }
+  },
+  {
+   "label": "run it",
+   "say": "Or type slash weekly report to run it yourself.",
+   "title": "RUN *IT*",
+   "card": {
+    "type": "terminal",
+    "tab": "Claude Code",
+    "cmd": "/weekly-report",
+    "cues": [
+     "slash",
+     "run"
+    ],
+    "out": [
+     "ok: weekly-report loaded",
+     "writing this week's report…"
+    ]
+   }
+  },
+  {
+   "loop": true,
+   "say": "Write it once, and stop pasting the same long prompt into every new chat.",
+   "title": "WRITE IT *ONCE*",
+   "loopAt": "same"
+  }
+ ]
+}

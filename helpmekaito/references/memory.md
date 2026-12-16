@@ -69,7 +69,7 @@ Run `sh "$M" curate` when `where` prints `curate_due:` or the user asks what you
 
 ## Project file
 
-`sh "$M" slug` prints the project's slug: the repo name and a hash of its `origin` remote (host and path, no credentials), so every checkout of one repo shares `projects/<slug>.md`. A repo with no network remote uses its folder name and path hash. A folder of repos is a workspace: `where` says so and project writes are refused. Old per-checkout files merge in on first use; `sh "$M" merge <old-slug>` merges one by hand.
+`sh "$M" slug` prints the project's slug: the repo name and a hash of its `origin` remote (host and path, no credentials), so every checkout of one repo shares `projects/<slug>.md`. A repo with no network remote uses its folder name and path hash. A folder of repos is a workspace: `where` loads the memory of up to five child repos kaito knows (with `--task "<text>"`, the ones it names) and the owner bound to the folder; project writes are refused there. A `capture correction` that says not, instead, archived and the like retires the older facts it contradicts (`superseded:` names them; `archive restore <id>` undoes it), and `--supersedes <id>` names one. Old per-checkout files merge in on first use; `sh "$M" merge <old-slug>` merges one by hand.
 
 Entry lines: a fact `- <date> <text>`, a learning `learn: <kind> <seen> <last confirmed> <text>`, a rule `rule: <text>`, each may end in `<!-- id=... -->` metadata. Keyed lines (`tracker:`, `board:`, `brief_fp:`, `local_skill:`, `codegraph:`) are written by their own commands: `set board|brief_fp`, `codegraph-decision`, `local-skills`, `brief`, and `kaito-tasks.sh` for trackers.
 

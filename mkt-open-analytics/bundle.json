@@ -1,0 +1,15 @@
+{
+  "name": "mkt-open-analytics",
+  "source": "[kostja94/open-analytics](https://github.com/kostja94/open-analytics) commit `40020fd7c499febefc4816f50451bcc45df2b44f`, kostja94",
+  "license": "MIT",
+  "skills": [
+    {"name":"ai-traffic-tracking","domain":"go-to-market","use":"track AI assistant referrals and AI search visibility"},
+    {"name":"google-search-console","domain":"go-to-market","use":"analyze Search Console performance, queries and indexing"},
+    {"name":"marketing-performance-report","domain":"go-to-market","use":"write an organic performance report from analytics data"},
+    {"name":"seo-monitoring","domain":"go-to-market","use":"set up recurring SEO rank, traffic and health monitoring"},
+    {"name":"seo-performance-analysis","domain":"go-to-market","use":"compare search visibility with landing-page traffic"},
+    {"name":"seo-weekly-report","domain":"go-to-market","use":"write a weekly SEO report from GSC and GA4"},
+    {"name":"traffic-analysis","domain":"go-to-market","use":"analyze traffic sources, UTMs and direct traffic"},
+    {"name":"traffic-anomaly-investigation","domain":"go-to-market","use":"find why acquisition traffic jumped or dropped"}
+  ]
+}
