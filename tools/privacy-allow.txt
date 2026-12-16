@@ -148,3 +148,4 @@ email@render-2d/riddle-studio/fonts/
 email@render-3d/history-i-guess/fonts/
 email@render-3d/history-i-guess/examples/
 email@mkt-strategies-brand/brand-protection/
+email@mkt-open-analytics/seo-weekly-report/scripts/
