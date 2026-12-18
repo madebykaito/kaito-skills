@@ -16,6 +16,9 @@ The pillars are plain prose with no ids, so they read well when pasted into a we
 
 ## Where a new fact goes
 
+When `"native_memory": true` keeps Claude Code auto-memory on too, kaito memory stays the source of truth for anything another agent or machine needs: user rules, preferences and repo facts. Leave Claude Code memory to Claude's own notes, and do not save the same fact in both.
+
+
 `sh "$M" closeout` prints this list each time, so this file need not be read for it:
 
 - Rule or correction: `preferences.md`. `printf '%s' "<text>" | sh "$M" capture correction global` (or `preference`); `--section "<heading>"` picks the section, otherwise it is matched by keyword, else "While working".

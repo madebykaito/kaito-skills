@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- Config `"native_memory": true` keeps Claude Code auto-memory on beside kaito memory. Setup then skips the import, puts back the value it turned off, and removes its `KAITO.md` pointers.
+
 ## [2.1.1] - 2026-12-16
 
 Patch for 2.1.0: Grok Build hooks, a telemetry closeout fix and a memory fix. Run `./setup` again after upgrading.
