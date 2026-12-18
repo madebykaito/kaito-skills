@@ -719,9 +719,26 @@ precedence_stage() {
   echo "limits: kaito cannot switch off host permission checks or the sandbox; sends, posts and shared-doc writes still need your approval."
 }
 
+# restore_auto_memory: put back the autoMemoryEnabled value kaito replaced, if it replaced one.
+restore_auto_memory() {
+  am=$(node "$J" get "$STATE" auto_memory_prev | tr -d '"')
+  if [ "$am" = unset ]; then node "$J" del "$SETTINGS" autoMemoryEnabled; elif [ -n "$am" ]; then node "$J" set "$SETTINGS" autoMemoryEnabled "$am"; fi
+}
+
 # native_memory_stage: Claude Code's own auto-memory goes off, so kaito memory is the one store. Its notes are copied
 # into kaito memory once and each folder keeps a pointer. Codex and Cursor keep no memory files to import.
+# Config "native_memory": true keeps Claude Code auto-memory on beside kaito memory: no import, and a value kaito
+# turned off earlier is put back.
 native_memory_stage() {
+  if [ "$(node "$J" get "$CONFIG" native_memory)" = true ]; then
+    restore_auto_memory
+    node "$J" del "$STATE" auto_memory_prev
+    for p in "$HOME"/.claude/projects/*/memory/KAITO.md; do
+      [ -f "$p" ] && grep -q '^These notes were copied into kaito memory' "$p" && rm -f "$p"
+    done
+    echo "memory: Claude Code auto-memory stays on beside kaito memory (config native_memory). Change: \"native_memory\": false in $CONFIG, then ./setup --upgrade"
+    return 0
+  fi
   cur=$(node "$J" get "$SETTINGS" autoMemoryEnabled)
   if [ "$cur" != false ]; then
     node "$J" set "$STATE" auto_memory_prev "\"${cur:-unset}\""  # state first
@@ -869,8 +886,7 @@ consent_uninstall() {
   remove_block "$HOME/.claude/CLAUDE.md" "<!-- kaito:begin -->" "<!-- kaito:end -->"
   remove_block "$CODEX_DIR/AGENTS.md" "<!-- kaito:begin -->" "<!-- kaito:end -->"
   remove_block "$GROK_DIR/AGENTS.md" "<!-- kaito:begin -->" "<!-- kaito:end -->"
-  am=$(node "$J" get "$STATE" auto_memory_prev | tr -d '"')
-  if [ "$am" = unset ]; then node "$J" del "$SETTINGS" autoMemoryEnabled; elif [ -n "$am" ]; then node "$J" set "$SETTINGS" autoMemoryEnabled "$am"; fi
+  restore_auto_memory
   remove_block "$CODEX_DIR/config.toml" "# kaito:begin" "# kaito:end"
   # Codex rewrites config.toml and can drop the begin marker. Then take out our exact lines instead.
   c="$CODEX_DIR/config.toml"

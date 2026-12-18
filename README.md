@@ -13,7 +13,7 @@ git clone https://github.com/madebykaito/kaito-skills.git && cd kaito-skills && 
 What it does on your machine:
 
 - **Kaito comes first.** Setup puts a short block at the top of `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.grok/AGENTS.md`: kaito memory and rules win any conflict. Cursor gets the same block from its session hook.
-- **One memory.** Claude Code's own auto-memory is turned off and its notes are copied into kaito memory once. Facts, lessons and your seven [memory pillars](#memory-pillars) live in one folder you can sync or keep in Obsidian.
+- **One memory.** Claude Code's own auto-memory is turned off and its notes are copied into kaito memory once. Set `"native_memory": true` in `~/.kaito/config.json` to keep both on. Facts, lessons and your seven [memory pillars](#memory-pillars) live in one folder you can sync or keep in Obsidian.
 - **Corrections win.** "Use the Q4 sheet, not Main, which is archived" retires the old fact. It stays in the archive and comes back with one command.
 - **States your intent first.** `helpmekaito` reads the request, writes one `Intent:` line, then picks the skills and the model for each part.
 - **The work is the proof.** 27 render kits were run end to end on an M5 Max; results are in [the 2.1.0 verification report](docs/verification-2.1.0.md). Run them yourself.
@@ -100,7 +100,7 @@ It asks before each optional step. With no terminal, the default is used.
 It always does these, without asking:
 
 - Puts the kaito precedence block first in `~/.claude/CLAUDE.md`, in `~/.codex/AGENTS.md` when `~/.codex` exists and in `~/.grok/AGENTS.md` when `~/.grok` exists. An older one-line nudge is replaced. Your own lines stay below it.
-- Sets `autoMemoryEnabled` to `false` in `~/.claude/settings.json` and copies Claude Code's memory files into `imported/claude/` in your memory folder, once. Each is saved as a project fact when its project folder is known. `--uninstall` puts the setting back.
+- Sets `autoMemoryEnabled` to `false` in `~/.claude/settings.json` and copies Claude Code's memory files into `imported/claude/` in your memory folder, once. Each is saved as a project fact when its project folder is known. `--uninstall` puts the setting back. With `"native_memory": true` in `~/.kaito/config.json`, setup leaves auto-memory on and skips the import.
 - Prints what kaito cannot switch off: host permission checks, the sandbox and approval for sends, posts and shared-doc writes.
 
 It also adds the helpmekaito learning-loop hooks to Claude Code, to Codex when `~/.codex` exists, to Cursor when `~/.cursor` exists and to Grok Build (`~/.grok/hooks/kaito.json`) when `~/.grok` exists. `--no-hooks` leaves them out ([install](docs/install.md#learning-loop-hooks)).

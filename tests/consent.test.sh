@@ -110,6 +110,18 @@ test_auto_memory_off_and_restored() {
   assert_eq "$(node "$J" get "$(S)" autoMemoryEnabled)" true restored
 }
 
+test_native_memory_keeps_auto_memory_on() {
+  mk_home; mk_repo; mkdir -p "$HOME/.claude"; echo '{}' > "$(S)"
+  run_setup
+  assert_eq "$(node "$J" get "$(S)" autoMemoryEnabled)" false off
+  node "$J" set "$KAITO_HOME/config.json" native_memory true
+  run_setup --upgrade
+  assert_eq "$(node "$J" get "$(S)" autoMemoryEnabled)" "" "back to unset"
+  assert_eq "$(node "$J" get "$KAITO_HOME/state.json" auto_memory_prev)" "" "prev cleared"
+  run_setup --upgrade
+  assert_eq "$(node "$J" get "$(S)" autoMemoryEnabled)" "" "stays on"
+}
+
 ss() { node "$J" get "$(S)" hooks.SessionStart; }
 
 test_ponytail_only_when_present() {
