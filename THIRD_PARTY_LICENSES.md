@@ -52,7 +52,7 @@ Each bundle has one source and one license, kept in its `bundle.json`. The rows 
 | `stageshow` | [benjitaylor/skills](https://github.com/benjitaylor/skills), Benji Taylor | MIT |
 | `stageshow/kit/brands` artwork | [SVGL](https://github.com/pheralb/svgl) (MIT), [payment-icons](https://github.com/aaronfagan/svg-credit-card-payment-icons) (Apache-2.0), [Cryptocurrency Icons](https://github.com/spothq/cryptocurrency-icons) (CC0 1.0), [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0); per-file sources in `stageshow/kit/brands/SOURCES.md` | as listed |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) skill v4.13.19 (engine 0.1.54), Paul Bakaus | Apache-2.0 |
-| `gstack` | [garrytan/gstack](https://github.com/garrytan/gstack) v1.111.0.0, Garry Tan; its own `gstack/LICENSE` and `gstack/NOTICE.md` ship with it | MIT |
+| `gstack` | [garrytan/gstack](https://github.com/garrytan/gstack) v1.113.1.0, Garry Tan; its own `gstack/LICENSE` and `gstack/NOTICE.md` ship with it | MIT |
 | `anthropic/canvas-design/canvas-fonts` | The open fonts shipped with [anthropics/skills](https://github.com/anthropics/skills) `canvas-design`, a subset; each family's copyright and license is in its `*-OFL.txt` next to the font | SIL Open Font License 1.1 |
 | `stop-slop` | Hardik Pandya. `stop-slop/kaito-media.md` (script and media checks for Reels) is a Kaito addition under the repository [MIT license](LICENSE), not part of upstream. | MIT |
 | `banner-design` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), Next Level Builder | MIT |

@@ -10,12 +10,13 @@ import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 import { bunIsolationArgs } from '../../lib/bun-isolation';
 import { PR303, PR303_RERUN_PASSED, ciRest, ciShimCases, type CiAtCommit } from '../../test/helpers/ci-attempts-fixture';
 import { gitFixtureTemplate, rebindGitDir } from '../../test/helpers/git-fixture-template';
 import {
   BACKSTOP_CHECK, CUT_WORKFLOW, FLOOR_HOURS, NEVER_GATING_WORKFLOWS, NOTES_CAP, NOTES_REF, REQUIRED_CHECK, RETIRED_NEVER_GATING_WORKFLOWS, SCHEDULED_GRACE_HOURS, changelogEntries, compareVersions, cutRelease, describePlan, floorStatus,
-  gateVerdict, gitIn, planDaily, planRelease, readTrainNotes, releaseName, releaseNotes, sanitizeReason, stableMovedAt, verifyRegression, verifySecurity, type Gh, type Git, type TrainEvidence,
+  gateVerdict, gitIn, planDaily, planRelease, readTrainNotes, releaseName, releaseNotes, sanitizeReason, stableMovedAt, unstampedFragments, verifyRegression, verifySecurity, type Gh, type Git, type TrainEvidence,
 } from '../scripts/release-cut';
 import { changeLine, changeSources, changesIn, type NotesSources } from '../scripts/release-notes';
 import { BENCHMARK, waiverFromTag } from '../lib/release-benchmark';
@@ -1070,6 +1071,89 @@ function cutFirst(f: ReturnType<typeof fixture>) {
   return moved.at;
 }
 
+describe('release-cut: retired workflow recovery', () => {
+  function tagged(badNotes = false) {
+    const f = fixture();
+    cutFirst(f);
+    const ref = f.release('1.0.4', 'Workflow recovery.');
+    f.refresh();
+    const ctx = { repo: f.repo, git: f.git, gh: f.gh, now: pastFloor };
+    const initial = planRelease({ ...ctx, ref });
+    if (!initial.ok) throw new Error(initial.code);
+    const { tag, notes } = initial.plan;
+    const record = 'Incident-20261213: fixture notes=' + createHash('sha256').update(badNotes ? 'different' : notes).digest('hex');
+    git(f.seed, 'tag', '-a', tag, ref, '-m', record);
+    git(f.seed, 'push', '-q', 'origin', 'refs/tags/' + tag);
+    f.refresh();
+    const move = () => {
+      git(f.origin, 'update-ref', 'refs/heads/stable', ref, f.shas['1.0.3']!);
+      f.refresh();
+    };
+    return { f, ctx, ref, tag, notes, record, move };
+  }
+
+  test('retired CLI arguments fail before ordinary dispatch even without --dry-run', () => {
+    const f = fixture();
+    const before = git(f.origin, 'show-ref');
+    for (const args of [['--incident-20261213', 'workflow-recovery'], ['--publish-20261213']]) {
+      const r = spawnSync(process.execPath, [...bunIsolationArgs(), '--no-install', 'run', path.resolve(import.meta.dir, '../scripts/release-cut.ts'),
+        '--repo', f.repo, '--ref', f.shas['1.0.3']!, ...args], { cwd: f.work, timeout: 10_000, encoding: 'utf8' });
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('No release was attempted');
+      expect(git(f.origin, 'show-ref')).toBe(before);
+    }
+  });
+
+  for (const rolledBack of [false, true]) test(`tag only after ${rolledBack ? 'rollback' : 'expiry before stable push'} is never retried, even as an ordinary cut`, () => {
+    const { f, ref, ctx, move } = tagged();
+    if (rolledBack) {
+      move();
+      git(f.origin, 'update-ref', 'refs/heads/stable', f.shas['1.0.3']!, ref);
+      f.refresh();
+    }
+    const before = git(f.origin, 'show-ref');
+    expect(planRelease({ ...ctx, ref })).toMatchObject({ ok: false, code: 'REFUSED', message: expect.stringContaining('INCIDENT_PARTIAL') });
+    expect(git(f.origin, 'show-ref')).toBe(before);
+  });
+
+  test('lost stable acknowledgment stops writes; ordinary finish after expiry preserves the evidence and does not move stable twice', () => {
+    const { f, ctx, tag, notes, record, move } = tagged();
+    move();
+    const before = git(f.origin, 'show-ref');
+    const finish = planRelease(ctx);
+    if (!finish.ok) throw new Error(finish.code);
+    expect(finish.plan.stableAt).toBeTrue();
+    expect(finish.plan.notes).toBe(notes + '\n\n' + record + '\n');
+    const writes: string[] = [];
+    const tracked: Git = args => {
+      if (args[0] === 'push' || args[0] === 'tag') writes.push(args[0]);
+      return f.git(args);
+    };
+    expect(cutRelease(finish.plan, { ...ctx, git: tracked, notesDir: f.base }).ok).toBeTrue();
+    expect(writes).toEqual([]);
+    expect(git(f.origin, 'show-ref')).toBe(before);
+    expect(f.state.released.has(tag)).toBeTrue();
+    expect(planRelease(ctx)).toMatchObject({ ok: false, code: 'NOTHING_NEW' });
+  });
+
+  test('historical recovery refuses changed notes, uncertain release state or a rollback after planning', () => {
+    const bad = tagged(true);
+    bad.move();
+    expect(planRelease(bad.ctx)).toMatchObject({ ok: false, code: 'REFUSED', message: expect.stringContaining('release notes differ') });
+    const { f, ctx, tag, ref, move } = tagged();
+    move();
+    const finish = planRelease(ctx);
+    if (!finish.ok) throw new Error(finish.code);
+    const unknown: Gh = args => args[0] === 'api' ? { status: 1, stdout: '', stderr: 'HTTP 503' } : f.gh(args);
+    expect(cutRelease(finish.plan, { ...ctx, gh: unknown, notesDir: f.base }).ok).toBeFalse();
+    git(f.origin, 'update-ref', 'refs/heads/stable', f.shas['1.0.3']!, ref);
+    const before = git(f.origin, 'show-ref');
+    expect(cutRelease(finish.plan, { ...ctx, notesDir: f.base }).ok).toBeFalse();
+    expect(f.state.released.has(tag)).toBeFalse();
+    expect(git(f.origin, 'show-ref')).toBe(before);
+  });
+});
+
 describe('release-cut: the 72-hour floor', () => {
   // Value: protects=Garry's rule that stable moves at most once per 72 h (2026-10-27), measured from the tag time of the release stable points at, with a 3 h
   // cron-jitter grace for scheduled runs only; fails_when=a hand cut lands before 72:00, a scheduled run before 69:00, the grace leaks to hand-run cuts, or a
@@ -1778,5 +1862,491 @@ describe('release-cut: notes', () => {
   test('a change line keeps a parenthetical that only starts like an issue code', () => {
     expect(changeLine('**Receipts now pin each file (SHA-256 of its bytes, not its name).** More.')).toBe('Receipts now pin each file (SHA-256 of its bytes, not its name).');
     expect(changeLine('**Reports lead with failures (GST-1455, GST-2349).** More.')).toBe('Reports lead with failures.');
+  });
+
+  test('skips colon-ended intro paragraphs before sub-bullets and rejects empty or half-formed bullets fail-closed', () => {
+    const base = { repo: 'o/r', date: '2026-12-16', prevVersion: '2.0.0.0', prevTag: 'v2.0.0.0', hotfix: false };
+
+    // A colon-ended lead-in paragraph immediately followed by sub-bullets is a grouping intro, not a dangling bullet.
+    const grouped = releaseNotes({
+      ...base,
+      version: '2.1.0.0',
+      entries: changelogEntries([
+        '## [2.1.0.0] - 2026-12-16', '',
+        'Fix two reliability issues across CLI and inline review:', '',
+        '- **Shell compatibility:** Remove process substitutions from preludes.',
+        '- **Checklist routing:** Route inline mode through Step 2.', '',
+        '## [2.0.0.0] - 2026-12-01', '', '- Old.',
+      ].join('\n')),
+    });
+    expect(grouped.ok).toBe(true);
+    if (grouped.ok) {
+      expect(grouped.body).not.toContain('inline review:');
+      expect(grouped.body).toContain('- Shell compatibility: Remove process substitutions from preludes.');
+      expect(grouped.body).toContain('- Checklist routing: Route inline mode through Step 2.');
+    }
+
+    // Valid escaped literal backticks and double-backtick code spans containing a literal backtick must pass.
+    const literalTicks = releaseNotes({
+      ...base,
+      version: '2.1.0.0',
+      entries: changelogEntries([
+        '## [2.1.0.0] - 2026-12-16', '',
+        '- Fix rendering of \\` in docs. More detail.',
+        '- Preserve `` ` `` inside double-backtick code spans. More detail.', '',
+        '## [2.0.0.0] - 2026-12-01', '', '- Old.',
+      ].join('\n')),
+    });
+    expect(literalTicks.ok, JSON.stringify(literalTicks)).toBe(true);
+    if (literalTicks.ok) {
+      expect(literalTicks.body).toContain('- Fix rendering of \\` in docs.');
+      expect(literalTicks.body).toContain('- Preserve `` ` `` inside double-backtick code spans.');
+    }
+
+    // Inline code spans with ** globs, tables/fences/ordered lists/horizontal rules/bare headings,
+    // and bold colon-ended intro paragraphs.
+    const rich = releaseNotes({
+      ...base,
+      version: '2.2.0.0',
+      entries: changelogEntries([
+        '## [2.2.0.0] - 2026-12-16', '',
+        '### Fixed', '',
+        '- Support `**` globs in `src/**/*.ts`. More detail.',
+        '',
+        'Measured before and after:',
+        '',
+        '| A | B |',
+        '|---|---|',
+        '| 1 | 2 |',
+        '',
+        '---',
+        '',
+        '1. **Artifact order.** Fixed sort.',
+        '10. Fixed timeout during retry.',
+        '',
+        '```foo``` now parses cleanly.',
+        '',
+        '~~~~md',
+        '```sh',
+        'echo broken:',
+        '```',
+        '~~~~',
+        '',
+        '###',
+        '- Fixed bare heading handling.',
+        '',
+        '**For contributors:**',
+        '- Added contributor check.',
+        '- **Support `foo.**` glob.** More detail.',
+        '- Fix when',
+        '  <repo>/.gstack exists and <https://example.com> links work.',
+        '<!--',
+        'internal maintainer comment',
+        '-->',
+        '<details>',
+        '<summary>Raw output</summary>',
+        'hidden line',
+        '</details>',
+        '- Renamed package scripts before removal:',
+        '',
+        '| Old | New |',
+        '|---|---|',
+        '| a | b |',
+        '',
+        '## [2.1.0.0] - 2026-12-15', '', '- Old.',
+      ].join('\n')),
+    });
+    expect(rich.ok, JSON.stringify(rich)).toBe(true);
+    if (rich.ok) {
+      expect(rich.body).toContain('- Support `**` globs in `src/**/*.ts`.');
+      expect(rich.body).toContain('- Artifact order.');
+      expect(rich.body).toContain('- Fixed timeout during retry.');
+      expect(rich.body).toContain('- ```foo``` now parses cleanly.');
+      expect(rich.body).toContain('- Fixed bare heading handling.');
+      expect(rich.body).toContain('- Added contributor check.');
+      expect(rich.body).toContain('- Support `foo.**` glob.');
+      expect(rich.body).toContain('- Fix when <repo>/.gstack exists and <https://example.com> links work.');
+      expect(rich.body).toContain('- Renamed package scripts before removal');
+      expect(rich.body).not.toContain('internal maintainer comment');
+      expect(rich.body).not.toContain('hidden line');
+      expect(rich.body).not.toContain('Measured before and after:');
+      expect(rich.body).not.toContain('echo broken:');
+      expect(rich.body).not.toContain('For contributors:');
+    }
+
+    // Parity with openRelease: cross-heading colon intro and internal-code-stripped colon stub fail closed identically.
+    for (const [label, lines] of [
+      ['cross-heading colon intro', ['Highlights:', '', '### Fixed', '- Fix crash.']],
+      ['internal-code-stripped colon stub', ['- **Fix crash:** (TRACK-123)']],
+      ['mixed-char bullet not HR', ['- **']],
+      ['unclosed bold bullet', ['- **Unclosed bold title']],
+    ] as const) {
+      const badParity = releaseNotes({
+        ...base,
+        version: '2.3.0.0',
+        entries: changelogEntries(['## [2.3.0.0] - 2026-12-16', '', ...lines, '', '## [2.2.0.0] - 2026-12-15', '', '- Old.'].join('\n')),
+      });
+      expect(badParity.ok, label).toBe(false);
+    }
+
+    // Empty bullets, bare dashes, colon-ending stubs, and unbalanced backticks fail closed.
+    for (const [label, section] of [
+      ['empty bullet', '-   \n- Valid follow-up change.'],
+      ['bare dash', '-\n- Valid follow-up change.'],
+      ['colon-ending stub', '- **Scoped CI path filters:**'],
+      ['punctuation-only bullet', '- :'],
+      ['unclosed backtick', '- Fix `unclosed code span in helper.'],
+      ['bolded internal-code-only bullet', '- (**TRACK-1234**)'],
+    ] as const) {
+      const bad = releaseNotes({
+        ...base,
+        version: '2.1.0.0',
+        entries: changelogEntries(`## [2.1.0.0] - 2026-12-16\n\n${section}\n\n## [2.0.0.0] - 2026-12-01\n\n- Old.\n`),
+      });
+      expect(bad.ok, label).toBe(false);
+      if (!bad.ok) expect(bad.why, label).toContain('malformed release note bullet');
+    }
+
+    // Zero-entry folded fragment refuses in releaseNotes instead of silently misaligning e.changes.
+    const zeroFolded = releaseNotes({
+      ...base,
+      version: '2.3.0.0',
+      entries: changelogEntries('## [2.3.0.0] - 2026-12-16\n\n- Valid feature A.\n\n## [2.2.0.0] - 2026-12-15\n\n- Old.\n'),
+      sources: {
+        versions: {
+          '2.3.0.0': {
+            pr: null,
+            files: [],
+            fragments: [
+              { pr: 1, files: [], changes: [{ text: 'Valid feature A.', heading: '' }], file: 'changelog.d/a.md' },
+              { pr: 2, files: [], changes: [], file: 'changelog.d/b-empty.md' },
+            ],
+          },
+        },
+      },
+    });
+    expect(zeroFolded.ok).toBe(false);
+    if (!zeroFolded.ok) {
+      expect(zeroFolded.why).toContain('changelog.d/b-empty.md');
+      expect(zeroFolded.why).toContain('no release note entries');
+    }
+
+    // End-to-end changeSources + releaseNotes: an unparseable folded fragment (FragmentError) or a failed
+    // git show on a folded fragment must fail closed instead of dropping it and duplicating another fragment's bullet.
+    const f = fixture();
+    const prevSha = f.shas['1.0.3']!;
+    fs.mkdirSync(path.join(f.seed, 'changelog.d'), { recursive: true });
+    fs.writeFileSync(path.join(f.seed, 'changelog.d/a-broken.md'), '---\nbump: patch\n---\n');
+    fs.writeFileSync(path.join(f.seed, 'changelog.d/b-good.md'), '---\nbump: patch\n---\n- Added feature B.\n');
+    git(f.seed, 'add', '-A');
+    git(f.seed, 'commit', '-q', '-m', 'add fragments (#5201)');
+    git(f.seed, 'rm', '-q', 'changelog.d/a-broken.md', 'changelog.d/b-good.md');
+    const prevLog = fs.readFileSync(path.join(f.seed, 'CHANGELOG.md'), 'utf-8');
+    fs.writeFileSync(
+      path.join(f.seed, 'CHANGELOG.md'),
+      prevLog.replace('## [1.0.3]', '## [1.0.4] - 2026-12-16\n\n- Added feature A.\n- Added feature B.\n\n## [1.0.3]'),
+    );
+    git(f.seed, 'add', '-A');
+    git(f.seed, 'commit', '-q', '-m', 'v1.0.4 release');
+    git(f.seed, 'push', '-q', 'origin', 'main');
+    f.refresh();
+
+    const brokenSources = changeSources(f.git, prevSha, 'origin/main');
+    const brokenNotes = releaseNotes({
+      repo: 'o/r',
+      version: '1.0.4',
+      date: '2026-12-16',
+      prevVersion: '1.0.3',
+      prevTag: 'v1.0.3',
+      entries: changelogEntries(fs.readFileSync(path.join(f.seed, 'CHANGELOG.md'), 'utf-8')),
+      hotfix: false,
+      sources: brokenSources,
+    });
+    expect(brokenNotes.ok).toBe(false);
+    if (!brokenNotes.ok) expect(brokenNotes.why).toContain('changelog.d/a-broken.md');
+
+    const failShowGit: Git = (args) => {
+      if (args[0] === 'show' && (args[1] ?? '').endsWith(':changelog.d/b-good.md')) {
+        return { ok: false, out: 'fatal: bad object' };
+      }
+      return f.git(args);
+    };
+    const showFailSources = changeSources(failShowGit, prevSha, 'origin/main');
+    const showFailNotes = releaseNotes({
+      repo: 'o/r',
+      version: '1.0.4',
+      date: '2026-12-16',
+      prevVersion: '1.0.3',
+      prevTag: 'v1.0.3',
+      entries: changelogEntries(fs.readFileSync(path.join(f.seed, 'CHANGELOG.md'), 'utf-8')),
+      hotfix: false,
+      sources: showFailSources,
+    });
+    expect(showFailNotes.ok).toBe(false);
+    if (!showFailNotes.ok) {
+      expect(showFailNotes.why).toContain('changelog.d/b-good.md');
+      expect(showFailNotes.why).toContain('git show');
+    }
+
+    // Enclosing changeSources git log / headings / diff-filter=A / show --name-only failures must fail closed.
+    for (const [label, brokenGit, expectedNeedle] of [
+      ['git log --name-status failure', ((args: string[]) => (args[0] === 'log' && args.includes('--name-status') ? { ok: false, out: 'fatal: missing object' } : f.git(args))) as Git, 'git log --name-status failed'],
+      ['git log -p CHANGELOG.md failure', ((args: string[]) => (args[0] === 'log' && args.includes('CHANGELOG.md') ? { ok: false, out: 'fatal: promisor failed' } : f.git(args))) as Git, 'git log -p CHANGELOG.md failed'],
+      ['git log --diff-filter=A failure', ((args: string[]) => (args[0] === 'log' && args.includes('--diff-filter=A') ? { ok: false, out: 'fatal: shallow' } : f.git(args))) as Git, 'diff-filter=A'],
+      ['git show --name-only failure', ((args: string[]) => (args[0] === 'show' && args.includes('--name-only') ? { ok: false, out: 'fatal: bad tree' } : f.git(args))) as Git, '--name-only'],
+    ] as const) {
+      const s = changeSources(brokenGit, prevSha, 'origin/main');
+      const r = releaseNotes({
+        repo: 'o/r',
+        version: '1.0.4',
+        date: '2026-12-16',
+        prevVersion: '1.0.3',
+        prevTag: 'v1.0.3',
+        entries: changelogEntries(fs.readFileSync(path.join(f.seed, 'CHANGELOG.md'), 'utf-8')),
+        hotfix: false,
+        sources: s,
+      });
+      expect(r.ok, label).toBe(false);
+      if (!r.ok) expect(r.why, label).toContain(expectedNeedle);
+    }
+  });
+});
+
+describe('release-cut: fail-closed unstamped candidates, stale handling, and rollback preservation', () => {
+  test('rejects unstamped changelog.d candidates fail-closed while selecting an older clean stamped green commit', () => {
+    const f = fixture();
+    git(f.seed, 'tag', '-a', 'v1.0.2', f.shas['1.0.2']!, '-m', 'r v1.0.2');
+    git(f.seed, 'push', '-q', 'origin', 'refs/tags/v1.0.2', f.shas['1.0.2'] + ':refs/heads/stable');
+    f.state.released.add('v1.0.2');
+
+    // Land an unstamped commit U1 carrying changelog.d/feat.md above clean stamped 1.0.3 (even with green checks).
+    fs.mkdirSync(path.join(f.seed, 'changelog.d'), { recursive: true });
+    fs.writeFileSync(path.join(f.seed, 'changelog.d/README.md'), '# fragments\n');
+    fs.writeFileSync(path.join(f.seed, 'changelog.d/feat.md'), '---\nbump: patch\n---\n- Unstamped feature.\n');
+    fs.writeFileSync(path.join(f.seed, 'src-u1.ts'), 'export const u1 = 1;\n');
+    git(f.seed, 'add', '-A');
+    git(f.seed, 'commit', '-q', '-m', 'unstamped feature (#5100)');
+    git(f.seed, 'push', '-q', 'origin', 'main');
+    const u1 = git(f.seed, 'rev-parse', 'HEAD');
+    f.refresh();
+
+    // Auto-scan skips unstamped U1 and selects clean stamped 1.0.3.
+    const auto = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(auto.ok, JSON.stringify(auto)).toBe(true);
+    if (!auto.ok) return;
+    expect(auto.plan.sha).toBe(f.shas['1.0.3']);
+    expect(auto.plan.version).toBe('1.0.3');
+    expect(auto.plan.skipped.some(s => s.includes(u1.slice(0, 12)) && s.includes('unstamped changelog.d fragment(s): changelog.d/feat.md'))).toBe(true);
+
+    // Explicit --ref U1 refuses fail-closed even though U1 has green checks.
+    const forced = planRelease({ repo: f.repo, ref: u1, git: f.git, gh: f.gh, now: pastFloor });
+    expect(forced.ok).toBe(false);
+    if (!forced.ok) {
+      expect(forced.code).toBe('REFUSED');
+      expect(forced.message).toContain('carries unstamped changelog.d fragment(s): changelog.d/feat.md');
+    }
+
+    // If an unstamped commit manually bumps VERSION without clearing changelog.d/ and no clean commit sits below it, refuse fail-closed.
+    git(f.seed, 'tag', '-a', 'v1.0.3', f.shas['1.0.3']!, '-m', 'r v1.0.3');
+    git(f.seed, 'push', '-q', 'origin', 'refs/tags/v1.0.3', f.shas['1.0.3'] + ':refs/heads/stable');
+    f.state.released.add('v1.0.3');
+    fs.writeFileSync(path.join(f.seed, 'VERSION'), '1.0.4\n');
+    git(f.seed, 'add', '-A');
+    git(f.seed, 'commit', '-q', '-m', 'bumped version with leftover fragment');
+    git(f.seed, 'push', '-q', 'origin', 'main');
+    f.refresh();
+    const bumpedUnstamped = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(bumpedUnstamped.ok).toBe(false);
+    if (!bumpedUnstamped.ok) {
+      expect(bumpedUnstamped.code).toBe('REFUSED');
+      expect(bumpedUnstamped.message).toContain('carries unstamped changelog.d fragment(s): changelog.d/feat.md');
+    }
+
+    // git ls-tree error while listing fragments fails closed.
+    const brokenGit: Git = (args) => (args[0] === 'ls-tree' ? { ok: false, out: 'fatal: corrupt tree' } : f.git(args));
+    expect(unstampedFragments(brokenGit, u1).ok).toBe(false);
+    const badTree = planRelease({ repo: f.repo, ref: f.shas['1.0.3'], git: brokenGit, gh: f.gh, now: pastFloor });
+    expect(badTree.ok).toBe(false);
+    if (!badTree.ok) expect(badTree.code).toBe('REFUSED');
+
+    // Malformed .gstack/ship-policy.json on origin/main fails closed.
+    fs.mkdirSync(path.join(f.seed, '.gstack'), { recursive: true });
+    fs.writeFileSync(path.join(f.seed, '.gstack/ship-policy.json'), '{not-json');
+    git(f.seed, 'add', '-A');
+    git(f.seed, 'commit', '-q', '-m', 'corrupt policy');
+    git(f.seed, 'push', '-q', 'origin', 'main');
+    f.refresh();
+    const badPolicy = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(badPolicy.ok).toBe(false);
+    if (!badPolicy.ok) {
+      expect(badPolicy.code).toBe('REFUSED');
+      expect(badPolicy.message).toContain('not valid JSON');
+    }
+  });
+
+  test('handles stale candidates and preserves failing-check stops without moving stable', () => {
+    const f = fixture();
+    git(f.seed, 'tag', '-a', 'v1.0.2', f.shas['1.0.2']!, '-m', 'r v1.0.2');
+    git(f.seed, 'push', '-q', 'origin', 'refs/tags/v1.0.2', f.shas['1.0.2'] + ':refs/heads/stable');
+    f.state.released.add('v1.0.2');
+    f.refresh();
+
+    // Failing required check on 1.0.3 keeps stable at 1.0.2 and returns NOTHING_NEW.
+    f.state.checks[f.shas['1.0.3']!] = [{ name: REQUIRED_CHECK, status: 'completed', conclusion: 'failure' }, { name: BACKSTOP_CHECK, status: 'completed', conclusion: 'success' }];
+    const redReq = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(redReq.ok).toBe(false);
+    if (!redReq.ok) expect(redReq.code).toBe('NOTHING_NEW');
+    expect(git(f.seed, 'ls-remote', 'origin', 'refs/heads/stable').split('\t')[0]).toBe(f.shas['1.0.2']);
+
+    // Stale/downgraded VERSION (when prior tag is missing) is refused fail-closed.
+    delete f.state.checks[f.shas['1.0.3']!];
+    fs.writeFileSync(path.join(f.seed, 'VERSION'), '1.0.1\n');
+    git(f.seed, 'add', '-A');
+    git(f.seed, 'commit', '-q', '-m', 'downgraded version');
+    git(f.seed, 'push', '-q', 'origin', 'main');
+    const downgraded = git(f.seed, 'rev-parse', 'HEAD');
+    f.refresh();
+    const staleVer = planRelease({ repo: f.repo, ref: downgraded, git: f.git, gh: f.gh, now: pastFloor });
+    expect(staleVer.ok).toBe(false);
+    if (!staleVer.ok) {
+      expect(staleVer.code).toBe('REFUSED');
+      expect(staleVer.message).toContain('stale version 1.0.1');
+    }
+  });
+
+  test('preserves prior stable when a candidate fails mid-cut and recovers cleanly after rollback + fix-forward', () => {
+    const f = fixture();
+    git(f.seed, 'tag', '-a', 'v1.0.2', f.shas['1.0.2']!, '-m', 'r v1.0.2');
+    git(f.seed, 'push', '-q', 'origin', 'refs/tags/v1.0.2', f.shas['1.0.2'] + ':refs/heads/stable');
+    f.state.released.add('v1.0.2');
+    f.refresh();
+
+    // 1. Mid-cut failure: origin rejects refs/heads/stable push -> prior stable stays intact and zero GitHub Release is created.
+    const hook = path.join(f.origin, 'hooks', 'pre-receive');
+    fs.writeFileSync(hook, '#!/bin/sh\nwhile read old new ref; do case "$ref" in refs/heads/stable) exit 1;; esac; done\nexit 0\n', { mode: 0o755 });
+    const p1 = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(p1.ok, JSON.stringify(p1)).toBe(true);
+    if (!p1.ok) return;
+    const failedCut = cutRelease(p1.plan, { repo: f.repo, git: f.git, gh: f.gh });
+    expect(failedCut.ok).toBe(false);
+    expect(failedCut.lines.some(l => l.startsWith('STABLE: push failed'))).toBe(true);
+    expect(git(f.seed, 'ls-remote', 'origin', 'refs/heads/stable').split('\t')[0]).toBe(f.shas['1.0.2']);
+    expect(f.state.released.has('v1.0.3')).toBe(false);
+    fs.rmSync(hook);
+
+    // 2. Rollback scenario: a RED release-gate record on 1.0.3 holds stable at rolled-back 1.0.2 until a stamped fix-forward 1.0.4 gates GREEN.
+    const redNote = JSON.stringify({
+      schema: 1, kind: 'release', repo_key: 'test', sha: f.shas['1.0.3'], tree: git(f.seed, 'rev-parse', f.shas['1.0.3'] + '^{tree}'),
+      branch: 'main', stable: f.shas['1.0.2'], since: f.shas['1.0.2'], nonce: 'gate.backstop-red1', attempts: 1,
+      run: { id: 901, url: 'https://github.com/o/r/actions/runs/901' }, dispatched_at: '2026-12-10T00:00:00Z',
+      incomplete_reason: null, verdict: 'RED', red_cases: ['case-a'], flaky: [], cost_usd: 12,
+      detail: '1 red case(s)', bisect: null, created_at: '2026-12-10T00:00:00Z', updated_at: '2026-12-10T01:00:00Z',
+    });
+    git(f.seed, 'notes', '--ref=' + NOTES_REF, 'add', '-f', '-m', redNote, f.shas['1.0.3']!);
+    git(f.seed, 'push', '-q', 'origin', NOTES_REF);
+    f.refresh();
+
+    const held = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(held.ok).toBe(false);
+    if (!held.ok) {
+      expect(held.code).toBe('REFUSED');
+      expect(held.message).toContain('release gate red');
+    }
+    expect(git(f.seed, 'ls-remote', 'origin', 'refs/heads/stable').split('\t')[0]).toBe(f.shas['1.0.2']);
+
+    // Land stamped fix-forward 1.0.4 with a GREEN release-gate record -> lifts hold and advances stable from 1.0.2 to 1.0.4.
+    const fixSha = f.release('1.0.4', 'Fix-forward restores green release.');
+    const greenNote = JSON.stringify({
+      schema: 1, kind: 'release', repo_key: 'test', sha: fixSha, tree: git(f.seed, 'rev-parse', fixSha + '^{tree}'),
+      branch: 'main', stable: f.shas['1.0.2'], since: f.shas['1.0.2'], nonce: 'gate.backstop-grn2', attempts: 1,
+      run: { id: 902, url: 'https://github.com/o/r/actions/runs/902' }, dispatched_at: '2026-12-10T02:00:00Z',
+      incomplete_reason: null, verdict: 'GREEN', red_cases: [], flaky: [], cost_usd: 12,
+      detail: 'run and report green', bisect: null, created_at: '2026-12-10T02:00:00Z', updated_at: '2026-12-10T03:00:00Z',
+    });
+    git(f.seed, 'notes', '--ref=' + NOTES_REF, 'add', '-f', '-m', greenNote, fixSha);
+    git(f.seed, 'push', '-q', 'origin', NOTES_REF);
+    f.refresh();
+
+    const recovered = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(recovered.ok, JSON.stringify(recovered)).toBe(true);
+    if (!recovered.ok) return;
+    expect(recovered.plan.sha).toBe(fixSha);
+    expect(recovered.plan.version).toBe('1.0.4');
+    const promoted = cutRelease(recovered.plan, { repo: f.repo, git: f.git, gh: f.gh });
+    expect(promoted.ok, promoted.lines.join('\n')).toBe(true);
+    expect(git(f.seed, 'ls-remote', 'origin', 'refs/heads/stable').split('\t')[0]).toBe(fixSha);
+    expect(f.state.released.has('v1.0.4')).toBe(true);
+  });
+
+  test('normalizes ./ and custom changelog_fragments.dir, respects null policy, and classifies unstamped PRs above an uncut stamp as NO_RELEASE_PR', () => {
+    const f = fixture();
+    git(f.seed, 'tag', '-a', 'v1.0.2', f.shas['1.0.2']!, '-m', 'r v1.0.2');
+    git(f.seed, 'push', '-q', 'origin', 'refs/tags/v1.0.2', f.shas['1.0.2'] + ':refs/heads/stable');
+    f.state.released.add('v1.0.2');
+
+    // Policy declares custom dir "./notes.d/" with leading ./ and trailing / -> normalized cleanly.
+    fs.mkdirSync(path.join(f.seed, '.gstack'), { recursive: true });
+    fs.mkdirSync(path.join(f.seed, 'notes.d'), { recursive: true });
+    fs.writeFileSync(path.join(f.seed, '.gstack/ship-policy.json'), JSON.stringify({ changelog_fragments: { dir: './notes.d/' } }, null, 2) + '\n');
+    fs.writeFileSync(path.join(f.seed, 'notes.d/feat.md'), '---\nbump: patch\n---\n- Custom dir fragment.\n');
+    git(f.seed, 'add', '-A');
+    git(f.seed, 'commit', '-q', '-m', 'unstamped custom dir PR (#5201)');
+    git(f.seed, 'push', '-q', 'origin', 'main');
+    const customU = git(f.seed, 'rev-parse', 'HEAD');
+    f.refresh();
+
+    expect(unstampedFragments(f.git, customU, './notes.d/')).toEqual({ ok: true, files: ['notes.d/feat.md'] });
+    expect(unstampedFragments(f.git, customU, '../escape').ok).toBe(false);
+    expect(unstampedFragments(f.git, customU, ':(glob)notes.d').ok).toBe(false);
+
+    // Uncut stamp 1.0.3 is not green, so only green candidate above stable is customU (VERSION=1.0.3 == parent VERSION=1.0.3):
+    // automatic scan returns NO_RELEASE_PR (with sha=customU) so planDaily applies trigger floors cleanly instead of erroring.
+    f.state.checks[f.shas['1.0.3']!] = [{ name: REQUIRED_CHECK, status: 'completed', conclusion: 'failure' }, { name: BACKSTOP_CHECK, status: 'completed', conclusion: 'success' }];
+    const autoNoPr = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(autoNoPr.ok).toBe(false);
+    if (!autoNoPr.ok) {
+      expect(autoNoPr.code).toBe('NO_RELEASE_PR');
+      expect(autoNoPr.sha).toBe(customU);
+    }
+    const quietDay = planDaily({ repo: f.repo, git: f.git, gh: f.gh, scheduled: true, now: () => Date.parse('2026-10-21T14:00:00Z') });
+    expect(quietDay.decision).not.toBeNull();
+    expect(quietDay.decision?.action).toBe('noop');
+
+    // Explicit --ref customU still refuses fail-closed as REFUSED.
+    const refCut = planRelease({ repo: f.repo, ref: customU, git: f.git, gh: f.gh, now: pastFloor });
+    expect(refCut.ok).toBe(false);
+    if (!refCut.ok) expect(refCut.code).toBe('REFUSED');
+
+    // Policy with changelog_fragments: null disables fragment refusal (consistent with release-gate).
+    delete f.state.checks[f.shas['1.0.3']!];
+    fs.writeFileSync(path.join(f.seed, '.gstack/ship-policy.json'), JSON.stringify({ changelog_fragments: null }, null, 2) + '\n');
+    git(f.seed, 'add', '-A');
+    git(f.seed, 'commit', '-q', '-m', 'disable changelog_fragments (#5202)');
+    git(f.seed, 'push', '-q', 'origin', 'main');
+    const nullPolicySha = git(f.seed, 'rev-parse', 'HEAD');
+    f.refresh();
+    const withNullPolicy = planRelease({ repo: f.repo, git: f.git, gh: f.gh, now: pastFloor });
+    expect(withNullPolicy.ok, JSON.stringify(withNullPolicy)).toBe(true);
+    if (withNullPolicy.ok) expect(withNullPolicy.plan.sha).toBe(nullPolicySha);
+  });
+
+  test('stops scanning when a candidate is strictly behind stable', () => {
+    const f = fixture();
+    git(f.seed, 'tag', '-a', 'v1.0.3', f.shas['1.0.3']!, '-m', 'r v1.0.3');
+    git(f.seed, 'push', '-q', 'origin', 'refs/tags/v1.0.3', f.shas['1.0.3'] + ':refs/heads/stable');
+    f.state.released.add('v1.0.3');
+    f.refresh();
+
+    // Simulate a history query that yields a commit behind stable (1.0.2) without hitting 1.0.3 first.
+    const staleGit: Git = (args) => {
+      if (args[0] === 'rev-list' && args.includes('--first-parent')) return { ok: true, out: f.shas['1.0.2']! };
+      return f.git(args);
+    };
+    const res = planRelease({ repo: f.repo, git: staleGit, gh: f.gh, now: pastFloor });
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.code).toBe('NO_GREEN_COMMIT');
+      expect(res.skipped?.some(s => s.includes('stale candidate behind stable'))).toBe(true);
+    }
   });
 });

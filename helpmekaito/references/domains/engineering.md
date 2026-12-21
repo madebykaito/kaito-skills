@@ -10,8 +10,8 @@ gstack needs bun; if its skills are missing, say "run ./setup in kaito-skills" a
 |---|---|---|
 | Idea or plan before code | `office-hours` (is it worth building) | `spec` (vague intent to spec), `plan-eng-review` (architecture, tests), `plan-ceo-review` (scope; hooks), `plan-design-review` (UI before build), `autoplan` (all reviews; hooks) |
 | Testing a running site, API or CLI | `qa` (tests and fixes) | `qa-only` (report only), `browse` (drive a browser), `ios-qa`, `ios-fix` (iOS), `build-check` (checks until green) |
-| Landing a change | `review` (pre-landing review) | `gstack-ship` (user types `/gstack-ship`), `land-and-deploy` and `modernize` (user-invoked: tell the user to type the command), `document-release`, `health` (quality dashboard) |
-| Other | `retro` (weekly retrospective); `gstack` routes any gstack job not listed | `make-pdf`, `careful`, `freeze`, `guard` (all three have hooks) |
+| Landing a change | `review` (pre-landing review) | `gstack-ship` (user types `/gstack-ship`), `land-and-deploy` and `modernize` (user-invoked: tell the user to type the command), `document-release`, `health` (quality dashboard), `merge-queue` (which PRs can land next) |
+| Other | `retro` (weekly retrospective); `gstack` routes any gstack job not listed | `complexity-killer` (rank safe cuts to CI, hooks, rules, docs), `make-pdf`, `careful`, `freeze`, `guard` (all three have hooks) |
 
 A security audit has no gstack skill: audit the code directly, or use `review` for a diff.
 

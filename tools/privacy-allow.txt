@@ -20,6 +20,7 @@ alexandra.whitfield@northwindlabs.com
 alice@1.2.com
 ana@northwind.co
 attacker@evil.com
+author@example.invalid
 b@y.com
 bartholomew.fitzgerald@northwind-industries-holdings.example.com
 bob@proxy.corp
@@ -103,13 +104,16 @@ spammer@e.com
 stay@harbourhouse.example
 support@spastore.example.com
 t@example.test
+t@github.com
 terminal-bench@2.0.json
 test@test.com
 u@e.com
 user@163.com
 user@example.test
+user@github.com
 user@test.com
 worker@example.invalid
+x@github.com
 x@proxy.corp
 you@company.com
 your@email.com
