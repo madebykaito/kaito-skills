@@ -17,7 +17,7 @@ type FrameComponent = React.ComponentType<FrameProps>;
 function Phone({ src, style, hideEmpty }: FrameProps) {
   const resolved = img(src);
   return (
-    <div style={{ position: "relative", aspectRatio: FRAME_ASPECT.iphone, ...style }}>
+    <div data-export-frame="" style={{ position: "relative", aspectRatio: FRAME_ASPECT.iphone, ...style }}>
       {/* The screen layer covers the bezel's centre, so the exporter checks the
           whole mockup (its visible bezel) rather than its hidden middle. */}
       <img
@@ -55,7 +55,7 @@ function Phone({ src, style, hideEmpty }: FrameProps) {
   );
 }
 
-// Show spatial and AppGallery captures directly, without a hardware bezel.
+// Show spatial captures directly, without a hardware bezel.
 function Capture({ src, style, hideEmpty }: FrameProps) {
   const resolved = img(src);
   return (
@@ -384,7 +384,7 @@ function BezelFrame({ device, src, style, hideEmpty }: FrameProps & { device: De
         justifyContent: "center",
       }}
     >
-      <div style={{ position: "relative", width: `min(100cqw, calc(100cqh * ${g.aspect}))`, aspectRatio: `${g.aspect}` }}>
+      <div data-export-frame={g.image ? "" : undefined} style={{ position: "relative", width: `min(100cqw, calc(100cqh * ${g.aspect}))`, aspectRatio: `${g.aspect}` }}>
         {!g.image && (
           <div
             style={{
@@ -498,8 +498,6 @@ const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, FrameComponent | Recor
   iphone: Phone,
   ipad: IPad,
   visionos: Capture,
-  "harmony-phone": Capture,
-  "harmony-landscape": Capture,
   tvos: AppleTV,
   watchos: AppleWatch,
   carplay: CarPlayScreen,

@@ -22,7 +22,7 @@ allowed-tools:
 
 ## Shared preamble (load first)
 
-This skill follows gstack shared preamble `e9d45b034bd7` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/test-audit/sections/preamble.md` in full before the command below.
+This skill follows gstack shared preamble `45dd687aefbf` (Claims Need Evidence, ground rules, state root, completion status and AskUserQuestion pointer). A section or subsection here with a shared heading replaces the shared one. Unless the next line loaded that file: if your Read of that file, headed by this id, is still in context, do not read it again; otherwise Read `~/.claude/skills/gstack/test-audit/sections/preamble.md` in full before the command below.
 
 !`~/.claude/skills/gstack/bin/gstack-skill-load preamble ~/.claude/skills/gstack/test-audit/sections/preamble.md`
 
@@ -107,6 +107,17 @@ Low-value catalog (a match fails the gate unless the retention bar names the con
 Retention bar: keep a test that independently enforces a public API, protocol, config, migration, storage, security, platform, default, prompt-byte, generated-output (SKILL.md golden), package, release or architecture contract; call order when order is observable; source inspection when it is the cheapest independent guard. Never retire anything reachable from the package entrypoint (`package.json` exports/main, index re-exports). Static or slow is not a reason to delete. Skip a test carrying `gstack:test-value keep reason="<why>"` and list it as suppressed.
 
 Retirement card, complete before any edit: `test`, `detects`, `non_test_callers`, `search_command`, `stronger_proof`, `history`, `unlocks`, `validation`. Caller check for a symbol matching `^[A-Za-z_][A-Za-z0-9_]*$` (otherwise "caller check unavailable: unsupported symbol"): `git grep -n -F -w -e '<symbol>' -- . ':!test/' ':!tests/' ':!spec/' ':!**/__tests__/**' ':!**/*.test.*' ':!**/*.spec.*' ':!**/*_test.*' ':!**/test_*.py'`; record the command, exclusions and hit count. The evidence is grep-only (no re-exports, dynamic dispatch or generated code), so production code is retired only when the repo's typecheck/build or dead-code tool passes with it removed in a scratch worktree.
+
+## Stateful test guidance (advisory — no new gate)
+
+For stateful code (locks, leases, queues, retries, caches, persistence), define
+externally observable invariants and a small independent code-level reference
+model before patching or rewriting tests. Run deterministic virtual-time
+interleavings for (a) conflict + expiry, (b) cancellation + retries, (c)
+starvation under continuous traffic, and (d) restart recovery as applicable.
+Minimize failing traces into permanent regression tests (red on broken, green on
+fix). On the first repeat failure class (same invariant failing after a fix),
+stop spot fixes and switch to reference-model comparison.
 
 ## Step 1: Scope and seeds
 

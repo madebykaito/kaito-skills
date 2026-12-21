@@ -4,6 +4,36 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-21
+
+Upstream skill updates and dependency security fixes. Run `./setup` again after upgrading.
+
+### Added
+
+- Config `"native_memory": true` keeps Claude Code auto-memory on beside kaito memory. Setup then skips the import, puts back the value it turned off, and removes its `KAITO.md` pointers.
+- `taste/taste-copywriting` from taste-skill 2.6.0: plain site and UI copy written in place. Routed in the `writing` domain.
+- gstack's new `merge-queue` and `complexity-killer` skills, routed in the `engineering` domain.
+
+### Changed
+
+- gstack 1.111.0.0 to 1.113.1.0. Review rounds now continue while there is evidence instead of stopping at a fixed cap, `/autoplan` gets new flags, and the destructive-command guard blocks or asks when unsure. Kaito edits (pillars, no AI co-author trailer) are kept.
+- impeccable skill 4.13.8 to 4.13.19, engine 0.1.42 to 0.1.54.
+- hyperframes 0.10.40 to 0.10.58. Cloud upload limit is now 2 GB.
+- `taste/design-taste-frontend` 2.5.1 to 2.6.0, an upstream rewrite with a short `SKILL.md`, new tools, fonts and exemplars. The folder grows from 39 MB to 120 MB. `validate-skills.mjs` now allows the nested guide files under a skill's folder (`subskills/*/SKILL.md`) to keep their own names.
+- growth skills synced to marketingskills v2.14.64: `churn-prevention` drops the vacated FTC Click-to-Cancel rule, `competitors` drops FAQ schema advice, `copy-editing` uses placeholders instead of invented numbers.
+- app-store-screenshots synced to upstream `ce4c9a6`: Tailwind 4, languages manager, export scopes, dark mode. HarmonyOS targets and MP4 export are gone upstream.
+- `mflux` 0.24.0 to 0.25.0 for `studio/keyframes`. Without `--quantize`, mflux 0.25 picks a pre-quantized model sized to the Mac's memory.
+
+### Security
+
+- `puppeteer-core` 24.25.0 to 26.3.0 in `render-3d/couple-story` and `render-3d/in-this-town` (clears 9 high advisories each).
+- `@google-analytics/data` 4 to 7 in `mkt-open-analytics/ai-traffic-tracking` (clears 5 moderate advisories).
+- `next` 16.5.1 to 16.5.3 in the app-store-screenshots template.
+
+### Fixed
+
+- The telemetry test no longer fails after 2026-12-17: its `telemetry show` check runs on the test clock.
+
 ## [2.1.1] - 2026-12-16
 
 Patch for 2.1.0: Grok Build hooks, a telemetry closeout fix and a memory fix. Run `./setup` again after upgrading.

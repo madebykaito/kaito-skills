@@ -13,8 +13,8 @@ Python 3 standard library only. The engines are external programs in MFLUX_BIN_D
   ffmpeg (FFMPEG_BIN or PATH)      scale, crop, contact sheet, grain and tone curve
   a python with dlib (LIKENESS_PYTHON) likeness score, optional
 
-CLI names and flags were read from mflux-community/mflux at tag v.0.24.0 (pyproject.toml scripts,
-src/mflux/cli/parser/parsers.py and each command's build_parser) on 2026-12-12.
+CLI names and flags were read from mflux-community/mflux at tag v.0.25.0 (pyproject.toml scripts,
+src/mflux/cli/parser/parsers.py and each command's build_parser) on 2026-12-21.
 
 Exit codes: 0 ok, 1 error, 2 usage, 3 refused, 4 engine or tool not found.
 """
@@ -36,7 +36,7 @@ import tempfile
 import time
 import zipfile
 
-MFLUX_PIN = "0.24.0"
+MFLUX_PIN = "0.25.0"
 LOCK_DEFAULT = "/tmp/kaito-heavy.lock"
 LOCK_TIMEOUT_DEFAULT = 3600.0
 STYLE_CAP = 900
@@ -974,7 +974,7 @@ def cmd_takes(a):
                             negative=built["negative"])
             note(f"{sid}: {n} takes with {p['key']} ({p['job']}) at {gw}x{gh}")
             out, secs = run_heavy(cmd, a.timeout or max(1800, 900 * n), wait)
-            # mflux 0.24 appends "_seed_{seed}" to the output stem when it gets more than one seed
+            # mflux 0.25 appends "_seed_{seed}" to the output stem when it gets more than one seed
             # (cli/parser/parsers.py), so two seeds write still-5_seed_5.png, not still-5.png.
             made = [os.path.join(stage, f"still-{s}_seed_{s}.png" if len(seeds) > 1 else f"still-{s}.png") for s in seeds]
             lost = [m for m in made if not os.path.isfile(m)]
@@ -1455,7 +1455,7 @@ def lora_targets(model, rank, targets_file):
         return [dict(x, rank=rank) for x in t]
     if model != "z-image-turbo":
         raise Fail(f"no built-in LoRA targets for {model}: pass --targets FILE (the lora_layers.targets list)", 2)
-    # From mflux v.0.24.0 src/mflux/models/common/training/_example/train.json
+    # From mflux v.0.25.0 src/mflux/models/common/training/_example/train.json
     t = [{"module_path": m, "blocks": {"start": 0, "end": 30}, "rank": rank} for m in ZIMAGE_TARGETS]
     t += [{"module_path": "cap_embedder.1", "rank": rank}, {"module_path": "all_final_layer.2-1.linear", "rank": rank}]
     return t

@@ -55,7 +55,7 @@ test_outcome_retries_and_correction() {
   echo "$out" | grep -q '^route: session s-9 seq 1 skill helpmekaito tier session (direct)$' || { echo "$out"; exit 1; }
   echo "$out" | grep -q '^end: session s-9 seq 1 done' || { echo "$out"; exit 1; }
   assert_eq "$(js 'r.filter((e) => e.sid === "s-9").map((e) => e.t + (e.direct ? "!" : "")).join(",")')" 'route!,end' direct_route
-  mem telemetry show | grep -q 'helpmekaito' || { mem telemetry show; exit 1; }
+  at 2026-12-10T10:05:00Z telemetry show | grep -q 'helpmekaito' || { at 2026-12-10T10:05:00Z telemetry show; exit 1; }
 }
 
 test_tokens_from_a_claude_log() {

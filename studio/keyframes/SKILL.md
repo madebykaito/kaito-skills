@@ -8,7 +8,7 @@ pillars: [entities]
 
 Local stills for Reel shots and posts. One script, `scripts/keyframes.py`, Python 3 standard library only. The models run as external mflux programs. Run it as `python3 <store>/keyframes/scripts/keyframes.py <command>`. `<store>` is `~/.kaito/store`.
 
-Install: `uv tool install mflux==0.24.0`, and ffmpeg (`brew install ffmpeg`). Then run `doctor`.
+Install: `uv tool install mflux==0.25.0`, and ffmpeg (`brew install ffmpeg`). Then run `doctor`.
 
 ## The project flow: takes, judge, finish
 
@@ -144,7 +144,7 @@ keyframes.py doctor          # key=value lines
 keyframes.py doctor --json
 ```
 
-It prints which engines are found, the installed mflux version against the pinned 0.24.0 (with a warning when they differ), whether each engine still accepts the flags this script passes (read from `mflux-capabilities`), which weights are in the Hugging Face cache, ffmpeg, free and total memory, the heavy lock and the job routes. Exit 4 when an engine a job needs is missing.
+It prints which engines are found, the installed mflux version against the pinned 0.25.0 (with a warning when they differ), whether each engine still accepts the flags this script passes (read from `mflux-capabilities`), which weights are in the Hugging Face cache, ffmpeg, free and total memory, the heavy lock and the job routes. Exit 4 when an engine a job needs is missing.
 
 ## Before you run
 
@@ -155,13 +155,14 @@ It prints which engines are found, the installed mflux version against the pinne
 
 ## Verified against upstream
 
-Read from `mflux-community/mflux` at tag `v.0.24.0` (released 2026-10-27) on 2026-12-12:
+Read from `mflux-community/mflux` at tag `v.0.25.0` (released 2026-12-18) on 2026-12-21:
 
 - Command names from `pyproject.toml` `[project.scripts]`: every engine above, plus `mflux-train`, `mflux-capabilities`.
-- Shared flags from `src/mflux/cli/parser/parsers.py`: `--model`, `--prompt`, `--seed` (several values; `--output` takes `{seed}`), `--width`, `--height`, `--steps`, `--guidance`, `--quantize` (3, 4, 5, 6, 8), `--low-ram`, `--vae-tiling`, `--compute-precision`, `--lora PATH [SCALE]`, `--image-paths`, `--negative-prompt`, `--output`.
+- Shared flags from `src/mflux/cli/parser/parsers.py`: `--model`, `--prompt`, `--seed` (several values; `--output` takes `{seed}`), `--width`, `--height`, `--steps`, `--guidance`, `--quantize` (3, 4, 5, 6, 8, 16, bf16, none), `--low-ram`, `--vae-tiling`, `--compute-precision`, `--lora PATH [SCALE]`, `--image-paths`, `--negative-prompt`, `--output`.
 - Per command, from each `build_parser`: Krea 2 has no `--compute-precision`; FLUX 3 and FLUX.2 refuse `--negative-prompt`; Z-Image Turbo ignores guidance and negative prompts; FLUX 3 edit takes 1 to 10 references; SeedVR2 takes `--image-path`, `--resolution` (short edge or `2x`), `--softness`, `--seed`.
 - Default steps from `src/mflux/cli/defaults/defaults.py`. Repos from `src/mflux/models/common/config/model_config.py`.
 - `mflux-train --config FILE [--dry-run]` and the config format from `src/mflux/models/common/training/_example/train.json`.
+- Changed in 0.25: without `--quantize` an engine loads the mflux-community pre-quantized repo that fits the Mac's memory (q3 below 16 GB, bf16 from 64 GB), unless the upstream weights are cached. Routes with no quantize level (`final_quantize: null`) can so run quantized on a smaller Mac. Set an explicit level in the override file to pin it.
 - Not exposed: Z-Image Turbo has no shift flag. The mflux help says `--compute-precision float16` gains little or nothing on M4 and M5, so it is off by default.
 - Not verified: the Qwen-Image-2.1 aspect sizes (taken from the Qwen-Image 1 card), the FLUX.2 reference limit, and the memory estimates. All are in the override file's reach. `doctor` checks the flags on the installed version.
 
