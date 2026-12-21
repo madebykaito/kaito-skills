@@ -233,7 +233,7 @@ if name == "mflux-capabilities":
     cmds = [{"command": c, "coverage": "full", "options": [{"flag": o, "status": "honored"} for o in common if o != drop]}
             for c in ["mflux-generate-z-image-turbo", "mflux-generate-flux3", "mflux-generate-flux3-edit", "mflux-generate-qwen-2.1",
                       "mflux-generate-krea2", "mflux-generate-flux2", "mflux-generate-flux2-edit", "mflux-upscale-seedvr2"]]
-    print(json.dumps({"schema_version": 1, "mflux_version": os.environ.get("FAKE_MFLUX_VERSION", "0.24.0"), "commands": cmds}))
+    print(json.dumps({"schema_version": 1, "mflux_version": os.environ.get("FAKE_MFLUX_VERSION", "0.25.0"), "commands": cmds}))
     sys.exit(0)
 if "--dry-run" not in args and not os.path.isdir(os.environ.get("KAITO_HEAVY_LOCK", "/tmp/kaito-heavy.lock")):
     sys.exit("heavy lock missing")
@@ -245,7 +245,7 @@ if name == "mflux-train":
         z.writestr("0000015_adapter.safetensors", b"lora"); z.writestr("0000015_optimizer.safetensors", b"opt")
     sys.exit(0)
 out = val("--output"); seeds = val("--seed", True) or ["42"]
-if len(seeds) > 1:  # mflux 0.24 appends _seed_{seed} to the stem for a multi-seed run
+if len(seeds) > 1:  # mflux 0.25 appends _seed_{seed} to the stem for a multi-seed run
     stem, ext = os.path.splitext(out); out = stem + "_seed_{seed}" + ext
 for s in seeds:
     write(out.format(seed=s) if "{seed}" in out else out)
@@ -483,7 +483,7 @@ test_doctor_output() {
   # a refused gated download leaves only README.md: that is not cached
   mkdir -p "$HF_HUB_CACHE/models--Qwen--Qwen-Image-2.1/snapshots/def"; printf r > "$HF_HUB_CACHE/models--Qwen--Qwen-Image-2.1/snapshots/def/README.md"
   kf doctor > "$E/out" 2> "$E/err" || { cat "$E/out" "$E/err"; exit 1; }
-  for l in mflux_pin=0.24.0 mflux_version=0.24.0 mflux_version_ok=yes bin.mflux-generate-flux3=found bin.mflux-train=found \
+  for l in mflux_pin=0.25.0 mflux_version=0.25.0 mflux_version_ok=yes bin.mflux-generate-flux3=found bin.mflux-train=found \
            flags.mflux-generate-z-image-turbo=ok flags.mflux-generate-flux3-edit=ok weights.Tongyi-MAI/Z-Image-Turbo=cached \
            weights.Qwen/Qwen-Image-2.1=missing lock=free override=none job.people=z-image-turbo "ffmpeg=$FFMPEG_BIN"; do
     grep -qx "$l" "$E/out" || { echo "missing line $l"; cat "$E/out"; exit 1; }
@@ -491,8 +491,8 @@ test_doctor_output() {
   grep -q "^free_gb=" "$E/out" || exit 1
   kf doctor --json > "$E/d.json" || exit 1
   assert_eq "$(json "$E/d.json" weights.Tongyi-MAI/Z-Image-Turbo)" True json
-  FAKE_MFLUX_VERSION=0.25.0 FAKE_DROP_FLAG=--quantize kf doctor > "$E/out" 2> "$E/err" || exit 1
-  grep -qx "mflux_version_ok=no" "$E/out" && grep -q "pinned to 0.24.0" "$E/err" || { cat "$E/out" "$E/err"; exit 1; }
+  FAKE_MFLUX_VERSION=0.26.0 FAKE_DROP_FLAG=--quantize kf doctor > "$E/out" 2> "$E/err" || exit 1
+  grep -qx "mflux_version_ok=no" "$E/out" && grep -q "pinned to 0.25.0" "$E/err" || { cat "$E/out" "$E/err"; exit 1; }
   grep -qx "flags.mflux-generate-krea2=missing:--quantize" "$E/out" || { cat "$E/out"; exit 1; }
   mkdir "$KAITO_HEAVY_LOCK"; kf doctor | grep -qx "lock=held" || exit 1; rmdir "$KAITO_HEAVY_LOCK"
   # a missing engine that no job uses is reported but not fatal; one a job needs is exit 4
