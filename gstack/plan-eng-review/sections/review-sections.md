@@ -390,6 +390,13 @@ For one fixed approved contract, coverage choices vary implementation or proof
 depth. Apply the preamble's Completeness scores or kind-note accordingly.
 Test-review scores rate existing/proposed tests, not answer status.
 
+**Move fast where you can recover (ETHOS.md §11):** At existing decision points, ask: *can you undo the harm to the user, not just revert the code?*
+- **Reversible speed:** Ship faster for bounded, detectable, genuinely reversible behavior bugs when the time saved warrants it instead of adding speculative ceremony.
+- **Irreversible protection:** Prevent catastrophic data loss, privacy, or security harm before shipping — a fast patch cannot unpublish a document or recover erased history.
+- **Epistemic discipline:** Unknown reversibility is not evidence (unproven != reversible); verify rollback, backups, and external side effects before treating harm as reversible.
+- **Plain English, controls intact:** Explain user consequences in plain English (no internal jargon or acronyms on owner cards) and preserve human decisions, existing mandatory controls, and requirements — no new gate and no skipping required approvals.
+- **In engineering review:** Weigh option risk, proof depth, and scope recommendations by user-harm reversibility without inventing new gates or dropping required coverage.
+
 **Audit the commitments.** Build a separate **comparison grid** for the whole
 brief. Give every selectable
 behavior, approach, guarantee or bound a row. Show its concrete current value,
@@ -750,6 +757,17 @@ Use Decision procedure for new/reopened extraction choices; scope approval does 
 For shared-code changes, audit existing/missing shared-contract tests (behavior,
 errors, side effects, boundaries) and each migrated caller's integration/differences.
 Rejected extractions still need coverage for real duplicated-code defects.
+
+**Stateful systems (advisory — no new gate):** When the plan changes stateful
+code (locks, leases, queues, retries, caches, workflows, or persisted state),
+require the plan to define externally observable invariants and a small
+independent code-level reference model before patching, plan deterministic
+virtual-time interleavings covering (a) conflict + expiry, (b) cancellation +
+retries, (c) starvation under continuous traffic, and (d) restart recovery as
+applicable, minimize failing traces into permanent regression tests that fail on
+broken behavior and pass on the fix, and switch from spot fixes to comparing
+against the reference model on the first repeat failure class (the same
+invariant failing again after a fix).
 
 Coverage goal: every changed behavior is protected by a test that would catch a real regression. Test count is not a goal. Identify the tests each planned codepath needs. Add required proof for an exact approved behavior without asking again; take new policies or optional verification depth through the decision gate before treating their tests as accepted work. Review the requirements here; do not build the proposed tests.
 
@@ -1296,7 +1314,7 @@ must pass steps 1–4 again.
    failures use the write policy's recovery.
 4. **Publish.** Display the Review Readiness Dashboard, then present the saved
    Completion summary to the user.
-5. **Choose navigation.** Use Next Steps — Review Chaining; wait for its answer.
+5. **Choose navigation.** Use Next Steps — Review Chaining; when it asks a question, wait for its answer.
    A substantive change follows
    **Recovery routing → Late change or missing work** before navigation resumes.
 6. **Finish.** Run Learning hooks, including gated Brain Calibration Write-Back;
@@ -1611,24 +1629,39 @@ explicitly, never as CLEAR. Display a fresh `clean` result as CLEAR and
 
 ## Next Steps — Review Chaining
 
-In finish step 5, offer applicable routes from the published dashboard:
+**Filter by installed availability first.** Check your available-skills list
+before recommending or offering any next skill — never offer to run a skill that
+is not installed (for example, `/plan-design-review` is in the opt-in `design`
+pack and is absent on a default Core-10 install). When UI scope is present and
+`/plan-design-review` is not installed, omit it from the options and note how to
+add it without replacing saved packs:
+`./setup --add-include plan-design-review`.
+
+In finish step 5, offer only applicable, installed routes from the published
+dashboard (omit any uninstalled skill and re-letter remaining options cleanly):
 - **A) Run /plan-design-review:** unreviewed UI scope (frontend, CSS, views or
-  interactions in the diagram/findings).
+  interactions in the diagram/findings), only when `/plan-design-review` is
+  installed (otherwise omit and note `./setup --add-include plan-design-review`).
 - **B) Run /plan-ceo-review:** optionally, an unreviewed significant product change
   (new user-facing features, changed direction or substantial scope expansion).
 - **C) Ready to implement — run /gstack-ship when done**
 
 Flag stale CEO/design reviews from contradictory assumptions or significant commit
-drift. If no further review is needed or `skip_eng_review: true`, state
+drift. If no further installed review is needed or `skip_eng_review: true`, state
 "All relevant reviews complete. Run /gstack-ship when ready."
 
-AskUserQuestion with only the applicable options. This is **navigation only**:
+When at least 2 applicable, installed options remain, call AskUserQuestion with
+only those options. When fewer than 2 options remain (for example, only "Ready
+to implement" after omitting uninstalled or completed reviews), skip
+AskUserQuestion (native questions require 2–4 options), state the completion line
+above, and continue directly to the "Ready to implement" handoff below. This is
+**navigation only**:
 copy the working plan's task prerequisites, dependencies and execution order
 without adding or strengthening them in the question or descriptions. A test
 required before editing one function does not make every independent lane wait.
 A next-step answer approves no implementation change.
 
-When the user chooses C: **Implementation model:** relay model/source from `"$HOME/.claude/skills/gstack/bin/gstack-models" resolve --role implementation --provider anthropic`. gstack cannot change this session. Recommend only; no spawn or config edits unless asked. On error, relay its repair, not a model. [Policy setup](https://github.com/garrytan/gstack/blob/main/docs/model-policy.md).
+When the user chooses "Ready to implement" (option C, or the re-lettered option when a prior option is omitted): **Implementation model:** relay model/source from `"$HOME/.claude/skills/gstack/bin/gstack-models" resolve --role implementation --provider anthropic`. gstack cannot change this session. Recommend only; no spawn or config edits unless asked. On error, relay its repair, not a model. [Policy setup](https://github.com/garrytan/gstack/blob/main/docs/model-policy.md).
 
 ## Learning hooks
 

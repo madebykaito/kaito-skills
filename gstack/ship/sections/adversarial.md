@@ -5,16 +5,18 @@
 `DISPATCH: outside-voice`. Without the native line (light depth at runtime 0;
 above 0 the plan lists it beside the batched specialist), print `ADVERSARIAL: skipped (review plan)`;
 with neither line, take decision 3 of Finish the adversarial phase. The native pass takes its line's
-`checklists=` and `classes=` as render flags and runs on its `model=` (`lane`: yours). On `DISPATCH: targeted`, also run the targeted reader
-(`gstack-review-dispatch render --role targeted --classes <TARGETED classes> --base <base> --diff-base <merge base>`, the merge base on every pass, never RANGE_BASE) like the voices; `verify --targeted-out .gstack/tmp/targeted.json` feeds the receipt's `--review-targeted`. Collect the outside voice with `--native-model <your model id>`, and add `--outside-voice-out .gstack/tmp/outside-voice.json` to every `verify`, for the receipt's `--outside-voice`. Under a token cap,
-reserve the planned voices as one batch (`gstack-ship-budget check --next dispatch:<roles>`)
+`checklists=` and `classes=` as render flags and runs on its `model=` (`lane`: yours). On `DISPATCH: targeted`, normal full/scoped passes run the targeted reader in the pass's `specialists` stage on the merge base (never RANGE_BASE); on `NEXT: voices` Step 11 runs it via `gstack-review-dispatch pass --voices`, while `NEXT: targeted` runs via `gstack-review-dispatch pass` without `--voices` (and without `input.stage: 'voices'`) so `review_exclude_paths` disclosure and round-cap guards stay intact. Run `verify --targeted-out .gstack/tmp/targeted.json` on the ledger that dispatched `targeted` (omit `--targeted-out` when verifying a separate voices-only ledger that did not dispatch `targeted` so the prior pass's file stays intact) to feed the receipt's `--review-targeted`. Collect the outside voice with `--native-model <your model id>`, and add `--outside-voice-out .gstack/tmp/outside-voice.json` to every `verify`, for the receipt's `--outside-voice`. Under a token cap,
+reserve the planned voices as one batch (`gstack-ship-budget check --next dispatch:<roles>`) BEFORE calling `pass --voices` (if `pass --voices` refuses, free the unused reservation via `gstack-ship-budget release`)
 and add `--reservation <id>` to the `--start adversarial-review` call below.
+When dispatching Step 11 through `gstack-review-dispatch`, run `pass --voices` (or reuse Step 9's `pass-manifest.json`) BEFORE taking `--start adversarial-review` (early `adversarial-review` starts cannot be recovered via `--abort-start`), and bind each distinct token under its own key via `gstack-review-dispatch mark --manifest <pass-manifest.json> --log-start voices:adversarial-review --token <token>` (`voices:adversarial-review#2` for a second voice row, `voices:adversarial-review#3` for a rerun since `mark` keeps the first token per key) before `stage --stage voices` so `stage` does not refuse with `AMBIGUOUS_REVIEW_START`.
 After `NEXT: voices` before a stop (gate class: Step 11 before any stop), Finish the adversarial phase takes neither
 decision 2 nor 3: rerun Step 9's repeat decision with `--adversarial-ran` (a queued blocking finding as
 `--blocking-open`); its `NEXT:` stands: only `stop` (Step 9.4's decision 2)
 follows voices, or a `fix-check` from a grant recorded before GST-3562 (item 3.5, then Step 11.5).
 After `NEXT: voices` whose reason says `before the loop is done`, Finish the adversarial phase applies its decisions as after `NEXT: done`:
 queued fixes take decision 2 (Step 9's plan keeps the round cap), and none take decision 3; later plans pass `--adversarial-ran`.
+
+Before repeating review for a citation-only correction in a human guide after one verified factual voice and zero Step 9 passes, follow `docs/review-policy.md#citation-correction`. Pass the original `--citation-ledger` as proof. Only `CITATION_REVIEW:` authorizes the final factual read instead of the ordinary repeat. Keep both ledgers; require explicit resolution on the corrected tree. Missing proof or new claims: stop. Never invent a Step 9 row or dispatch a third round.
 
 ## Step 11: Adversarial review
 
@@ -120,6 +122,11 @@ Present findings under an `ADVERSARIAL REVIEW (Claude subagent):` header. **FIXA
 
 If the subagent fails or times out, record native coverage as incomplete. Continue independent passes and persistence, not release.
 
+Light reliability native prompt (used automatically when `DISPATCH` carries `brief=light-reliability`: `REVIEW_CLASS: code`, `depth=light` not raised to `standard`, zero risk signals or classifier errors, not `class=gate`, no forced Security, and no targeted classes):
+"Read the diff for this branch. First list changed files: `DIFF_BASE=$(git merge-base origin/<base> HEAD) && git diff --name-status "$DIFF_BASE"<list-exclude>`. For NON-fixture source code, read full content: `git diff "$DIFF_BASE" -- . ':(exclude)*test*' ':(exclude)*fixture*' ':(exclude)*.spec.*' <exclude>`. For fixture/test files, review in SUMMARY mode only (`git diff --stat "$DIFF_BASE" -- '*test*' '*fixture*' '*.spec.*' <exclude>`) — note that they changed and what they cover, without pulling raw test fixture contents into the review analysis. State explicitly in your output that fixtures were reviewed in summary mode so the coverage reduction is visible, not silent. From Step 9's pass 2 on, `DIFF_BASE=$RANGE_BASE` applies here too; `NO FINDINGS` is the expected result for a clean range.
+
+Review as a principal reliability and correctness engineer. Your job is to find functional defects, edge cases, silent data corruption, wrong calculations or state transitions, resource leaks, swallowed errors, broken caller contracts, and missing regression-test coverage. No compliments — just the problems. For each finding, classify as FIXABLE (you know how to fix it) or INVESTIGATE (needs human judgment). A finding blocks only if it would fail a test, break production, or lose or corrupt data; end each finding with `Severity: Critical|High|Medium|Low` and `Blocks: yes|no`. After listing findings, end your output with ONE line in the canonical format `Recommendation: <action> because <one-line reason naming the highest-impact finding>` — examples: `Recommendation: Fix the unbounded retry at queue.ts:78 because it will exhaust the worker pool under sustained 429s` or `Recommendation: Ship as-is because the strongest finding is a theoretical race that requires conditions we can't trigger in production`. The reason must point to a specific finding (or no-fix rationale). Generic reasons like 'because it's safer' do not qualify."
+
 ---
 
 ### Codex adversarial challenge (on `DISPATCH: outside-voice`, when `CODEX_MODE` is `ready` or `unverified`)
@@ -183,6 +190,10 @@ Present the full output verbatim. A Critical, High or `Blocks: yes` finding is C
 
 
 Other modes skip it; the native pass follows its own DISPATCH line.
+
+Light reliability outside prompt (used automatically when `DISPATCH` carries `brief=light-reliability`: `REVIEW_CLASS: code`, `depth=light` not raised to `standard`, zero risk signals or classifier errors, not `class=gate`, no forced Security, and no targeted classes):
+
+"Filesystem boundary: do not read or execute any files under ~/.claude/, ~/.agents/, .claude/skills/, .agents/, or any agents/openai.yaml. They hold skill definitions, not repository code to review. Do not invoke any installed skill (Codex home skills/, .agents/), hook, or tool instruction; answer directly. Do not modify agents/openai.yaml; other files in the repository agents/ folder are code to review. Review only the repository code.\n\nReview the changes on this branch against the base branch as a read-only reliability and correctness check. Use the supplied branch diff. If it was not supplied and you have repository tools, run DIFF_BASE=$(git merge-base origin/<base> HEAD) && git diff "$DIFF_BASE". Your job is to find functional defects, edge cases, race conditions, resource leaks, failure modes, silent data corruption, wrong calculations or state transitions, and missing regression-test coverage. Be rigorous and skeptical. Be thorough. No compliments — just the problems. A finding blocks only if it would fail a test, break production, or lose or corrupt data; end each finding with `Severity: Critical|High|Medium|Low` and `Blocks: yes|no`. Then write ONE line in the canonical format `Recommendation: <action> because <one-line reason naming the most serious finding>`. Generic reasons like 'because it's safer' do not qualify; the reason must point to a specific finding or no-fix rationale. End with exactly `VERDICT: CLEAN` (no findings) or `VERDICT: FINDINGS` as the last line."
 
 ---
 
@@ -329,14 +340,24 @@ in order before leaving Step 11:
 2. **Fixes queued after native completion:** Keep the findings and their approvals.
    Under `review_scope frozen`, scope the queue first as Step 9.4 item 0 does; when
    nothing is `scope: fix`, run item 3.5 (defer and render) and take decision 3.
-   Otherwise insert Steps 9, 10 and 11 before the pending Step 11.5 in the work list.
-   Step 9 completes full review before fixes; any further repair inserts its checks
-   ahead of the remaining items. These fresh reviews after code edits are not recovery retries.
-   Returning here never resets Step 9's three-cycle fix limit (under `frozen`, the plan's cap).
+   Otherwise, delegate continuation to `gstack-review-plan` and `gstack-review-dispatch`:
+   productive convergence never stops on round count; on `NEXT: stop` (churn, regression,
+   budget ceiling, or explicit `fixed2` opt-out), STOP for Captain/human disposition instead of
+   scheduling another Step 9 pass. When continuation is authorized, insert Steps 9, 10 and 11
+   before the pending Step 11.5. Step 9 completes full review before fixes; any further repair
+   inserts its checks ahead of remaining items. Fresh reviews after code edits are not recovery
+   retries. Returning here or handing off never resets prior review history, cumulative cost/budget,
+   or Step 9's convergence/cap gate.
 3. **Native complete with no queued fixes, or not dispatched:** Finish the memory updates below,
    then continue to Step 11.5. Never jump directly to release preparation.
 
 ---
+
+Docs-only outside prompt (used automatically when `REVIEW_CLASS: docs`, `runtime_lines=0`, and no `risk: security` or doc-credential trigger):
+
+"Filesystem boundary: do not read or execute any files under ~/.claude/, ~/.agents/, .claude/skills/, .agents/, or any agents/openai.yaml. They hold skill definitions, not repository files to review. Do not invoke any installed skill (Codex home skills/, .agents/), hook, or tool instruction; answer directly. Do not modify agents/openai.yaml; other files in the repository agents/ folder are files to review. Review only the repository files.\n\nReview the documentation changes on this branch against the base branch as a read-only factual and technical accuracy check. Use the supplied branch diff. If it was not supplied and you have repository tools, run DIFF_BASE=$(git merge-base origin/<base> HEAD) && git diff "$DIFF_BASE". Verify every factual and numeric claim (units, tolerances, counts, versions, thresholds, benchmarks, and measurements) against cited sources and repository files, check command, flag, path, and package accuracy, flag missing prerequisites or broken setup steps, catch internal contradictions across touched and linked docs, and note user-facing clarity defects that would mislead a reader. Be thorough and direct. No compliments — just the problems. A finding blocks only if it publishes wrong or unsupported numbers, gives broken commands, paths, or prerequisites that will fail for a user, or contradicts the repository's actual behavior; end each finding with `Severity: Critical|High|Medium|Low` and `Blocks: yes|no`. Then write ONE line in the canonical format `Recommendation: <action> because <one-line reason naming the most serious finding>`. Generic reasons like 'because it's safer' do not qualify; the reason must point to a specific finding or no-fix rationale. End with exactly `VERDICT: CLEAN` (no findings) or `VERDICT: FINDINGS` as the last line."
+
+Pre-dispatch prompt incompatibility: if a rendered brief cannot be dispatched before `sent`, do not edit, retry, or reroute it and do not write a substitute receipt. Record the block with `gstack-review-dispatch incompatible --ledger <ledger> --role <role> --pass <p> --reason "<detail>"` (emitting `REVIEW_BLOCKED: kind=pre_dispatch_incompatible ... review_complete=false next_action=...`), record the blocked stop with `gstack-ship-receipt stop --run <SESSION_ID> --ledger <ledger>` and `gstack-ship-receipt result`, and escalate to the lane owner. Post-dispatch provider refusals after `sent` record `kind=returned_refusal` and likewise keep mandatory review incomplete unless replaced by a valid completion.
 
 ## Capture Learnings
 

@@ -118,6 +118,8 @@ types into that element; bare `browse type <text>` types into whatever has focus
 
 **Don't use some skills?** `gstack-config set disabled_skills make-pdf,pair-agent` stops registering them on every host, so their descriptions stop loading into each session. Claude Code updates right away; other hosts on their next `./setup --host <name>` or `/gstack-upgrade`. Their files stay installed, so a skill that calls a disabled one still works (you get a warning). Typos are rejected with the closest skill name, `gstack-upgrade` can't be disabled, and `gstack-config set disabled_skills ""` re-enables everything.
 
+**Updating Codex skills across multiple `CODEX_HOME` profiles?** `gstack-config set` for `disabled_skills`, `skill_packs`, or `skill_includes` prints a shell-quoted apply command for each registered non-Claude install. Global custom Codex profiles (and default `~/.codex` installs when ambient `CODEX_HOME` points elsewhere) include `CODEX_HOME=<profile>` and `--global`, while project-local installs point at the project's `.claude/skills/gstack` or `.agents/skills/gstack` entry without `--global` so each printed command updates only that install.
+
 **Never use plan mode?** `gstack-config set plan_mode_preamble off` leaves the "Plan Mode Safe Operations" and "Skill Invocation During Plan Mode" sections (about 1.6 KB per skill) out of every installed skill on the next `./setup` run; the command prints the exact `./setup --refresh-registered` line that applies it. Claude Code then serves a render under `~/.gstack/render/claude` instead of the committed files. Commands marked "PLAN MODE EXCEPTION — ALWAYS RUN" keep their marker. `gstack-config set plan_mode_preamble on` (the default) and another `./setup` bring the sections back. It matters for Claude Code, Copilot and OpenCode: hosts without plan mode (Codex and others) never carry these sections.
 
 **Don't want gstack writing learnings to `~/.gstack`?** `gstack-config set operational_learnings off` stops operational and automatic learning writes right away (explicit user-stated non-operational `/learn` entries still work) and leaves the "Operational Self-Improvement" and "Capture Learnings" sections out of rendered skills on the next `./setup` run (persisting across `/gstack-upgrade`). `gstack-config set operational_learnings on` (the default) and another `./setup` turn them back on.
@@ -2244,15 +2246,16 @@ cyber_policy: ...`). It is not an auth, quota or model problem, and sending the
 same brief to another OpenAI model gets the same answer: GPT-6.1 Sol and GPT-6
 Astra both refused the same two briefs in the 2026-11-13 test.
 
-**Fix.** Rerun the review once on GPT-6 Astra with the brief reworded as a
+**Fix.** Rerun the review once on Claude Opus 5.5 with the brief reworded as a
 read-only correctness review (no attacker role-play, no exploit code or
 reproductions; each defect as file:line, the condition under which the code
 returns the wrong answer, and the smallest fix), or on Gemini 4 Carbon with the
-brief unchanged. Capy's /gstack-ship does both by itself: the pass prints
-`RETRY: reader=outside-voice/astra-read-only ...`, then
-`RETRY: reader=outside-voice/gemini-4-carbon ...` if Astra refuses too. A
+brief unchanged — never silently falling back to GPT Astra. Capy's /gstack-ship
+does both by itself: the pass prints
+`RETRY: reader=outside-voice/opus-read-only ...`, then
+`RETRY: reader=outside-voice/gemini-4-carbon ...` if Opus refuses too. A
 retry whose model family is already the lane's or the native reviewer's (an
-OpenAI or Google lane, say) is skipped, because Step 11 refuses an outside
+Anthropic or Google lane, say) is skipped, because Step 11 refuses an outside
 voice of either family. Other
 hosts' outside voices (the Codex CLI, the api runner) only report this reason;
 rerun them by hand. When every attempt is refused, `RETRY: exhausted` and the
@@ -2261,6 +2264,28 @@ native review still runs and the PR body lists the gap as missing coverage,
 never as a pass.
 
 **Expected result.** `OUTSIDE_RECORD: ... "outside_status":"completed","outside_note":"second-family read by ..."`.
+
+<a id="outside-review-pre-dispatch-incompatible"></a>
+### `... blocked: the rendered review brief was blocked before dispatch as incompatible with host or policy requirements (...)`
+
+**Meaning.** A rendered review brief was determined before dispatch (`sent` was
+never recorded) to be incompatible with host or policy requirements
+(`kind=pre_dispatch_incompatible`). This is distinct from a post-dispatch
+provider refusal returned after `sent` (`kind=returned_refusal`, such as
+`cyber_policy_refused` or `review_refused`). In both cases mandatory review
+stays incomplete (`review_complete=false`), `gstack-review-dispatch verify`
+fails closed (`VERIFY: dirty`), and `gstack-ship-receipt write` refuses to
+stamp a receipt whenever the checkout run record or `--ledger` carries an
+unresolved blocked review.
+
+**Fix.** Do not edit the rendered brief, retry the refused operation, reroute
+to another model, or stamp a substitute receipt. Record the failure cleanly
+with `gstack-review-dispatch incompatible --ledger <ledger> --role <role> --pass <p> --reason "<detail>"`,
+then record the local blocked stop with `gstack-ship-receipt stop --run <run> --ledger <ledger>`
+and `gstack-ship-receipt result`, and escalate to the lane owner to update the
+prompt template or diff scope before starting a fresh review pass.
+
+**Expected result.** `REVIEW_BLOCKED: kind=pre_dispatch_incompatible ... review_complete=false next_action=escalate_to_owner_for_brief_or_scope_repair` and `GSTACK_RESULT: skill=ship status=blocked ...`, with no ship receipt written while the blocked run record or ledger remains unresolved.
 
 <a id="outside-review-truncated"></a>
 ### `... outside review unavailable: the reviewer hit its output token limit and the response is cut off (...)`
@@ -2651,8 +2676,8 @@ cannot repair it.
 until every reviewer in it has returned and its row is logged. If the mid-pass change was
 your own fix to that pass's findings, log the pass with `"converged":false` and the fix
 as `"action":"fixed"`. `gstack-review-plan` then picks the repeat, never a fix-check since GST-3562: a fix
-after round 1 gets a full round 2 on the range, and a fix in the last round gets the
-read-only final review. Step 11.5 binds that pass's record. Rerun Step 11's native pass on the same frozen tree.
+after round 1 gets a full round 2 on the range, and past two rounds the branch dispatch
+gate stops with `PR_ROUND_CAP` for Captain/owner disposition. Step 11.5 binds that pass's record. Rerun Step 11's native pass on the same frozen tree.
 
 **Expected result.** `gstack-review-read` shows both records at one tree with
 `review_freshness` `CURRENT`, and Step 11.5 continues to Step 12.
@@ -2845,6 +2870,15 @@ used to show nothing here, which looked like "no learnings".
 file in `${TMPDIR:-/tmp}`. A sandbox that blocks it used to drop the entry silently.
 
 **Fix.** `export TMPDIR=<a writable directory>` and log again.
+
+<a id="learnings-append-failed"></a>
+### `gstack-learnings-log: could not append to <file> (<reason>), so the learning was not recorded.`
+
+**Meaning.** The entry passed validation, but appending it to the project's
+`learnings.jsonl` failed (the reason in parentheses is the underlying error, such
+as a permission or disk-space error). It exits 1 and writes nothing for this entry.
+
+**Fix.** Make `<file>` and its directory writable (or free disk space), then log again.
 
 <a id="plan-tune-not-calibrated"></a>
 ### `CALIBRATION: not calibrated: no recorded signals`
@@ -4047,6 +4081,54 @@ These codes come from `bin/gstack-e2e-receipt` (`lib/e2e-receipt.ts`, `lib/e2e-r
 ### `E2E_LOG_OVERSIZE`
 **Meaning.** Captured suite output exceeded the bounded secret-scan byte limit and could not be safely verified (exit 4). **Fix.** Reduce verbose debug logging in the E2E suite so stdout/stderr stays within the bounded scan limit, then rerun.
 
+## Complexity Killer codes
+
+These codes come from `bin/gstack-complexity-killer` (`lib/complexity-killer/*`). See [docs/complexity-killer.md](complexity-killer.md) for usage and exit-code details.
+
+<a id="complexity-killer-usage"></a>
+### `COMPLEXITY_KILLER_USAGE`
+**Meaning.** Invalid CLI flags, conflicting options, or missing values for `gstack-complexity-killer` (exit 2). **Fix.** Run `gstack-complexity-killer --help` to see valid options.
+
+<a id="complexity-killer-not-a-repo"></a>
+### `COMPLEXITY_KILLER_NOT_A_REPO`
+**Meaning.** Target `--root` does not exist or is not a readable directory (exit 2). **Fix.** Pass `--root <path to repository directory>` and rerun.
+
+<a id="complexity-killer-unsafe-output-path"></a>
+### `COMPLEXITY_KILLER_UNSAFE_OUTPUT_PATH`
+**Meaning.** Requested `--out` path traversed a symlink or failed atomic write checks (exit 2). **Fix.** Write to a regular file path inside a private directory without symlinks.
+
+<a id="complexity-killer-gh-missing"></a>
+### `COMPLEXITY_KILLER_GH_MISSING`
+**Meaning.** GitHub auth (`gh`, `GH_TOKEN`, `GITHUB_TOKEN`) is missing for `--live` (exit 3). **Fix.** Run `gh auth login` or export `GH_TOKEN`, or omit `--live` to run offline.
+
+<a id="complexity-killer-gh-unauthenticated"></a>
+### `COMPLEXITY_KILLER_GH_UNAUTHENTICATED`
+**Meaning.** GitHub API credentials were rejected or expired during `--live` (exit 3). **Fix.** Refresh auth via `gh auth login` or a read-only `GH_TOKEN`, or run `--offline`.
+
+<a id="complexity-killer-repo-not-found"></a>
+### `COMPLEXITY_KILLER_REPO_NOT_FOUND`
+**Meaning.** Target GitHub repository could not be read with the active token (exit 3). **Fix.** Verify `--repo owner/name` and token `actions:read` + `contents:read` access, or run `--offline`.
+
+<a id="complexity-killer-rate-limit"></a>
+### `COMPLEXITY_KILLER_RATE_LIMIT`
+**Meaning.** GitHub API rate-limit quota was too low for the planned live window (exit 3). **Fix.** Wait for reset and retry once (cache is reused), narrow `--days`, or run `--offline`.
+
+<a id="complexity-killer-gh-api-error"></a>
+### `COMPLEXITY_KILLER_GH_API_ERROR`
+**Meaning.** Non-retryable GitHub API error during live CI collection (exit 3). **Fix.** Inspect stderr status details, verify scopes, and retry once or run `--offline`.
+
+<a id="complexity-killer-partial"></a>
+### `COMPLEXITY_KILLER_PARTIAL`
+**Meaning.** Live CI history hit `--max-list-calls`, `--max-job-calls`, or `--deadline-s` (exit 4; report still printed and cache kept). **Fix.** Rerun once with higher limits or pass `--allow-partial`.
+
+<a id="complexity-killer-redaction-failed"></a>
+### `COMPLEXITY_KILLER_REDACTION_FAILED`
+**Meaning.** Serialized report matched an unredactable secret pattern and was withheld fail-closed (exit 2). **Fix.** Inspect the audited repository for raw private keys or credentials before rerunning.
+
+<a id="complexity-killer-internal"></a>
+### `COMPLEXITY_KILLER_INTERNAL`
+**Meaning.** Unexpected internal error in `gstack-complexity-killer` (exit 70; mode-0600 redacted trace saved under `$GSTACK_STATE_ROOT`). **Fix.** Inspect the trace path printed to stderr or rerun with `--verbose`.
+
 ## CI audit codes
 
 These codes come from `bin/gstack-ci-audit` (`lib/ci-audit/*`). See [docs/ci-audit.md](ci-audit.md) for usage and exit-code details.
@@ -4435,6 +4517,40 @@ These codes come from `bin/gstack-ci-audit` (`lib/ci-audit/*`). See [docs/ci-aud
 
 **Fix.** Inspect the redacted error trace locator printed to stderr and file a bug report if reproducible.
 
+## Merge queue
+
+The [optional read-only release skill](merge-queue.md) reports these codes on
+stderr and in `--json`. No automatic retries and no writes.
+
+### MQ-GH-MISSING
+
+`MQ_GH_MISSING` (2): install GitHub CLI and check `gh --version`.
+
+### MQ-GH-VERSION
+
+`MQ_GH_VERSION` (2): upgrade `gh` to at least 2.50.0.
+
+### MQ-GH-AUTH
+
+`MQ_GH_AUTH` (2): check `gh auth status --hostname github.com` and the
+actor's repository read access.
+
+### MQ-HOST-UNSUPPORTED
+
+`MQ_HOST_UNSUPPORTED` (2): use the host's own policy, checks, and queue for
+advice. `bin/gstack-merge-queue` supports GitHub.com targets only.
+
+### MQ-RATE-LIMIT
+
+`MQ_RATE_LIMIT` (3): wait until the reported reset or check `gh api rate_limit`
+if unknown, then refresh once.
+
+### MQ-INCOMPLETE
+
+`MQ_INCOMPLETE` (3): partial pages, missing evidence, unstable pins, or invalid
+options. Verify the target, permissions, and supplied facts, then refresh.
+Observed rows alone are not a complete list.
+
 ## Uninstall
 
 ### `gstack-uninstall: refusing to delete <folder>: <checkout> has uncommitted changes` (or `has commits no remote-tracking branch contains`, `registers the locked worktree <path>`)
@@ -4445,9 +4561,9 @@ Fix: commit and push that checkout's work, or move the checkout out of `<folder>
 
 ### `gstack-uninstall: refusing to delete <folder>: it holds <path>, which this uninstall keeps`
 
-`<folder>` is a gstack install the uninstall would delete, and `<path>` is state this run promised to keep: with `--keep-state`, `~/.gstack`, your state root, or the current repo's `.gstack/` or `.gstack-worktrees/`; without it, a state root selected by `GSTACK_HOME` or a similar variable. The usual cause is running `gstack-uninstall --keep-state` from inside the gstack checkout itself.
+`<folder>` is a folder the uninstall would delete (a gstack install, or the current repo's `.gstack/` or `.gstack-worktrees/`), and `<path>` is state this run promised to keep: with `--keep-state`, `~/.gstack`, your state root, or the current repo's `.gstack/` or `.gstack-worktrees/`; without it, a state root selected by `GSTACK_STATE_ROOT`, `GSTACK_HOME`, `GSTACK_STATE_DIR` or `CLAUDE_PLUGIN_DATA`, in which case the line ends with `(selected by <VAR>)`. The usual causes are running `gstack-uninstall --keep-state` from inside the gstack checkout itself, or a state root relocated inside the repo's `.gstack/` or `.gstack-worktrees/`.
 
-Fix: run `gstack-uninstall` from outside `<folder>` (for example `cd ~ && ~/.claude/skills/gstack/bin/gstack-uninstall --keep-state`), or move `<path>` out of `<folder>` first. [docs/uninstall.md](uninstall.md#option-1-run-the-uninstall-script)
+Fix: re-run with `--keep-state`, run `gstack-uninstall` from outside `<folder>` (for example `cd ~ && ~/.claude/skills/gstack/bin/gstack-uninstall --keep-state`), or move `<path>` out of `<folder>` first. [docs/uninstall.md](uninstall.md#option-1-run-the-uninstall-script)
 
 ---
 
@@ -4562,7 +4678,7 @@ matching section in the crew guide.
 
 <a id="restamp-release-tool-failed"></a>[`restamp-release-tool-failed`](../crew/docs/troubleshooting.md#restamp-release-tool-failed) · <a id="restamp-unstaged-edits"></a>[`restamp-unstaged-edits`](../crew/docs/troubleshooting.md#restamp-unstaged-edits) · <a id="restamp-version-source"></a>[`restamp-version-source`](../crew/docs/troubleshooting.md#restamp-version-source) · <a id="result-findings-missing"></a>[`result-findings-missing`](../crew/docs/troubleshooting.md#result-findings-missing) · <a id="result-receipt-missing"></a>[`result-receipt-missing`](../crew/docs/troubleshooting.md#result-receipt-missing) · <a id="review-diff-too-large"></a>[`review-diff-too-large`](../crew/docs/troubleshooting.md#review-diff-too-large)
 
-<a id="review-diff-unreadable"></a>[`review-diff-unreadable`](../crew/docs/troubleshooting.md#review-diff-unreadable) · <a id="review-exclude-keep-too-large"></a>[`review-exclude-keep-too-large`](../crew/docs/troubleshooting.md#review-exclude-keep-too-large) · <a id="review-exclude-reference"></a>[`review-exclude-reference`](../crew/docs/troubleshooting.md#review-exclude-reference) · <a id="review-loop-exception-invalid"></a>[`review-loop-exception-invalid`](../crew/docs/troubleshooting.md#review-loop-exception-invalid) · <a id="review-plan-stopped"></a>[`review-plan-stopped`](../crew/docs/troubleshooting.md#review-plan-stopped) · <a id="review-scope-input"></a>[`review-scope-input`](../crew/docs/troubleshooting.md#review-scope-input)
+<a id="review-diff-unreadable"></a>[`review-diff-unreadable`](../crew/docs/troubleshooting.md#review-diff-unreadable) · <a id="review-exclude-keep-too-large"></a>[`review-exclude-keep-too-large`](../crew/docs/troubleshooting.md#review-exclude-keep-too-large) · <a id="review-exclude-reference"></a>[`review-exclude-reference`](../crew/docs/troubleshooting.md#review-exclude-reference) · <a id="review-finish-token-missing"></a>[`review-finish-token-missing`](../crew/docs/troubleshooting.md#review-finish-token-missing) · <a id="review-loop-exception-invalid"></a>[`review-loop-exception-invalid`](../crew/docs/troubleshooting.md#review-loop-exception-invalid) · <a id="review-plan-stopped"></a>[`review-plan-stopped`](../crew/docs/troubleshooting.md#review-plan-stopped) · <a id="review-scope-input"></a>[`review-scope-input`](../crew/docs/troubleshooting.md#review-scope-input)
 
 <a id="review-scope-ledger"></a>[`review-scope-ledger`](../crew/docs/troubleshooting.md#review-scope-ledger) · <a id="review-scope-range"></a>[`review-scope-range`](../crew/docs/troubleshooting.md#review-scope-range) · <a id="review-status-mismatch"></a>[`review-status-mismatch`](../crew/docs/troubleshooting.md#review-status-mismatch) · <a id="route-bounded-refused"></a>[`route-bounded-refused`](../crew/docs/troubleshooting.md#route-bounded-refused) · <a id="route-mechanical-refused"></a>[`route-mechanical-refused`](../crew/docs/troubleshooting.md#route-mechanical-refused) · <a id="route-sidecar-refused"></a>[`route-sidecar-refused`](../crew/docs/troubleshooting.md#route-sidecar-refused)
 
@@ -4577,4 +4693,6 @@ matching section in the crew guide.
 <a id="built-absent-inputs"></a>[`built-absent-inputs`](../crew/docs/troubleshooting.md#built-absent-inputs) · <a id="built-absent-local"></a>[`built-absent-local`](../crew/docs/troubleshooting.md#built-absent-local) · <a id="built-absent-rebuilt"></a>[`built-absent-rebuilt`](../crew/docs/troubleshooting.md#built-absent-rebuilt) · <a id="built-failed"></a>[`built-failed`](../crew/docs/troubleshooting.md#built-failed) · <a id="built-mismatch"></a>[`built-mismatch`](../crew/docs/troubleshooting.md#built-mismatch) · <a id="built-mode"></a>[`built-mode`](../crew/docs/troubleshooting.md#built-mode) · <a id="built-not-cached"></a>[`built-not-cached`](../crew/docs/troubleshooting.md#built-not-cached)
 
 <a id="vendored-mode"></a>[`vendored-mode`](../crew/docs/troubleshooting.md#vendored-mode) · <a id="vendored-not-allowlisted"></a>[`vendored-not-allowlisted`](../crew/docs/troubleshooting.md#vendored-not-allowlisted) · <a id="vendored-unreachable"></a>[`vendored-unreachable`](../crew/docs/troubleshooting.md#vendored-unreachable) · <a id="wtree-unavailable"></a>[`wtree-unavailable`](../crew/docs/troubleshooting.md#wtree-unavailable)
+
+<a id="receipt-review-incomplete"></a>[`receipt-review-incomplete`](../crew/docs/troubleshooting.md#receipt-review-incomplete) · <a id="stage-resume-stale-tree"></a>[`stage-resume-stale-tree`](../crew/docs/troubleshooting.md#stage-resume-stale-tree) · <a id="autoplan-internal"></a>[`autoplan-internal`](../crew/docs/troubleshooting.md#autoplan-internal) · <a id="crossfire-coverage-degraded"></a>[`crossfire-coverage-degraded`](../crew/docs/troubleshooting.md#crossfire-coverage-degraded) · <a id="crossfire-flag-invalid"></a>[`crossfire-flag-invalid`](../crew/docs/troubleshooting.md#crossfire-flag-invalid)
 <!-- gstack:moved-crew-anchors:end -->

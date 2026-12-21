@@ -8,8 +8,6 @@ export type Device =
   | "duo-inner"
   | "duo-inner-landscape"
   | "visionos"
-  | "harmony-phone"
-  | "harmony-landscape"
   | "tvos"
   | "watchos"
   | "carplay"
@@ -25,7 +23,7 @@ export type Device =
 
 export type Orientation = "portrait" | "landscape";
 
-export type Platform = "ios" | "macos" | "android" | "harmonyos";
+export type Platform = "ios" | "macos" | "android";
 
 // Layouts the editor can render. Vary across slides for visual rhythm.
 export type SlideLayout =
@@ -116,6 +114,8 @@ export type Slide = {
   backgroundColor?: string;   // per-slide hex color override
   // Per-element overrides; when present, replaces layout default placement.
   transforms?: Partial<Record<BuiltInElementId, ElementTransform>>;
+  /** Stacking for built-ins that still follow the layout's position and size. */
+  layoutZ?: Partial<Record<BuiltInElementId, number>>;
   textElements?: TextElement[];
   imageElements?: ImageElement[];
   callout?: Callout;

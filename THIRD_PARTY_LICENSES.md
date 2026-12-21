@@ -15,9 +15,9 @@ Each bundle has one source and one license, kept in its `bundle.json`. The rows 
 | `better/better-accessibility`, `better/better-colors`, `better/better-interface`, `better/better-layout`, `better/better-motion`, `better/better-typography`, `better/better-ui`, `better/better-writing`, `better/interface-review` | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) commit `f8457b0f6c786ae1342d20ecd85ef8e332d652a2`, Jakub Krehel | MIT |
 | `bora/adversarial-review`, `bora/ogilvy`, `bora/tailwind-v4`, `bora/visual-style-presets` | [boraoztunc/skills](https://github.com/boraoztunc/skills), Bora Öztunç | MIT, stated in its README; the repository ships no license file of its own |
 | `effects/beam-glow-states`, `effects/beautiful-shadows`, `effects/container-lines`, `effects/corner-diagonals`, `effects/css-border-gradient`, `effects/documentary-brutalist-agency`, `effects/editorial-portfolio-chapters`, `effects/framed-grid-layout`, `effects/glass-dark-ui`, `effects/landing-page`, `effects/liquid-metal-border`, `effects/mesh-gradient-dark-blue-clean`, `effects/operational-enterprise-ai`, `effects/pricing-page`, `effects/product-proof-saas`, `effects/progressive-blur`, `effects/reveal-hover-effect`, `effects/service-booking-flow`, `effects/shaders-cursor-ripples`, `effects/skeuomorphic-ui`, `effects/staggered-word-reveal`, `effects/thinking-orbs`, `effects/webgl-laser` | [MengTo/Skills](https://github.com/MengTo/Skills), Meng To | MIT |
-| `growth/analytics`, `growth/competitors`, `growth/content-strategy`, `growth/copy-editing`, `growth/copywriting`, `growth/cro`, `growth/programmatic-seo`, `growth/schema`, `growth/seo-audit`, `growth/cold-email`, `growth/prospecting`, `growth/social`, `growth/emails`, `growth/launch`, `growth/lead-magnets`, `growth/referrals`, `growth/ads`, `growth/ad-creative`, `growth/influencer-marketing`, `growth/marketing-plan`, `growth/ab-testing`, `growth/churn-prevention` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `0e8a5183e8c9837db26a5645cdb536912c548ceb`, Corey Haines | MIT, also in [growth/LICENSE](growth/LICENSE) |
+| `growth/analytics`, `growth/competitors`, `growth/content-strategy`, `growth/copy-editing`, `growth/copywriting`, `growth/cro`, `growth/programmatic-seo`, `growth/schema`, `growth/seo-audit`, `growth/cold-email`, `growth/prospecting`, `growth/social`, `growth/emails`, `growth/launch`, `growth/lead-magnets`, `growth/referrals`, `growth/ads`, `growth/ad-creative`, `growth/influencer-marketing`, `growth/marketing-plan`, `growth/ab-testing`, `growth/churn-prevention` | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) commit `90606af73c0848bc7d86e011a2e305c83961e0b3`, Corey Haines | MIT, also in [growth/LICENSE](growth/LICENSE) |
 | `higgsfield/higgsfield-brandkit`, `higgsfield/higgsfield-faceless-video`, `higgsfield/higgsfield-generate`, `higgsfield/higgsfield-marketplace-cards`, `higgsfield/higgsfield-product-photoshoot`, `higgsfield/higgsfield-soul-id`, `higgsfield/higgsfield-video-explainer`, `higgsfield/higgsfield-websites`, `higgsfield/higgsfield-youtube-thumbnail` | [higgsfield-ai/skills](https://github.com/higgsfield-ai/skills), Higgsfield AI | MIT, also in [higgsfield/LICENSE](higgsfield/LICENSE) |
-| `hyperframes/hyperframes`, `hyperframes/hyperframes-cli`, `hyperframes/hyperframes-media`, `hyperframes/hyperframes-registry`, `hyperframes/website-to-hyperframes`, `hyperframes/remotion-to-hyperframes`, `hyperframes/contribute-catalog`, `hyperframes/gsap`, `hyperframes/animejs`, `hyperframes/waapi`, `hyperframes/css-animations`, `hyperframes/lottie`, `hyperframes/three`, `hyperframes/typegpu`, `hyperframes/tailwind` | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) v0.10.40 (refreshed core skills and pinned CLI), HeyGen, Inc. | Apache-2.0, also in [hyperframes/LICENSE](hyperframes/LICENSE) |
+| `hyperframes/hyperframes`, `hyperframes/hyperframes-cli`, `hyperframes/hyperframes-media`, `hyperframes/hyperframes-registry`, `hyperframes/website-to-hyperframes`, `hyperframes/remotion-to-hyperframes`, `hyperframes/contribute-catalog`, `hyperframes/gsap`, `hyperframes/animejs`, `hyperframes/waapi`, `hyperframes/css-animations`, `hyperframes/lottie`, `hyperframes/three`, `hyperframes/typegpu`, `hyperframes/tailwind` | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) v0.10.58 (refreshed core skills and pinned CLI), HeyGen, Inc. | Apache-2.0, also in [hyperframes/LICENSE](hyperframes/LICENSE) |
 | `mkt-bricks/component-auditor`, `mkt-bricks/component-builder`, `mkt-bricks/component-cleanup`, `mkt-bricks/component-inventory` | [kostja94/bricks](https://github.com/kostja94/bricks) commit `fdcb01a46c2aad14329e2e27f7f7c3400a9185e0`, kostja94 | MIT, also in [mkt-bricks/LICENSE](mkt-bricks/LICENSE) |
 | `mkt-channels/community-forum`, `mkt-channels/directory-submission`, `mkt-channels/product-hunt-launch`, `mkt-channels/distribution-channels`, `mkt-channels/employee-generated-content`, `mkt-channels/education-program`, `mkt-channels/public-relations` | [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94 | MIT, also in [mkt-channels/LICENSE](mkt-channels/LICENSE) |
 | `mkt-components/brand-visual-generator`, `mkt-components/favicon-generator`, `mkt-components/url-slug-generator` | [kostja94/marketing-skills](https://github.com/kostja94/marketing-skills) commit `1fd979a0d04d8f99c257526f42d4545343c6285f`, kostja94 | MIT, also in [mkt-components/LICENSE](mkt-components/LICENSE) |
@@ -40,7 +40,7 @@ Each bundle has one source and one license, kept in its `bundle.json`. The rows 
 | `render-cloud/ai-history-shorts`, `render-cloud/ai-ugc`, `render-cloud/cinematic-ai-film`, `render-cloud/explainer3d-reel`, `render-cloud/self-install-reel` | Creator video kits (kits that need a cloud model account); author and license per kit in render-cloud/AUTHORS.md | Per kit, see AUTHORS.md |
 | `research/acquire-sources`, `research/add-to-library`, `research/brainstorming-research`, `research/drafting-manuscript`, `research/drift-report`, `research/executing-research-plan`, `research/finishing-a-research-project`, `research/grant-finder`, `research/ingest-source`, `research/literature-review`, `research/requesting-peer-review`, `research/revising-manuscript`, `research/scaffold-research-project`, `research/semantic-wiki-review`, `research/wiki-graph`, `research/wiki-lint`, `research/writing-research-plan` | [leiverkus/research-superpowers](https://github.com/leiverkus/research-superpowers) v0.50.1, Patrick Leiverkus | MIT, also in [research/LICENSE](research/LICENSE) |
 | `superpowers/systematic-debugging`, `superpowers/test-driven-development`, `superpowers/using-git-worktrees` | [obra/superpowers](https://github.com/obra/superpowers) v7.1.0 commit `522986dabe61efd8bee711a6ffe30df679cf6195`, Jesse Vincent | MIT, also in [superpowers/LICENSE](superpowers/LICENSE) |
-| `taste/image-to-code`, `taste/imagegen-frontend-web`, `taste/imagegen-frontend-mobile`, `taste/brandkit`, `taste/design-taste-frontend`, `taste/stitch-design-taste` | [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill), Leonxlnx. `design-taste-frontend` is v2.5.1 (`skills/taste-skill`). `stitch-design-taste`, `image-to-code`, `imagegen-frontend-web`, `imagegen-frontend-mobile` and `brandkit` are the last versions before upstream moved them to [Leonxlnx/taste-skill-classics](https://github.com/Leonxlnx/taste-skill-classics) and [Leonxlnx/imagegen-skills](https://github.com/Leonxlnx/imagegen-skills) on 2026-10-19 | MIT, also in [taste/LICENSE](taste/LICENSE) |
+| `taste/image-to-code`, `taste/imagegen-frontend-web`, `taste/imagegen-frontend-mobile`, `taste/brandkit`, `taste/design-taste-frontend`, `taste/taste-copywriting`, `taste/stitch-design-taste` | [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill), Leonxlnx. `design-taste-frontend` is v2.6.0 (`skills/taste-skill`). `taste-copywriting` is from v2.6.0 (`skills/taste-copywriting`). `stitch-design-taste`, `image-to-code`, `imagegen-frontend-web`, `imagegen-frontend-mobile` and `brandkit` are the last versions before upstream moved them to [Leonxlnx/taste-skill-classics](https://github.com/Leonxlnx/taste-skill-classics) and [Leonxlnx/imagegen-skills](https://github.com/Leonxlnx/imagegen-skills) on 2026-10-19 | MIT, also in [taste/LICENSE](taste/LICENSE) |
 | `vercel/vercel-react-best-practices`, `vercel/web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), Vercel. `vercel-react-best-practices` is at commit `18e8440f8e9eebe072fe1617bf19af957e942a97`. `web-design-guidelines` 1.1.0 is at commit `53b6e3ddf96b3fa83af97b1783ed805b582ad3a7` of the same repo, with rules bundled from [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) commit `434b7f91364665f2f733b310ec54809bf8f37937` | MIT |
 <!-- kaito:end upstream-bundles -->
 
@@ -51,12 +51,12 @@ Each bundle has one source and one license, kept in its `bundle.json`. The rows 
 | `minimal-zine-poster` | [LiamGvchi/gc-minimal-zine-poster](https://github.com/LiamGvchi/gc-minimal-zine-poster), LiamGvchi | MIT |
 | `stageshow` | [benjitaylor/skills](https://github.com/benjitaylor/skills), Benji Taylor | MIT |
 | `stageshow/kit/brands` artwork | [SVGL](https://github.com/pheralb/svgl) (MIT), [payment-icons](https://github.com/aaronfagan/svg-credit-card-payment-icons) (Apache-2.0), [Cryptocurrency Icons](https://github.com/spothq/cryptocurrency-icons) (CC0 1.0), [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0); per-file sources in `stageshow/kit/brands/SOURCES.md` | as listed |
-| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) skill v4.13.8 (engine 0.1.42), Paul Bakaus | Apache-2.0 |
-| `gstack` | [garrytan/gstack](https://github.com/garrytan/gstack) v1.111.0.0, Garry Tan; its own `gstack/LICENSE` and `gstack/NOTICE.md` ship with it | MIT |
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) skill v4.13.19 (engine 0.1.54), Paul Bakaus | Apache-2.0 |
+| `gstack` | [garrytan/gstack](https://github.com/garrytan/gstack) v1.113.1.0, Garry Tan; its own `gstack/LICENSE` and `gstack/NOTICE.md` ship with it | MIT |
 | `anthropic/canvas-design/canvas-fonts` | The open fonts shipped with [anthropics/skills](https://github.com/anthropics/skills) `canvas-design`, a subset; each family's copyright and license is in its `*-OFL.txt` next to the font | SIL Open Font License 1.1 |
 | `stop-slop` | Hardik Pandya. `stop-slop/kaito-media.md` (script and media checks for Reels) is a Kaito addition under the repository [MIT license](LICENSE), not part of upstream. | MIT |
 | `banner-design` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), Next Level Builder | MIT |
-| `app-store-screenshots` | [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots) commit `28fb684fc08848953ef667ee482f96ce11c83714`, Parth Jadhav | MIT |
+| `app-store-screenshots` | [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots) commit `ce4c9a6a9c16f6c32c4c1288b77c7d15f34ea446`, Parth Jadhav | MIT |
 | `studio/local-video/workflows/h3_t2v.json`, `h3_i2v.json` | Node graphs rebuilt from the MiniMax H3 recipe in [Bambushu/minimax-h3-mac](https://github.com/Bambushu/minimax-h3-mac) (MacMax, MAD IT), itself derived from the ComfyUI `video_minimax_h3_t2v` template (Comfy Org). The model weights are not bundled and keep their own licences, including the MiniMax H3 Community License. | MIT |
 | `studio/local-video/workflows/seedvr2_upscale.json`, `seedvr2_3b_upscale.json` | Node graphs for SeedVR2 7B and 3B upscaling built on the native ComfyUI SeedVR2 nodes (`comfy_extras/nodes_seedvr.py`, Comfy Org). The int8 model files are named as in Comfy Org's workflow templates. The graphs' `meta` does not state a source graph or licence. The model weights are not bundled and keep their own licences. | unverified |
 | `@colbymchenry/codegraph` | [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph), installed by `./setup` from npm at the version in `codegraph.version`. A dependency, not vendored. | MIT |
@@ -94,17 +94,31 @@ are in `stageshow/examples/wikipedia/PHOTOS.md`.
 header) and two Chicago author-date CSL styles (CC BY-SA 3.0; license in each
 file).
 
-**design-taste-frontend (taste-skill 2.5.1):** the kit bundles third-party media
-under their own licenses, each recorded beside the files. Photographs come from
-Unsplash (Unsplash License) and Wikimedia Commons (CC0, CC BY, CC BY-SA, Public
-Domain Mark), some served through Lorem Picsum; photographer, license and source
-page are in `taste/design-taste-frontend/assets/photos/photos.json`,
-`assets/layout/img/credits.json`, `assets/moments/_demo/credits.json` and
-`assets/scenes/_demo/credits.json`. Icons come from gilbarbara/logos (CC0 1.0),
-Simple Icons 16.30.0 (CC0 1.0), vscode-icons 1.2.30 (MIT, Copyright (c) 2016
-Roberto Huertas) and Lucide 1.2.100 (ISC, Copyright (c) Lucide Contributors),
-listed in `assets/ui/icons/icons-credits.json` and
-`assets/icons/demo/icons-credits.json`. The MIT text is reproduced below; the ISC
+**design-taste-frontend (taste-skill 2.6.0):** the kit bundles third-party media
+and fonts under their own licenses, each recorded beside the files. Photographs
+come from Unsplash (Unsplash License, some served through Lorem Picsum) and
+Wikimedia Commons (CC0 1.0, Public Domain Mark 1.0); photographer, license and
+source page are in `taste/design-taste-frontend/assets/photos/photos.json`,
+`assets/objects/photo-kit/photos.json`, `assets/layout/img/credits.json`,
+`assets/moments/_demo/credits.json`, `assets/scenes/_demo/credits.json`,
+`assets/exemplars/aster/img/credits.json`,
+`assets/exemplars/contour/img/credits.json` and the credits pages
+`assets/exemplars/okan/credits.html` and `assets/exemplars/valsbu/credits.html`.
+Some scene demos in `assets/scenes/*/demo.html` use photographs from Wikimedia
+Commons and ColBase (Tokyo National Museum) under CC BY 2.0, CC BY 4.0, CC BY-SA 2.0, 2.5, 3.0 and 4.0, credited with author,
+license link and changes in each demo's footer. Fonts are under the SIL Open Font
+License 1.1: Figtree, Public Sans, Familjen Grotesk and Instrument Sans in
+`assets/fonts/`, Anton, Bricolage Grotesque, Jost, Newsreader and Tenor Sans in
+`assets/lettering/`, and Anybody in `assets/poster/`, each with its `OFL.txt`
+beside it; the exemplar sites in `assets/exemplars/` also carry Fraunces, Hanken
+Grotesk, Archivo and Newsreader (OFL 1.1, text at
+<https://openfontlicense.org/open-font-license-official-text/>). three.js
+(`assets/three/vendor/`, MIT, Copyright © 2010-2024 three.js authors) keeps its
+LICENSE beside it. Icons come from gilbarbara/logos (CC0 1.0), Simple Icons
+16.30.0 (CC0 1.0), vscode-icons 1.2.30 (MIT, Copyright (c) 2016 Roberto Huertas)
+and Lucide 1.2.100 (ISC, Copyright (c) Lucide Contributors), listed in
+`assets/ui/icons/icons-credits.json` and `assets/icons/demo/icons-credits.json`.
+The MIT text is reproduced below; the ISC
 license reads: "Permission to use, copy, modify, and/or distribute this software
 for any purpose with or without fee is hereby granted, provided that the above
 copyright notice and this permission notice appear in all copies. THE SOFTWARE IS

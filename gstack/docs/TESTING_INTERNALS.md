@@ -198,10 +198,11 @@ legacy `--shards N --shard i` path keeps stable hash indices. Required CI uses
 one duration-packed `--ci-plan`, 10 ordinary `--ci-run` shards plus a separate
 exclusive-fixture shard, and a `--ci-verify` aggregate. CI shards still run on
 independent machines without ordering unrelated jobs. Three workflow-level
-constants in `free-tests.yml` set that size for every event: `FREE_SUITE_RUNNER`
-(`ubuntu-24.04`), `FREE_SUITE_SHARDS` (`'10'`) and `FREE_SUITE_JOBS`
-(`'3'`, the [sub-shards](#sub-shards-inside-one-ci-job) each shard runs side by
-side), which `free-plan` resolves into the shards' runner, shard count and plan.
+constants in `free-tests.yml` set that size for trusted runs: `FREE_SUITE_RUNNER`
+(`ubicloud-standard-8`), `FREE_SUITE_SHARDS` (`'10'`) and `FREE_SUITE_JOBS`
+(`'4'`, the [sub-shards](#sub-shards-inside-one-ci-job) each shard runs side by
+side), which `free-plan` resolves into the shards' runner, shard count and plan
+while failing closed to `ubuntu-24.04` for untrusted or fork pull requests.
 GSTA-203 first chose 10 × `ubicloud-standard-8` at k = 4 by a 3-run A/B against
 20 × `ubicloud-standard-4` at k = 1 (the PR that set them has the table). GST-3303
 moved to `ubicloud-standard-16` at k = 8 once `test/review-pass.test.ts` was
@@ -212,12 +213,27 @@ on 16 cores, shard jobs took 2.6 min p50 against 4.4 on 8 cores, but a whole run
 only went from 6.2 to 5.8 min p50, because the macOS jobs and the final aggregate
 job set the finish, while a run's Ubicloud cost went from $0.23 to $0.31 p50.
 In December 2026, `Free Tests` moved to GitHub-hosted `ubuntu-24.04` (4 vCPU,
-16 GB RAM, free for public repositories) at 10 shards and k = 3 to stay inside
-the 20-job public concurrency cap while removing per-PR runner spend.
+16 GB RAM, free for public repositories) at 10 shards and k = 3 (then k = 4 with
+stratified seeded/unseeded duration packing) to saturate all 4 vCPUs while
+staying inside the 20-job public concurrency cap at zero per-PR runner spend.
+When burst PR concurrency saturated that 20-job GitHub cap, only the heavy Linux
+`free-suite` shards returned to `ubicloud-standard-8` at 10 shards and k = 4
+for trusted same-repository pull requests and `main` pushes; lightweight jobs
+(`reuse`, `docs-scope`, `docs-lane`, `free-plan`, `typecheck`, `quick-bun-default`,
+`free-tests`) stay on `ubuntu-24.04`, and `free-plan` resolves the runner
+before `actions/checkout` (backed by a matching guard in `free-suite`'s
+`runs-on` expression) to force unmodified untrusted or fork pull requests
+(where `head.repo.full_name != github.repository`, empty/deleted fork, or
+unknown event) onto free `ubuntu-24.04` (adversarial workflow edits remain
+gated by repository approval and runner-group ACLs).
 A `workflow_dispatch` run may
 override them with `free_runner` (`ubuntu-24.04` or `ubicloud-standard-2`, `-4`, `-8` or `-16`),
-`free_shards` (1–40) and `free_jobs` (1–8) for runner-sizing experiments only;
-its job summary says so, and it is never cited as a PR or train Free Tests result.
+`free_shards` (1–40) and `free_jobs` (1–8) for runner-sizing experiments or
+manual diagnostic fallback runs; any override stamps `sizing_experiment: true`
+in `tested-tree/tree.json` (refused by `pregate`, `ci-carry`, `ci-tree-reuse`,
+and `land`), its job summary says so, and it is never cited as a PR or train
+Free Tests result (to move shipping runs back to `ubuntu-24.04`, change
+`FREE_SUITE_RUNNER`).
 Each `free-suite` job's GitHub timeout comes from the plan, not a fixed number
 (#3850): `--ci-plan --job-setup-seconds $FREE_SUITE_SETUP_SECONDS` emits every
 shard's `timeout_minutes` as the shard's runner wall (the packed wall above),
@@ -1696,8 +1712,9 @@ refresh to a maintainer.
   `windows-free-tests.yml`'s `record_durations` path, at two workers
   (`GSTACK_FREE_JOBS=2`, 120-minute job): at four, files that pass nightly failed
   under the load and the recording outran its old 30-minute job. The Linux
-  recorder runs on the same `ubuntu-24.04` image as `FREE_SUITE_RUNNER` (with a
-  75-minute timeout on 4 vCPUs). When either recording adds
+  recorder stays on free GitHub-hosted `ubuntu-24.04` (with a
+  75-minute timeout on 4 vCPUs), while trusted `free-suite` shards default to
+  `FREE_SUITE_RUNNER` (`ubicloud-standard-8`). When either recording adds
   or drops a test file, it force-updates the `bot/free-duration-seeds` branch,
   opens or refreshes one seed PR whose body states the ratchet result, and
   dispatches Free Tests, Windows Smoke and Quality gate on it. Those
@@ -1782,78 +1799,16 @@ per file inside a multi-file child and leaves the console stream unchanged.
 up to bun's own test count. Counts are evidence for comparing k values; they
 never decide a verdict.
 
-### Trunk Dynamic CI (learning only)
+### Trunk Dynamic CI (retired)
 
-Since GST-1400, free-tests.yml has a `trunk-dynamic-ci` job ("Trunk Dynamic CI
-(learning only)") that runs Trunk's `trunk-io/dynamic-ci` action on every
-pull request from a branch in this repository. For each run, Trunk records
-whether it would have run or skipped `free-suite` and
-`macos-named-regressions`, and why. It is one verdict per job, so the ten
-free-suite shards share one verdict. The verdicts show up in the job summary,
-on the pull request's Dynamic CI tab and at app.trunk.io/dynamic-ci.
-
-Trunk keys verdicts by workflow file, so it answers only for jobs in the
-workflow that ran the action. So since GST-1847, the other costly pull-request
-workflows carry the same observer job, each named "Trunk Dynamic CI (learning
-only, <workflow>)":
-
-| Workflow | Observed jobs |
-|---|---|
-| `free-tests.yml` | `free-suite`, `macos-named-regressions` |
-| `windows-smoke.yml` | `windows-smoke` |
-| `windows-scoped-tests.yml` | `windows-scoped-shard` |
-| `windows-setup-e2e.yml` | `windows-setup`, `windows-setup-recovery`, `held-install-journey`, `held-install-trial`, `held-install-later-release` |
-| `quality-gate.yml` | `quality` |
-| `evals.yml` | `build-image`, `eval-slices` |
-
-Everything below holds for every observer.
-
-It never skips anything. No job needs the observer, no condition reads its
-verdicts, and it exports no outputs. Switching Trunk to enforcement in its
-dashboard would still skip nothing, because nothing in its workflow reads
-the verdicts. Every test runs, and every required check keeps its name and
-its result. Merge evidence never reads Trunk: the `free-tests` aggregate,
-the CI reuse profile, `gstack-ci-carry`, the pregate, the train gate
-(evals.yml), the main backstop, the release gate and windows-smoke are
-unchanged.
-
-A Trunk problem never turns the run or any required check red. The action
-never fails its own step. The step also continues on error and has a 3-minute
-timeout, and the job continues on error, so the run's conclusion and the
-`free-tests` aggregate keep their own results. One case still shows red: if
-GitHub can't fetch the pinned action at "Set up job" (the action's repository
-or commit disappears), the observer's own check reports failure, and
-`gstack-ship-queue ready` counts every check at the head. Rerun it once;
-if it fails again, delete the job. Fork pull requests, pushes and dispatches
-skip the job. A missing token skips only its step, so the job still fetches
-the action. Its only secret is `TRUNK_API_TOKEN` (in free-tests.yml only it
-sees a secret, while evals.yml's other jobs hold their own), so
-it checks out nothing and runs none of the pull request's code. It holds no GITHUB_TOKEN scopes (`permissions: {}`). At the
-pinned commit (`src/config.ts`, `src/changed-files.ts`), the action makes one
-network call: a request for verdicts to
-`api.trunk.io/v2/dynamic-ci/generate-plan`, at most 3 attempts with a
-30-second budget each. Telemetry is off. With no checkout and an empty
-`github-token`, the action sends no file list, and Trunk reads the diff itself
-through its GitHub App.
-`test/free-tests-workflow-wiring.test.ts`,
-`test/ci-reuse-workflow-wiring.test.ts` and
-`test/trunk-dynamic-ci-observers.test.ts` lock that shape in place.
-
-**Review date: one week after it merges (2026-11-12 if it merges on
-2026-11-05).** Compare Trunk's would-skip verdicts with what the jobs it
-would have skipped actually found, and look hardest at any would-skip on a run
-where that job failed. Leave out runs where the workflow itself skipped the
-observed job, because Trunk still records a verdict there but there is no
-result to compare it with: `reuse` skipping the Free Tests suite,
-`windows-scope` skipping the scoped-test and setup Windows jobs on a pull
-request that touches no Windows path (`windows-smoke` always runs), and `eval-slices` on pull-request pushes, which run evals.yml
-in its screening-summary mode and plan no slices.
-In free-tests.yml, Trunk's `required-check` vote treats both observed jobs as
-not required, because branch protection names the `free-tests` aggregate and
-not the jobs under it. But `free-tests` needs both jobs and every shard
-receipt, so discount that vote when you judge their would-skip rate. Any skip
-added there later also has to pass the aggregate's receipt check. Turning on
-skipping is a separate decision for Garry, made after that review.
+The six learning-only `trunk-dynamic-ci` observer jobs previously wired across
+`free-tests.yml`, `windows-smoke.yml`, `windows-scoped-tests.yml`,
+`windows-setup-e2e.yml`, `quality-gate.yml`, and `evals.yml` (GST-1400 /
+GST-1847) were retired after they proved zero consumer reads, zero skip wiring,
+and wasted runner checks on every pull request. `test/trunk-dynamic-ci-observers.test.ts`,
+`test/free-tests-workflow-wiring.test.ts`, `test/ci-reuse-workflow-wiring.test.ts`,
+and `test/evals-train-workflow.test.ts` assert that no workflow re-introduces
+`trunk-dynamic-ci` or `trunk-io/dynamic-ci`.
 
 No workflow uploads JUnit test spans to Trunk: the unused Trunk flaky-test
 uploader workflow and its per-shard JUnit artifact uploads were removed, and
@@ -1873,7 +1828,8 @@ test list in its last step, where each file's reason sits beside it.
 Windows checks run by path. `windows-scoped-tests.yml` (Windows Scoped Tests)
 runs on every PR, and when the diff touches path, file-name or process code (the
 filter is described at the top of the workflow), one `windows-latest` job runs
-the PR's changed test files that are in the curated subset below. Its
+the PR's changed test files that are in the curated subset below, serially
+(`GSTACK_FREE_JOBS=1`, `--wall-timeout 900`, 35-minute job). Its
 `windows-scoped-tests` check passes when nothing is in scope, and a red run
 blocks its PR. `windows-setup-e2e.yml` skips its Windows jobs when the only
 install change is `package.json`'s version line. Both filters are pinned by
