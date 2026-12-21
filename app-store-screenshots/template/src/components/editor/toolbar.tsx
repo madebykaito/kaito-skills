@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle, Check, Cloud, Download, FlaskConical, Redo2, RotateCcw, SlidersHorizontal, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Cloud, ClipboardList, Download, Ellipsis, FlaskConical, Languages, Redo2, RotateCcw, SlidersHorizontal, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -31,7 +32,10 @@ import {
   supportsLandscape,
 } from "@/lib/devices";
 import type { Device, ImportedFont, Orientation, Platform, Scene, ScreenshotFontId, Theme } from "@/lib/types";
+import type { Appearance } from "@/lib/appearance";
+import { AppearanceItems } from "./appearance-menu";
 import { FontImporter, type FontImporterHandle } from "./font-importer";
+import { LanguagesDialog, LocaleSelect } from "./locale-manager";
 import { ScenePlayground } from "./scene-playground";
 
 const IMPORT_FONT_ACTION = "__import-font__";
@@ -53,29 +57,40 @@ type Props = {
   locale: string;
   setLocale: (v: string) => void;
   locales: string[];
+  onReviewTranslations: () => void;
+  onAddLocale: (code: string) => void;
+  onRemoveLocale: (code: string) => void;
   device: Device;
   setDevice: (v: Device) => void;
   orientation: Orientation;
   setOrientation: (v: Orientation) => void;
-  onExport: () => void;
+  onExport: (scope: "deck" | "screen" | "all") => void;
   onResetAll: () => void;
   onResetDevice: () => void;
   onUndo: () => void;
   onRedo: () => void;
   canUndo: boolean;
   canRedo: boolean;
-  exporting: string | null;
   savedAt: number | null;
   saveError: string | null;
   onRetrySave?: () => void;
+  /** The save was refused because the project file changed on disk. */
+  conflict: boolean;
+  onResolveConflict: (keep: "mine" | "disk") => void;
   busy: boolean;
+  appearance: Appearance;
+  setAppearance: (next: Appearance) => void;
 };
 
-export function Toolbar(props: Props) {
+// Memoised with its two long menus: Radix renders a closed Select's items too,
+// so without this every keystroke on the canvas re-rendered each theme and font.
+export const Toolbar = React.memo(function Toolbar(props: Props) {
   const platform = platformOf(props.device);
   const hasLandscape = supportsLandscape(props.device);
   const [toolsOpen, setToolsOpen] = React.useState(false);
   const [resetOpen, setResetOpen] = React.useState(false);
+  const [languagesOpen, setLanguagesOpen] = React.useState(false);
+  const openLanguages = React.useCallback(() => setLanguagesOpen(true), []);
 
   const lastByPlatform = React.useRef<Record<Platform, Device>>(
     Object.fromEntries(PLATFORMS.map(({ id }) => [id, id === platform ? props.device : devicesOf(id)[0]])) as Record<Platform, Device>,
@@ -84,19 +99,14 @@ export function Toolbar(props: Props) {
     lastByPlatform.current[platform] = props.device;
   }, [platform, props.device]);
 
-  const showLocale = props.locales.length > 1;
-
   // Paired orientations share one picker entry; the Orientation menu switches.
   const pickerDevice = deviceForOrientation(props.device, "portrait");
   const platformDevices = devicesOf(platform).filter((d) => deviceForOrientation(d, "portrait") === d);
   const orientation = orientationOf(props.device, props.orientation);
   const activeTheme = themeById(props.themeId);
 
-  const fontImporter = React.useRef<FontImporterHandle>(null);
   const [importingFont, setImportingFont] = React.useState(false);
-  const fontIds = (Object.keys(SCREENSHOT_FONTS) as ScreenshotFontId[]).filter((id) => fontAvailable(id, props.importedFont));
-  const fontLabel = (id: ScreenshotFontId) =>
-    id === "self-hosted" && props.importedFont?.name ? props.importedFont.name : SCREENSHOT_FONTS[id].name;
+  const exportDisabled = props.busy || importingFont;
 
   return (
     <div className="flex max-h-[65dvh] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-b bg-card/40 px-3 py-2">
@@ -150,50 +160,16 @@ export function Toolbar(props: Props) {
         </Button>
         <ScenePlayground scene={props.scene} theme={activeTheme} disabled={props.busy} straightDevices={staysStraight(props.device)} onChange={props.setScene} />
 
-        <Select value={activeTheme.id} onValueChange={props.setThemeId} disabled={props.busy}>
-          <SelectTrigger className="h-8 w-36 2xl:w-40 text-xs" title="Theme" aria-label="Theme">
-            <SelectValue>
-              <ThemeOption theme={activeTheme} />
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {Object.values(THEMES).map((theme) => (
-              <SelectItem key={theme.id} value={theme.id}>
-                <ThemeOption theme={theme} />
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={props.fontId}
-          onValueChange={(fontId) => {
-            if (fontId === IMPORT_FONT_ACTION) fontImporter.current?.open();
-            else props.setFontId(fontId as ScreenshotFontId);
-          }}
-          disabled={props.busy || importingFont}
-        >
-          <SelectTrigger className="h-8 w-32 2xl:w-36 text-xs" title="Screenshot font" aria-label="Screenshot font">
-            <SelectValue placeholder="Font">
-              <span className="truncate">{importingFont ? "Importing font…" : fontLabel(props.fontId)}</span>
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {fontIds.map((id) => (
-              <SelectItem key={id} value={id}>
-                <span style={{ fontFamily: screenshotFontFamily(id) }}>{fontLabel(id)}</span>
-              </SelectItem>
-            ))}
-            <SelectSeparator />
-            <SelectItem value={IMPORT_FONT_ACTION}>
-              <span className="flex items-center gap-1.5">
-                <Upload className="h-3.5 w-3.5" />
-                {props.importedFont ? "Replace imported font…" : "Import font…"}
-              </span>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-        <FontImporter ref={fontImporter} onImported={props.setImportedFont} onUploadingChange={setImportingFont} />
+        <ThemeSelect theme={activeTheme} onChange={props.setThemeId} disabled={props.busy} />
+        <FontSelect
+          fontId={props.fontId}
+          importedFont={props.importedFont}
+          onChange={props.setFontId}
+          onImported={props.setImportedFont}
+          importing={importingFont}
+          onImportingChange={setImportingFont}
+          disabled={props.busy}
+        />
 
         <span aria-hidden className="mx-1 hidden h-5 w-px bg-border md:block" />
 
@@ -251,26 +227,34 @@ export function Toolbar(props: Props) {
           </Select>
         )}
 
-        {showLocale && (
-          <Select value={props.locale} onValueChange={props.setLocale} disabled={props.busy}>
-            <SelectTrigger className="h-8 w-20 text-xs" aria-label="Locale">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {props.locales.map((l) => (
-                <SelectItem key={l} value={l}>
-                  {l.toUpperCase()}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        {props.locales.length > 1 && (
+          <LocaleSelect
+            locale={props.locale}
+            locales={props.locales}
+            onSelect={props.setLocale}
+            onManage={openLanguages}
+            onReview={props.onReviewTranslations}
+            disabled={props.busy}
+          />
         )}
       </div>
       <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
         <SaveStatus savedAt={props.savedAt} saveError={props.saveError} />
-        {props.saveError && props.onRetrySave && (
+        {props.saveError && props.conflict ? (
+          // Retrying can't succeed here: the file moved on. The user picks a winner.
+          <>
+            <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={props.busy}
+              onClick={() => props.onResolveConflict("disk")} title="Replace what is open with the project file on disk (Undo brings it back)">
+              Load disk version
+            </Button>
+            <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={props.busy}
+              onClick={() => props.onResolveConflict("mine")} title="Save what is open over the newer project file">
+              Keep mine
+            </Button>
+          </>
+        ) : props.saveError && props.onRetrySave ? (
           <Button variant="ghost" size="sm" disabled={props.busy} onClick={props.onRetrySave}>Retry save</Button>
-        )}
+        ) : null}
         <span aria-hidden className="h-5 w-px bg-border" />
         <Button
           type="button"
@@ -296,30 +280,94 @@ export function Toolbar(props: Props) {
         >
           <Redo2 className="h-4 w-4" />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => setResetOpen(true)}
-          title="Reset screens to defaults"
-          aria-label="Reset"
-          disabled={props.busy}
-        >
-          <RotateCcw className="h-4 w-4" />
-        </Button>
-        <Button
-          onClick={props.onExport}
-          disabled={!!props.exporting || importingFont}
-          size="sm"
-          className="h-8"
-          aria-label={props.exporting ? undefined : "Export bundle"}
-          title="Export every size × locale for this device as a zip"
-        >
-          <Download className="h-4 w-4" />
-          {props.exporting ? `Exporting ${props.exporting}` : <span className="hidden sm:inline">Export bundle</span>}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More" title="Languages, appearance and reset">
+              <Ellipsis className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onSelect={openLanguages} disabled={props.busy} className="gap-2">
+              <Languages className="h-4 w-4" />
+              Languages…
+            </DropdownMenuItem>
+            {props.locales.length > 1 && (
+              <DropdownMenuItem onSelect={props.onReviewTranslations} disabled={props.busy} className="gap-2">
+                <ClipboardList className="size-4" />
+                Review translations…
+              </DropdownMenuItem>
+            )}
+            {/* The narrowest phones have no room for the export button's own menu, so its choices move here. */}
+            <div role="group" aria-label="Export" className="min-[361px]:hidden">
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => props.onExport("screen")} disabled={exportDisabled} className="gap-2">
+                <Download className="h-4 w-4" />
+                Export this screen only
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => props.onExport("all")} disabled={exportDisabled} className="gap-2">
+                <Download className="h-4 w-4" />
+                Export all devices
+              </DropdownMenuItem>
+            </div>
+            <DropdownMenuSeparator />
+            <AppearanceItems appearance={props.appearance} onChange={props.setAppearance} />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setResetOpen(true)} disabled={props.busy} className="gap-2">
+              <RotateCcw className="h-4 w-4" />
+              Reset screens…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <div className="flex">
+          <Button
+            onClick={() => props.onExport("deck")}
+            disabled={exportDisabled}
+            size="sm"
+            className="h-8 min-[361px]:rounded-r-none"
+            aria-label={props.busy ? "Export in progress" : "Export bundle"}
+            title="Export every size × locale for this device as a zip"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline">{props.busy ? "Exporting…" : "Export bundle"}</span>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                className="h-8 rounded-l-none border-l border-primary-foreground/25 px-1.5 max-[360px]:hidden"
+                disabled={exportDisabled}
+                aria-label="More export options"
+                title="More export options"
+              >
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuItem onSelect={() => props.onExport("screen")} className="flex-col items-start gap-0.5">
+                <span className="text-sm font-medium">This screen only</span>
+                <span className="text-xs text-muted-foreground">The selected screen at every size and locale</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => props.onExport("deck")} className="flex-col items-start gap-0.5">
+                <span className="text-sm font-medium">{DEVICES[props.device].label} deck</span>
+                <span className="text-xs text-muted-foreground">Every screen of the open device</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => props.onExport("all")} className="flex-col items-start gap-0.5">
+                <span className="text-sm font-medium">All devices</span>
+                <span className="text-xs text-muted-foreground">Every device whose screens you&apos;ve changed, in one zip</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
+      <LanguagesDialog
+        open={languagesOpen}
+        onOpenChange={setLanguagesOpen}
+        locale={props.locale}
+        locales={props.locales}
+        onAdd={props.onAddLocale}
+        onRemove={props.onRemoveLocale}
+      />
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -357,7 +405,91 @@ export function Toolbar(props: Props) {
       </Dialog>
     </div>
   );
-}
+});
+
+const ThemeSelect = React.memo(function ThemeSelect({
+  theme,
+  onChange,
+  disabled,
+}: {
+  theme: Theme;
+  onChange: (id: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Select value={theme.id} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger className="h-8 w-36 2xl:w-40 text-xs" title="Theme" aria-label="Theme">
+        <SelectValue>
+          <ThemeOption theme={theme} />
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {Object.values(THEMES).map((option) => (
+          <SelectItem key={option.id} value={option.id}>
+            <ThemeOption theme={option} />
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+});
+
+const FontSelect = React.memo(function FontSelect({
+  fontId,
+  importedFont,
+  onChange,
+  onImported,
+  importing,
+  onImportingChange,
+  disabled,
+}: {
+  fontId: ScreenshotFontId;
+  importedFont?: ImportedFont;
+  onChange: (id: ScreenshotFontId) => void;
+  onImported: (font: ImportedFont) => void;
+  importing: boolean;
+  onImportingChange: (importing: boolean) => void;
+  disabled: boolean;
+}) {
+  const importer = React.useRef<FontImporterHandle>(null);
+  const fontIds = (Object.keys(SCREENSHOT_FONTS) as ScreenshotFontId[]).filter((id) => fontAvailable(id, importedFont));
+  const fontLabel = (id: ScreenshotFontId) =>
+    id === "self-hosted" && importedFont?.name ? importedFont.name : SCREENSHOT_FONTS[id].name;
+
+  return (
+    <>
+      <Select
+        value={fontId}
+        onValueChange={(next) => {
+          if (next === IMPORT_FONT_ACTION) importer.current?.open();
+          else onChange(next as ScreenshotFontId);
+        }}
+        disabled={disabled || importing}
+      >
+        <SelectTrigger className="h-8 w-32 2xl:w-36 text-xs" title="Screenshot font" aria-label="Screenshot font">
+          <SelectValue placeholder="Font">
+            <span className="truncate">{importing ? "Importing font…" : fontLabel(fontId)}</span>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {fontIds.map((id) => (
+            <SelectItem key={id} value={id}>
+              <span style={{ fontFamily: screenshotFontFamily(id) }}>{fontLabel(id)}</span>
+            </SelectItem>
+          ))}
+          <SelectSeparator />
+          <SelectItem value={IMPORT_FONT_ACTION}>
+            <span className="flex items-center gap-1.5">
+              <Upload className="h-3.5 w-3.5" />
+              {importedFont ? "Replace imported font…" : "Import font…"}
+            </span>
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <FontImporter ref={importer} onImported={onImported} onUploadingChange={onImportingChange} />
+    </>
+  );
+});
 
 function ThemeOption({ theme }: { theme: Theme }) {
   return (
@@ -376,9 +508,9 @@ function ThemeOption({ theme }: { theme: Theme }) {
 }
 
 function SaveStatus({ savedAt, saveError }: { savedAt: number | null; saveError: string | null }) {
-  const [, setTick] = React.useState(0);
+  const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
-    const t = setInterval(() => setTick((x) => x + 1), 60_000);
+    const t = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(t);
   }, []);
 
@@ -400,7 +532,7 @@ function SaveStatus({ savedAt, saveError }: { savedAt: number | null; saveError:
       </span>
     );
   }
-  const seconds = Math.max(0, Math.round((Date.now() - savedAt) / 1000));
+  const seconds = Math.max(0, Math.round((now - savedAt) / 1000));
   const label =
     seconds < 5
       ? "saved"

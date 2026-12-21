@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import sharp from 'sharp';
 
@@ -33,19 +33,13 @@ async function eventually(check: () => unknown | Promise<unknown>, timeout = 10_
   }
 }
 
-// Downloads in the same minute share a name across tests; take the newest.
-async function zipFrom(path: string) {
-  const matches = (await readdir('.e2e/artifacts', { recursive: true })).filter(file => file.endsWith(path));
-  await expect(matches.length).toBeGreaterThan(0);
-  const dated = await Promise.all(matches.map(async file => ({ file, at: (await stat(`.e2e/artifacts/${file}`)).mtimeMs })));
-  dated.sort((a, b) => b.at - a.at);
-  return JSZip.loadAsync(await readFile(`.e2e/artifacts/${dated[0].file}`));
+// The runner keeps each download under the test's own artifact folder.
+async function zipFrom(download: { absolutePath: string }) {
+  return JSZip.loadAsync(await readFile(download.absolutePath));
 }
 
 const EXACT: Record<string, [number, number][]> = {
   'visionos': [[3840, 2160]],
-  'harmony-phone': [[1080, 1920]],
-  'harmony-landscape': [[1920, 1080]],
   'duo-outer': [[1398, 2034]],
   'duo-outer-landscape': [[2034, 1398]],
   'duo-inner': [[2007, 2853]],
@@ -57,15 +51,18 @@ const EXACT: Record<string, [number, number][]> = {
 
 for (const [device, sizes] of Object.entries(EXACT)) {
   test(`${device} exports exact opaque RGB PNGs`, { timeout: 240_000 }, async ({ app, browser, screen }) => {
-    await mock(browser, project(device, { [device]: [slide('One', 'hero'), slide('Two')] }));
+    const [width, height] = sizes[0];
+    const capture = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#ff00ff"/></svg>`;
+    const screenshot = `data:image/svg+xml;base64,${Buffer.from(capture).toString('base64')}`;
+    await mock(browser, project(device, { [device]: [slide('One', 'hero', { screenshot }), slide('Two')] }));
     await app.open('/');
     await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('One');
     const download = await browser.waitForDownload(() => screen.getByRole('button', 'Export bundle', { exact: true }).tap(), { timeout: 200_000 });
-    const zip = await zipFrom(download.path);
+    const zip = await zipFrom(download);
     const pngs = Object.values(zip.files).filter(file => file.name.endsWith('.png'));
     await expect(pngs).toHaveLength(sizes.length * 2);
     for (const file of pngs) {
-      const match = file.name.match(new RegExp(`^${device.startsWith("harmony-") ? "harmonyos" : "ios"}/${device}/(\\d+)x(\\d+)/en/0[12]-(hero|no-device)\\.png$`))!;
+      const match = file.name.match(new RegExp(`^ios/${device}/(\\d+)x(\\d+)/en/0[12]-(hero|no-device)\\.png$`))!;
       await expect(match).toBeTruthy();
       const bytes = await file.async('nodebuffer');
       const [w, h] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
@@ -74,6 +71,12 @@ for (const [device, sizes] of Object.entries(EXACT)) {
       // Colour type 2: 24-bit RGB, no alpha channel.
       await expect(bytes[25]).toBe(2);
       await expect((await sharp(bytes).metadata()).hasAlpha).toBe(false);
+      if (match[3] === 'hero') {
+        // A correctly sized PNG can still contain an empty frame.
+        const pixels = await sharp(bytes).resize(64, 64).raw().toBuffer();
+        const painted = pixels.some((r, i) => i % 3 === 0 && r > 230 && pixels[i + 1] < 25 && pixels[i + 2] > 230);
+        await expect(painted).toBe(true);
+      }
     }
   });
 }
@@ -165,7 +168,7 @@ test('cleared copy exports empty while the canvas keeps its editing hints', { ti
   await expect(hint).toEqual(['"LABEL"', '"Headline goes here"']);
 
   const download = await browser.waitForDownload(() => screen.getByRole('button', 'Export bundle', { exact: true }).tap(), { timeout: 200_000 });
-  const zip = await zipFrom(download.path);
+  const zip = await zipFrom(download);
   const raw = async (name: string) => sharp(await zip.file(name)!.async('nodebuffer')).raw().toBuffer();
   const cleared = await raw('ios/watchos/422x514/en/01-no-device.png');
   const blank = await raw('ios/watchos/422x514/en/02-no-device.png');
@@ -193,8 +196,8 @@ test('duo folded + open pairs the other display and never reuses the front captu
   });
 
   await screen.getByRole('button', 'Export bundle', { exact: true }).tap();
-  await expect(screen.getByText('Export includes placeholder screenshots', { exact: true })).toBeVisible();
-  await expect(browser.locator('[data-sonner-toast]').first()).toContainText('1 screen will export with an empty device.');
+  await expect(screen.getByText('Export failed', { exact: true })).toBeVisible();
+  await expect(browser.locator('[data-sonner-toast]').first()).toContainText('Add missing screenshots to 1 screen before exporting.');
 });
 
 // The two Duo displays differ in shape by only 2.35 %, so an outer capture on the
