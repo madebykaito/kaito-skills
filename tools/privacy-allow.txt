@@ -153,3 +153,7 @@ email@render-3d/history-i-guess/fonts/
 email@render-3d/history-i-guess/examples/
 email@mkt-strategies-brand/brand-protection/
 email@mkt-open-analytics/seo-weekly-report/scripts/
+# taste-skill 2.6.0 demo pages use fictional studio addresses; OFL.txt files carry the font authors' copyright address.
+email@taste/design-taste-frontend/assets/
+# a Flickr photo id inside a Wikimedia Commons file name (taste-skill scene demo)
+7815317126

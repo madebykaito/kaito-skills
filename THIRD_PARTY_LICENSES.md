@@ -94,17 +94,31 @@ are in `stageshow/examples/wikipedia/PHOTOS.md`.
 header) and two Chicago author-date CSL styles (CC BY-SA 3.0; license in each
 file).
 
-**design-taste-frontend (taste-skill 2.5.1):** the kit bundles third-party media
-under their own licenses, each recorded beside the files. Photographs come from
-Unsplash (Unsplash License) and Wikimedia Commons (CC0, CC BY, CC BY-SA, Public
-Domain Mark), some served through Lorem Picsum; photographer, license and source
-page are in `taste/design-taste-frontend/assets/photos/photos.json`,
-`assets/layout/img/credits.json`, `assets/moments/_demo/credits.json` and
-`assets/scenes/_demo/credits.json`. Icons come from gilbarbara/logos (CC0 1.0),
-Simple Icons 16.30.0 (CC0 1.0), vscode-icons 1.2.30 (MIT, Copyright (c) 2016
-Roberto Huertas) and Lucide 1.2.100 (ISC, Copyright (c) Lucide Contributors),
-listed in `assets/ui/icons/icons-credits.json` and
-`assets/icons/demo/icons-credits.json`. The MIT text is reproduced below; the ISC
+**design-taste-frontend (taste-skill 2.6.0):** the kit bundles third-party media
+and fonts under their own licenses, each recorded beside the files. Photographs
+come from Unsplash (Unsplash License, some served through Lorem Picsum) and
+Wikimedia Commons (CC0 1.0, Public Domain Mark 1.0); photographer, license and
+source page are in `taste/design-taste-frontend/assets/photos/photos.json`,
+`assets/objects/photo-kit/photos.json`, `assets/layout/img/credits.json`,
+`assets/moments/_demo/credits.json`, `assets/scenes/_demo/credits.json`,
+`assets/exemplars/aster/img/credits.json`,
+`assets/exemplars/contour/img/credits.json` and the credits pages
+`assets/exemplars/okan/credits.html` and `assets/exemplars/valsbu/credits.html`.
+Some scene demos in `assets/scenes/*/demo.html` use photographs from Wikimedia
+Commons and ColBase (Tokyo National Museum) under CC BY 2.0, CC BY 4.0, CC BY-SA 2.0, 2.5, 3.0 and 4.0, credited with author,
+license link and changes in each demo's footer. Fonts are under the SIL Open Font
+License 1.1: Figtree, Public Sans, Familjen Grotesk and Instrument Sans in
+`assets/fonts/`, Anton, Bricolage Grotesque, Jost, Newsreader and Tenor Sans in
+`assets/lettering/`, and Anybody in `assets/poster/`, each with its `OFL.txt`
+beside it; the exemplar sites in `assets/exemplars/` also carry Fraunces, Hanken
+Grotesk, Archivo and Newsreader (OFL 1.1, text at
+<https://openfontlicense.org/open-font-license-official-text/>). three.js
+(`assets/three/vendor/`, MIT, Copyright © 2010-2024 three.js authors) keeps its
+LICENSE beside it. Icons come from gilbarbara/logos (CC0 1.0), Simple Icons
+16.30.0 (CC0 1.0), vscode-icons 1.2.30 (MIT, Copyright (c) 2016 Roberto Huertas)
+and Lucide 1.2.100 (ISC, Copyright (c) Lucide Contributors), listed in
+`assets/ui/icons/icons-credits.json` and `assets/icons/demo/icons-credits.json`.
+The MIT text is reproduced below; the ISC
 license reads: "Permission to use, copy, modify, and/or distribute this software
 for any purpose with or without fee is hereby granted, provided that the above
 copyright notice and this permission notice appear in all copies. THE SOFTWARE IS

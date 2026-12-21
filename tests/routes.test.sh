@@ -177,6 +177,19 @@ test_only_ship_may_use_the_gstack_prefix() {
   if grep -q 'gstack/ship/SKILL.md' "$HOME/err"; then cat "$HOME/err"; exit 1; fi
 }
 
+# A SKILL.md inside a skill's folder is a guide read by path: it keeps its own name but still needs one
+test_nested_skill_guides_keep_their_names() {
+  mk_home; R="$(mktemp -d)/repo"; mkdir -p "$R"
+  cp -R "$REPO/tools" "$R/"; mkdir -p "$R/helpmekaito/scripts"; cp "$REPO/helpmekaito/scripts/kaito-catalog.mjs" "$R/helpmekaito/scripts/"
+  mkdir -p "$R/solo/subskills/space"
+  printf -- '---\nname: solo\ndescription: d\n---\n' > "$R/solo/SKILL.md"
+  printf -- '---\nname: solo-style-space\ndescription: d\n---\n' > "$R/solo/subskills/space/SKILL.md"
+  (cd "$R" && node tools/validate-skills.mjs . >/dev/null 2>"$HOME/err"); assert_eq "$?" 0 guide_ok
+  printf -- '---\ndescription: d\n---\n' > "$R/solo/subskills/space/SKILL.md"
+  (cd "$R" && node tools/validate-skills.mjs . >/dev/null 2>"$HOME/err"); assert_eq "$?" 1 guide_needs_name
+  grep -q 'solo/subskills/space/SKILL.md' "$HOME/err" || { cat "$HOME/err"; exit 1; }
+}
+
 test_check_routes_counts_bundle_members_as_routed() {
   mk_home; mk_repo; mk_bundle "$R" grp a b c; skill "$R/solo"
   printf '| Skill | Use |\n|---|---|\n| `solo` | s |\n| [grp](../bundles/grp.md) | the family |\n' > "$H/references/domains/engineering.md"
