@@ -30,6 +30,10 @@ Upstream skill updates and dependency security fixes. Run `./setup` again after 
 - `@google-analytics/data` 4 to 7 in `mkt-open-analytics/ai-traffic-tracking` (clears 5 moderate advisories).
 - `next` 16.5.1 to 16.5.3 in the app-store-screenshots template.
 
+### Fixed
+
+- The telemetry test no longer fails after 2026-12-17: its `telemetry show` check runs on the test clock.
+
 ## [2.1.1] - 2026-12-16
 
 Patch for 2.1.0: Grok Build hooks, a telemetry closeout fix and a memory fix. Run `./setup` again after upgrading.
