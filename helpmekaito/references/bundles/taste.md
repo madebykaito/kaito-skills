@@ -1,6 +1,11 @@
 # taste
 Source: leonxlnx/taste-skill, Leonxlnx
 
+## writing
+| Use when the user wants to | Skill |
+|---|---|
+| plain site and UI copy written in place, EN or DE | `taste-copywriting` |
+
 ## frontend
 | Use when the user wants to | Skill |
 |---|---|
