@@ -7,6 +7,7 @@ Interfaces as a whole. One look: [visual-styles.md](visual-styles.md). Exact rul
 | `frontend-design` | The default builder: new UI, or reshaping UI that must not look generic. |
 | `impeccable` | An existing frontend to critique, polish, harden or systematize; a `DESIGN.md`; native iOS and Android screens. |
 | `design-taste-frontend` | Only when the user asks for taste, anti-slop or the skill by name. Has a Claude Code Stop hook, so on Codex use `frontend-design`. |
+| `ui-research` | Researching how the best products solve a component or flow before building; ends in one recommendation. |
 | `break-ui` | Stress-testing UI with worst-case data. |
 | `mobile-native` | A web app that feels like a website on a phone: hover, `100vh`, input zoom, safe areas. |
 | `vercel-react-best-practices` | React or Next.js performance: data fetching, bundles, re-renders. |

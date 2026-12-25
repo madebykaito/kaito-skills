@@ -1,6 +1,6 @@
 {
   "name": "hyperframes",
-  "source": "[heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) v0.10.58 (refreshed core skills and pinned CLI), HeyGen, Inc.",
+  "source": "[heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) v0.10.70 (refreshed core skills and pinned CLI), HeyGen, Inc.",
   "license": "Apache-2.0",
   "skills": [
     {"name": "hyperframes", "domain": "video", "use": "make, edit, animate or render any video built from HTML with HyperFrames"},

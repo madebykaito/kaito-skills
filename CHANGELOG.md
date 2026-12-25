@@ -4,6 +4,32 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-25
+
+Upstream skill updates, including a gstack security fix. Run `./setup` again after upgrading.
+
+### Added
+
+- `motion/ui-research` from emilkowalski/skills: researches how the best products solve a UI question and ends in one recommendation. Routed in the `frontend` domain.
+
+### Changed
+
+- gstack 1.113.1.0 to 1.114.1.0. `/qa` and `/review` are much shorter, `/autoplan` ends in one approval step, and `/review --army` and `--deep` are gone. Its default Opus model is now Claude Opus 5.6, which needs 30-day data retention on the Claude API; zero-retention accounts can stay on 5.5 with `gstack-config set agent_model anthropic/claude-opus-5-5`. If you had a `/freeze` boundary set, run `/unfreeze` once.
+- hyperframes 0.10.58 to 0.10.70. Local previews now need the Studio link that `hyperframes preview` prints. Fixes black frames at cuts and several failed renders.
+- impeccable skill 4.13.19 to 4.13.20, engine 0.1.54 to 0.1.55.
+- growth skills synced to marketingskills v2.14.65: updates to `cold-email` and `prospecting`.
+- app-store-screenshots synced to upstream `4214aa6`: it continues existing projects, offers editor updates and scaffolds into a subfolder when the folder is not empty.
+- motion skills synced to emilkowalski/skills `82d613b`: small text fixes and links to examples.
+
+### Security
+
+- gstack 1.114.1.0 includes an upstream security fix, and its `/careful`, `/freeze` and `/guard` refusals are always readable, so a refused command never runs.
+- `semver` 7.8.5 to 7.8.6 in gstack and the app-store-screenshots template (clears a moderate advisory).
+
+### Fixed
+
+- `tools/route-eval.mjs` keeps the answer of a command that exits before reading its input. The routes test no longer fails at random on Linux.
+
 ## [2.1.2] - 2026-12-21
 
 Upstream skill updates and dependency security fixes. Run `./setup` again after upgrading.

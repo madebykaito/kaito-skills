@@ -1,6 +1,6 @@
 // What an export covers: which decks, which of their screens, at which sizes.
 import { DEFAULT_PROJECT } from "./defaults";
-import { ALL_DEVICES, getExportSizes, platformOf, validOrientation, type ExportSize } from "./devices";
+import { ALL_DEVICES, deckOrientation, getExportSizes, platformOf, type ExportSize } from "./devices";
 import type { Device, ProjectState, Slide } from "./types";
 import { sameJson, slugify } from "./utils";
 
@@ -11,9 +11,13 @@ export type ExportScope = { kind: "deck" } | { kind: "screen"; slideId: string }
 // and reopened differs from this session's only by its ids.
 // Only the identifiers are left out: "id" is also the Indonesian language code,
 // a key in every piece of translated copy.
-const withoutIds = (slides: Slide[]): unknown =>
-  slides.map(({ id: _slide, textElements, imageElements, ...content }) => ({
+// Removing English hands its copy to another language, which leaves a starter
+// deck untouched: compare what the copy says, not the language it is filed under.
+const comparable = (slides: Slide[]): unknown =>
+  slides.map(({ id: _slide, label, headline, textElements, imageElements, ...content }) => ({
     ...content,
+    label: Object.values(label),
+    headline: Object.values(headline),
     textElements: textElements?.map(({ id: _text, ...element }) => element),
     imageElements: imageElements?.map(({ id: _image, ...element }) => element),
   }));
@@ -24,7 +28,7 @@ const withoutIds = (slides: Slide[]): unknown =>
  */
 export function deckInUse(state: ProjectState, device: Device): boolean {
   if (device === state.device) return true;
-  return !sameJson(withoutIds(state.slidesByDevice[device] || []), withoutIds(DEFAULT_PROJECT.slidesByDevice[device] || []));
+  return !sameJson(comparable(state.slidesByDevice[device] || []), comparable(DEFAULT_PROJECT.slidesByDevice[device] || []));
 }
 
 export type DeckExport = {
@@ -38,15 +42,15 @@ export type DeckExport = {
 /**
  * The decks `scope` exports, in toolbar order. Empty when there is nothing to
  * export. "All" leaves out untouched starter decks, which would only fill the
- * bundle with demo screens. A device that can be turned exports in the
- * project's orientation.
+ * bundle with demo screens. Android tablets export in the orientation last
+ * chosen for them, whichever deck is open.
  */
 export function exportPlan(state: ProjectState, scope: ExportScope): DeckExport[] {
   const devices = scope.kind === "all" ? ALL_DEVICES.filter((device) => deckInUse(state, device)) : [state.device];
   const plan: DeckExport[] = [];
   for (const device of devices) {
     const slides = state.slidesByDevice[device] || [];
-    const orientation = validOrientation(device, state.orientation);
+    const orientation = deckOrientation(state, device);
     const sizes = getExportSizes(device, orientation);
     const indexes =
       scope.kind === "screen"

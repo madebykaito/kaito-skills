@@ -6,7 +6,7 @@ In an upstream install, `<SKILLS>` is the folder that holds the loaded skill's f
 the CLI as `npx hyperframes` (or bare `hyperframes`). Run each of those commands as:
 
 ```bash
-node "<SKILLS>/hyperframes/scripts/plugin-cli.mjs" --cli-version 0.10.58 <command> <args...>
+node "<SKILLS>/hyperframes/scripts/plugin-cli.mjs" --cli-version 0.10.70 <command> <args...>
 ```
 
 Run it in the user's project directory, never in the skills directory. npm starts in the home
@@ -22,7 +22,7 @@ launcher.
 
 ## Standalone skill installs
 
-Kaito bundles the skill with CLI 0.10.58. It needs Node.js 22.19 or newer. To select another release explicitly, put `--cli-version latest` or `--cli-version <exact-version>` before the command.
+Kaito bundles the skill with CLI 0.10.70. It needs Node.js 22.19 or newer. To select another release explicitly, put `--cli-version latest` or `--cli-version <exact-version>` before the command.
 Take an exact version from the person, from the version an upgrade moves the pins to, or from
 `--cli-version latest --version`. Never take it from the project's own files: a `package.json`
 pin does not choose the CLI unless the person asks for that release. The launcher refuses a release older than its floor (currently 0.10.33), the oldest one with

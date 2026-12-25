@@ -72,8 +72,10 @@ const pick = (answer, choices) => {
 
 function ask(text) {
   const r = spawnSync('sh', ['-c', opts.cmd], { input: text, encoding: 'utf8', timeout: opts.timeout * 1000, maxBuffer: 16 << 20 });
-  if (r.error || r.status !== 0) {
-    return { error: r.error ? r.error.message : `exit ${r.status}${r.stderr ? `: ${r.stderr.trim().split('\n').pop()}` : ''}` };
+  // A command may answer and exit without reading all of stdin. The write then fails with EPIPE; its answer still counts.
+  const failed = r.error && !(r.error.code === 'EPIPE' && r.status === 0);
+  if (failed || r.status !== 0) {
+    return { error: failed ? r.error.message : `exit ${r.status}${r.stderr ? `: ${r.stderr.trim().split('\n').pop()}` : ''}` };
   }
   return { answer: r.stdout.trim() };
 }
