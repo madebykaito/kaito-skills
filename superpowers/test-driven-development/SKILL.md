@@ -290,6 +290,14 @@ PASS
 **REFACTOR**
 Extract validation for multiple fields if needed.
 
+## Fixing a Bug: When a Test Is Impractical
+
+Kaito addition, adapted from the pstack `tdd` skill (Lauren Tan, MIT).
+
+Some bugs have no cheap test: they need a broad harness, brittle mocks, slow end-to-end setup or production-only state. A test that mostly checks its own mocks is worse than none. In that case tell your human partner why, and with their agreement use the closest check you can run: a targeted script, a scripted browser step, a snapshot comparison or a log assertion. The order stays the same: watch it fail, fix the bug, watch it pass.
+
+Report the evidence either way: the check that failed before and its output, the same check passing after, and anything you could not show failing.
+
 ## Verification Checklist
 
 Before marking work complete:

@@ -35,6 +35,8 @@ Each bundle has one source and one license, kept in its `bundle.json`. The rows 
 | `performance/conductor-rewrite-performance`, `performance/linear-local-first-architecture` | brotzky/performance-skills (the repository is no longer public) | not confirmed: no license text was vendored |
 | `pmf/pmf-research` | [schmittsfn/pmf-skill](https://github.com/schmittsfn/pmf-skill) commit `e25de699fcda873b4e88df9e5ac0d6f660f71f62`, schmittsfn | MIT, also in [pmf/LICENSE](pmf/LICENSE) |
 | `ponytail/ponytail`, `ponytail/ponytail-audit`, `ponytail/ponytail-debt`, `ponytail/ponytail-review` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) v5.4.0 commit `4b36f09c2754e7663f93afe1ee8b79b684e59356`, DietrichGebert | MIT, also in [ponytail/LICENSE](ponytail/LICENSE) |
+| `pstack/how`, `pstack/why`, `pstack/teach`, `pstack/architect`, `pstack/refactoring`, `pstack/typescript-best-practices`, `pstack/principles`, `pstack/figure-it-out`, `pstack/show-me-your-work`, `pstack/arena`, `pstack/swarm`, `pstack/ketchup`, `pstack/technical-writing`, `pstack/sharpen`, `pstack/reframe` | [cursor/plugins](https://github.com/cursor/plugins) `pstack` commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, Lauren Tan. Adapted from Cursor to Claude Code and Codex. `principles` joins 23 upstream principle skills and `refactoring` is rewritten from an upstream playbook | MIT, also in [pstack/LICENSE](pstack/LICENSE) |
+| `pstack-verify/blast-radius`, `pstack-verify/benchmark-checklist`, `pstack-verify/hillclimb`, `pstack-verify/forensics`, `pstack-verify/visual-parity`, `pstack-verify/prompt-eval`, `pstack-verify/correct`, `pstack-verify/no-prose`, `pstack-verify/no-comments`, `pstack-verify/create-verification-skill`, `pstack-verify/maintain-verification-skill`, `pstack-verify/create-formal-verification-skill`, `pstack-verify/maintain-formal-verification-skill`, `pstack-verify/statechart` | [cursor/plugins](https://github.com/cursor/plugins) `pstack` commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, Lauren Tan. Adapted from Cursor to Claude Code and Codex. `hillclimb`, `forensics`, `visual-parity` and `prompt-eval` are rewritten from upstream playbooks | MIT, also in [pstack-verify/LICENSE](pstack-verify/LICENSE) |
 | `render-2d/anime-anatomy`, `render-2d/dark-story-reels`, `render-2d/doodle-love-story`, `render-2d/explainer-reel-studio`, `render-2d/map-story-explainer`, `render-2d/mindset-race`, `render-2d/moment-reel`, `render-2d/motion-design-studio`, `render-2d/perfect-loop`, `render-2d/riddle-studio`, `render-2d/science-shorts-studio` | Creator video kits (canvas and Python drawing kits); author and license per kit in render-2d/AUTHORS.md | Per kit, see AUTHORS.md |
 | `render-3d/3d-science-shorts`, `render-3d/armor-test-studio`, `render-3d/couple-story`, `render-3d/elsewhere-shorts`, `render-3d/fake-game-ad-blender`, `render-3d/history-i-guess`, `render-3d/in-this-town`, `render-3d/military-history-explainers`, `render-3d/popup-book-studio`, `render-3d/rule-world-studio`, `render-3d/stickfit-reel`, `render-3d/stickman-advanced`, `render-3d/stickman-whatif-studio`, `render-3d/story-video-studio`, `render-3d/street-scam`, `render-3d/whatif-3d-studio` | Creator video kits (Blender and Three.js kits); author and license per kit in render-3d/AUTHORS.md | Per kit, see AUTHORS.md |
 | `render-cloud/ai-history-shorts`, `render-cloud/ai-ugc`, `render-cloud/cinematic-ai-film`, `render-cloud/explainer3d-reel`, `render-cloud/self-install-reel` | Creator video kits (kits that need a cloud model account); author and license per kit in render-cloud/AUTHORS.md | Per kit, see AUTHORS.md |
@@ -54,12 +56,14 @@ Each bundle has one source and one license, kept in its `bundle.json`. The rows 
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) skill v4.13.20 (engine 0.1.55), Paul Bakaus | Apache-2.0 |
 | `gstack` | [garrytan/gstack](https://github.com/garrytan/gstack) v1.114.1.0, Garry Tan; its own `gstack/LICENSE` and `gstack/NOTICE.md` ship with it | MIT |
 | `anthropic/canvas-design/canvas-fonts` | The open fonts shipped with [anthropics/skills](https://github.com/anthropics/skills) `canvas-design`, a subset; each family's copyright and license is in its `*-OFL.txt` next to the font | SIL Open Font License 1.1 |
-| `stop-slop` | Hardik Pandya. `stop-slop/kaito-media.md` (script and media checks for Reels) is a Kaito addition under the repository [MIT license](LICENSE), not part of upstream. | MIT |
+| `stop-slop` | Hardik Pandya. `stop-slop/kaito-media.md` (script and media checks for Reels) is a Kaito addition under the repository [MIT license](LICENSE), not part of upstream. The "more tells" section adapts `unslop` from pstack (Lauren Tan, MIT, in [pstack/LICENSE](pstack/LICENSE)). | MIT |
 | `banner-design` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), Next Level Builder | MIT |
 | `app-store-screenshots` | [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots) commit `4214aa67f1648c58da137b09f69288c23d97fe18`, Parth Jadhav | MIT |
 | `studio/local-video/workflows/h3_t2v.json`, `h3_i2v.json` | Node graphs rebuilt from the MiniMax H3 recipe in [Bambushu/minimax-h3-mac](https://github.com/Bambushu/minimax-h3-mac) (MacMax, MAD IT), itself derived from the ComfyUI `video_minimax_h3_t2v` template (Comfy Org). The model weights are not bundled and keep their own licences, including the MiniMax H3 Community License. | MIT |
 | `studio/local-video/workflows/seedvr2_upscale.json`, `seedvr2_3b_upscale.json` | Node graphs for SeedVR2 7B and 3B upscaling built on the native ComfyUI SeedVR2 nodes (`comfy_extras/nodes_seedvr.py`, Comfy Org). The int8 model files are named as in Comfy Org's workflow templates. The graphs' `meta` does not state a source graph or licence. The model weights are not bundled and keep their own licences. | unverified |
 | `@colbymchenry/codegraph` | [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph), installed by `./setup` from npm at the version in `codegraph.version`. A dependency, not vendored. | MIT |
+
+Two bundled skills carry a marked section adapted from pstack (Lauren Tan, MIT, in [pstack/LICENSE](pstack/LICENSE)): `bora/adversarial-review` from `interrogate`, and `superpowers/test-driven-development` from `tdd`.
 
 ## Kaito skills in bundles
 
@@ -404,6 +408,32 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+```
+
+### MIT, Lauren Tan (pstack, pstack-verify)
+
+```text
+MIT License
+
+Copyright (c) 2026 Lauren Tan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### MIT, DietrichGebert (ponytail)

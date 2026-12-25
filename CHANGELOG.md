@@ -4,6 +4,20 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-26
+
+New engineering skills, and questions now get routed too. Run `./setup` again after upgrading.
+
+### Added
+
+- Two bundles adapted from pstack by Lauren Tan (`cursor/plugins`, MIT), converted from Cursor to Claude Code and Codex. `pstack` has `how`, `why`, `teach`, `architect`, `refactoring`, `typescript-best-practices`, `principles`, `figure-it-out`, `show-me-your-work`, `arena`, `swarm`, `ketchup`, `technical-writing`, `sharpen` and `reframe`. `pstack-verify` has `blast-radius`, `benchmark-checklist`, `hillclimb`, `forensics`, `visual-parity`, `prompt-eval`, `correct`, `no-prose`, `no-comments`, `statechart`, and the skills that create and maintain app and formal verification skills.
+- `arena` and `swarm` start several agents, so they ask first unless you name them.
+
+### Changed
+
+- helpmekaito also picks a skill for questions that need digging ("how does this work", "why did we do this", "catch me up"), refactoring, docs and prompts. Short questions still get a direct answer.
+- `adversarial-review` wants each finding proven by a run, `stop-slop` lists more AI tells, and `test-driven-development` says what to do when a bug has no cheap test. All three come from pstack.
+
 ## [2.1.3] - 2026-12-25
 
 Upstream skill updates, including a gstack security fix. Run `./setup` again after upgrading.
@@ -452,7 +466,10 @@ A local Reel pipeline. One project folder, shared by every Reel skill, follows `
 
 First release.
 
-[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/madebykaito/kaito-skills/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/madebykaito/kaito-skills/compare/v2.1.3...v2.2.0
+[2.1.3]: https://github.com/madebykaito/kaito-skills/compare/v2.1.2...v2.1.3
+[2.1.2]: https://github.com/madebykaito/kaito-skills/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/madebykaito/kaito-skills/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/madebykaito/kaito-skills/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/madebykaito/kaito-skills/compare/v2.0.0...v2.0.1
