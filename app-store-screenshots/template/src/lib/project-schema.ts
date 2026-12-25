@@ -6,7 +6,7 @@
 import * as z from "zod/mini";
 import { DEFAULT_SCREENSHOT_FONT_ID, PROJECT_SCHEMA_VERSION, SCREENSHOT_FONTS, fontAvailable } from "./constants";
 import { cleanHexColor } from "./clean-hex-color";
-import { DEFAULT_PROJECT } from "./defaults";
+import { DEFAULT_PROJECT, starterDecks } from "./defaults";
 import { isDevice, validOrientation } from "./devices";
 import { isBuiltInElementId } from "./elements";
 import { isLayout } from "./layouts";
@@ -109,6 +109,7 @@ const settings = z.looseObject({
   appIcon: z.optional(text("appIcon must be a string")),
   device: z.optional(z.custom<string>(isDevice, { error: "Unknown project device" })),
   orientation: z.optional(z.enum(["portrait", "landscape"], { error: "Unknown project orientation" })),
+  tabletOrientation: z.optional(z.enum(["portrait", "landscape"], { error: "Unknown tablet orientation" })),
   locales: z.optional(
     z
       .array(z.custom<string>(isLocaleCode, { error: LOCALES }), { error: LOCALES })
@@ -314,7 +315,7 @@ export function normalizeProject(input: Partial<ProjectState>): ProjectState {
     ...(savedLooks.length > 0 ? { savedLooks } : { savedLooks: undefined }),
     connectedCanvas,
     slidesByDevice: {
-      ...DEFAULT_PROJECT.slidesByDevice,
+      ...starterDecks(parsed.locales?.length ? parsed.locales : DEFAULT_PROJECT.locales),
       ...slidesByDevice,
     } as ProjectState["slidesByDevice"],
   };

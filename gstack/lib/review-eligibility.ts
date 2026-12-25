@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { isRetiredReader } from './code-reviewers';
 import * as path from 'node:path';
 import { spawnSync } from './spawn-sync';
 import { createHash } from 'node:crypto';
@@ -6,6 +7,8 @@ import { locate, readRecord } from './approval-record';
 import { isAuthoritativeForChannel, isLabSession, stampToolProvenance } from './lab-provenance';
 import { defaultBaseBranch } from './default-base';
 import { readJsonl } from './headless-artifacts';
+import { findingBlocks, hydrateRowFindings } from './review-finding-state';
+import { resolveStateRoot } from './state-root';
 import { promptHash } from './review-brief-check';
 import { dedupeVerifiedCleanPassRows, resolveEffectiveRunDir } from './review-exact-head-clearing';
 import { canonicalPath, classifyLedgerEvents, mayBeUnavailable, normalizeRetryParent, rank, readLedger, verify, type ClassifiedLedger, type ClassifiedOutput, type LedgerEvent } from './review-ledger';
@@ -41,13 +44,8 @@ function resolveRowFindings(row: Row, derivedFindings?: readonly Row[]): { rows:
   if (inline.length > 0 || row.status_source !== 'derived' || typeof row.findings_file !== 'string') {
     return { rows: inline, derived: row.status_source === 'derived' };
   }
-  try {
-    const read = readJsonl(row.findings_file);
-    if (read.errors.length) return { error: `REVIEW_CRITICAL_WITHOUT_FINDINGS: findings_file ${row.findings_file} is malformed` };
-    return { rows: read.rows, derived: true };
-  } catch {
-    return { error: `REVIEW_CRITICAL_WITHOUT_FINDINGS: findings_file ${row.findings_file} is unreadable` };
-  }
+  const h = hydrateRowFindings(row, { stateRoot: resolveStateRoot(process.env), cwd: process.cwd(), verifySha256: true });
+  return h.ok ? { rows: h.findings, derived: true } : { error: `REVIEW_CRITICAL_WITHOUT_FINDINGS: ${h.detail}` };
 }
 
 function scalarProblem(row: Row, derivedFindings?: readonly Row[]): string | undefined {
@@ -236,12 +234,16 @@ function supersededAcrossLedgers(
   for (let i = 0; i < entries.length; i++) {
     if (i === selfIdx) continue;
     const other = entries[i]!;
-    const isLaterPass = other.passNum > self.passNum;
+    // A folder with a wrong number doesn't say which answer came later, so the time has to.
+    const byTime = [self, other].some(e => e.dirName.replace('-voices', '') !== `p${e.passNum}`);
+    const isRerun = byTime && targetIsOutside && other.passNum === self.passNum && other.dirName.endsWith('-voices');
+    const isLaterPass = other.passNum > self.passNum || isRerun;
     const isSamePassSibling = allowSamePass && other.passNum === self.passNum && other.dirName !== self.dirName && Number.isFinite(targetAt);
     if (!isLaterPass && !isSamePassSibling) continue;
-    const allowEqualAt = self.dirName === `p${self.passNum}` && other.dirName === `p${self.passNum}-voices`;
+    const allowEqualAt = !self.dirName.endsWith('-voices') && other.dirName.endsWith('-voices');
     for (let epIdx = 0; epIdx < other.classified.episodes.length; epIdx++) {
       const ep = other.classified.episodes[epIdx]!;
+      if (byTime && isLaterPass && !(Date.parse(String(other.events[ep.at]?.at)) > targetAt)) continue;
       const laterRetriedSlice = isLaterPass && targetIsOutside && !ep.quarantined && ep.mismatched === 0 && !ep.blockedValid && !ep.cancelValid
         && (ep.refusalRetried || (ep.unavailable && ep.retriedClean));
       if (!ep.clean && !laterRetriedSlice) continue;
@@ -292,7 +294,7 @@ function hasJudgedBlockers(judgedFile: string): boolean {
   }
   return read.rows.some(j => {
     const r = rank(j.severity);
-    if (r === null || r >= 4 || j.blocking === true) return true;
+    if (r === null || r >= 4 || findingBlocks(j)) return true;
     if (j.duplicate_of !== undefined && j.duplicate_of !== null) {
       if (typeof j.duplicate_of !== 'string') return true;
       const target = byId.get(j.duplicate_of);
@@ -424,6 +426,7 @@ function proveLegacy(input: RunInput, row: Row) {
 }
 
 function hardProblem(loop: Row): string | undefined {
+  if (Array.isArray(loop.findings_unread) && loop.findings_unread.length > 0) return `${ambiguous}: ${loop.findings_unread[0]}`;
   if (loop.unrecorded !== undefined && loop.unrecorded !== 0) return `${omitted}: unrecorded=${loop.unrecorded}`;
   if (loop.stale_stages?.length) return mismatch;
   if (loop.blocked || loop.review_complete === false || loop.incomplete_stages?.length) return incomplete;
@@ -440,7 +443,8 @@ export function evaluateReviewRun(input: RunInput) {
   const loopRows = rows.filter(r => r.skill === 'review' || r.skill === 'review-fix-check' || r.skill === 'adversarial-review');
   const runDirReal = resolveEffectiveRunDir(input.run, input.files);
   const passes = dedupePassRows(rows, runDirReal);
-  const problem = loopRows.map(r => scalarProblem(r)).find(Boolean) ?? hardProblem(summary);
+  const unreadRow = rows.find(r => typeof r.findings_unread === 'string' && r.findings_unread.trim().length > 0);
+  const problem = (unreadRow ? `${ambiguous}: ${unreadRow.findings_unread}` : undefined) ?? loopRows.map(r => scalarProblem(r)).find(Boolean) ?? hardProblem(summary);
   if (problem) return { refusal: problem };
   if (!passes.length) {
     if (input.citationVerified && !input.unlogged.length && !(summary.unbound?.length)) return { mode: 'strict' as const };
@@ -461,8 +465,7 @@ export function evaluateReviewRun(input: RunInput) {
   if (input.unlogged.length || summary.unbound?.length || !validScope(summary.scope)) return { refusal: ambiguous };
   if (summary.review_complete) {
     const latest = Math.max(...passes.map(p => p.pass));
-    const final = passes.filter(p => p.pass === latest);
-    if (final.length !== 1) return { refusal: ambiguous };
+    const final = passes.filter(p => p.pass === latest).reduce((a, b) => (Date.parse(b.timestamp ?? '') < Date.parse(a.timestamp ?? '') ? a : b));
     const currentTree = parseTreeSha(summary.review_tree);
     const hasCarry = input.carriedFromTree !== undefined;
     const carriedTree = hasCarry && typeof input.carriedFromTree === 'string' && TREE_SHA.test(input.carriedFromTree)
@@ -473,7 +476,7 @@ export function evaluateReviewRun(input: RunInput) {
       : carriedTree && carriedTree !== currentTree
         ? [currentTree, carriedTree]
         : [currentTree];
-    const gap = bindingProblem(final[0]!, allowedTrees, Boolean(summary.open?.length));
+    const gap = bindingProblem(final, allowedTrees, Boolean(summary.open?.length));
     if (gap) return { refusal: gap };
     const carriedPair = allowedTrees.length === 2 ? new Set(allowedTrees) : null;
     const voidedDirs = new Set((summary.voided ?? []).map(v => /^pass ([^:]+):/.exec(v)?.[1]).filter((s): s is string => !!s));
@@ -497,16 +500,19 @@ export function evaluateReviewRun(input: RunInput) {
       }
       seenFiles.set(canonical, dirName);
       const passNum = Number(n);
-      const matching = passes.filter(r => r.pass === passNum);
-      if (matching.length !== 1) return { refusal: ambiguous };
       const events = readLedger(file);
-      entries.push({ passNum, dirName, rowTree: matching[0]!.review_binding?.start_wtree, events, classified: classifyLedgerEvents(events) });
+      const sameTree = passes.filter(r => events.some(e => (e.event === 'rendered' || e.event === 'output') && parseTreeSha(e.tree) === parseTreeSha(r.review_binding?.start_wtree)));
+      const sameNumber = passes.find(r => r.pass === passNum);
+      const row = sameTree.find(r => r === sameNumber) ?? (dirName.endsWith('-voices') || !sameNumber ? sameTree.at(-1) : undefined) ?? sameNumber;
+      if (!row) return { refusal: ambiguous };
+      entries.push({ passNum: row.pass ?? passNum, dirName, rowTree: row.review_binding?.start_wtree, events, classified: classifyLedgerEvents(events) });
     }
     for (let i = 0; i < entries.length; i++) {
       const { rowTree, events, classified } = entries[i]!;
       for (let idx = 0; idx < events.length; idx++) {
         const e = events[idx]!;
         if (e.event !== 'rendered' && e.event !== 'output') continue;
+        if (isRetiredReader(String(e.reader)) && classified.outputs.get(idx)?.kind !== 'reviewed') continue;
         if (e.event === 'output') {
           const isUnavailable = e.unavailable !== undefined && e.unavailable !== null && e.unavailable !== false;
           const isRefusal = e.blocked_kind === 'returned_refusal';
@@ -563,8 +569,8 @@ export function receiptReviewProblem(receipt: Row, root?: string, base?: string,
   const count = Array.isArray(loop.unbound) ? loop.unbound.length : loop.unbound ?? 0;
   if (loop.mode !== legacy) {
     if (loop.proof || count !== 0) return ambiguous;
-    const fixCheckOnly = loop.passes === 0 && positive(loop.fix_checks) && (loop.scope === undefined || loop.scope === 'unknown');
-    const citationOnly = loop.passes === 0 && loop.rounds === 2 && !loop.fix_checks && (loop.scope === undefined || loop.scope === 'unknown')
+    const fixCheckOnly = !loop.passes && positive(loop.fix_checks) && (loop.scope === undefined || loop.scope === 'unknown');
+    const citationOnly = !loop.passes && loop.rounds === 2 && !loop.fix_checks && (loop.scope === undefined || loop.scope === 'unknown')
       && Array.isArray(receipt.cleared_by_trailer) && receipt.cleared_by_trailer.length === 1;
     if (!fixCheckOnly && !citationOnly && (loop.scope !== undefined || loop.ledgers_read || loop.mode) && !validScope(loop.scope)) return missing;
     return;
@@ -579,7 +585,7 @@ export function receiptReviewProblem(receipt: Row, root?: string, base?: string,
   const patchOk = !carry || (typeof receipt.product_patch_id === 'string' && receipt.product_patch_id.length > 0 && receipt.product_patch_id === carry.product_patch_id);
   if (!p || !p.run || receipt.run !== p.run || !p.head || !headOk || !treeOk || !patchOk ||
       !/^[0-9a-f]{40,64}$/.test(p.merge_base) || !/^[0-9a-f]{64}$/.test(p.digest) || !/^p[1-9]\d*$/.test(p.pass) ||
-      !Number.isFinite(Date.parse(p.since)) || loop.passes !== 1 || loop.blocking_found !== 0 ||
+      !Number.isFinite(Date.parse(p.since)) || loop.blocking_found !== 0 ||
       ![1, 2].includes(loop.ledgers_read) || ![0, 1].includes(count) || (loop.scope !== 'unknown' && !validScope(loop.scope))) return ambiguous;
   if (root) {
     const baseName = (base ?? receipt.base ?? 'main').replace(/^origin\//, '');

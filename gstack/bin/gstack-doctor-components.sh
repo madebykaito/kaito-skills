@@ -123,8 +123,6 @@ gstack_result_anchor() {
     ARTIFACT_COUNT_MISMATCH) printf '%s' 'artifact-count-mismatch' ;;
     ARTIFACT_RUN_INTERRUPTED) printf '%s' 'artifact-run-interrupted' ;;
     ARTIFACT_REVIEWER_MISSING) printf '%s' 'artifact-reviewer-missing' ;;
-    ARTIFACT_GUARD_LINE_MISSING) printf '%s' 'artifact-guard-line-missing' ;;
-    GUARD_NOT_INSTALLED) printf '%s' 'guard-not-installed' ;;
     REVIEW_STATUS_MISMATCH) printf '%s' 'review-status-mismatch' ;;
     GATE_REV_STALE) printf '%s' 'gate-rev-stale' ;;
     GATE_REPLY_UNPARSED) printf '%s' 'gate-reply-unparsed' ;;
@@ -398,9 +396,11 @@ gstack_result_anchor() {
     PUSH_REJECTED) printf '%s' 'push-rejected' ;;
     PUSH_GIT_FAILED) printf '%s' 'push-git-failed' ;;
     SPAWN_OUTPUT_INCOMPLETE) printf '%s' 'spawn-output-incomplete' ;;
+    REVIEW_RECORDS_MISSING) printf '%s' 'review-records-missing' ;;
     RECEIPT_REVIEW_INCOMPLETE) printf '%s' 'receipt-review-incomplete' ;;
     STAGE_RESUME_STALE_TREE) printf '%s' 'stage-resume-stale-tree' ;;
     REVIEW_FINISH_TOKEN_MISSING) printf '%s' 'review-finish-token-missing' ;;
+    REVIEW_HYBRID_FINDINGS_REFUSED) printf '%s' 'review-hybrid-findings-refused' ;;
     APPROVAL_RECORD_INVALID) printf '%s' 'approval-record-invalid' ;;
     APPROVAL_RULING_RUN_OPEN) printf '%s' 'approval-ruling-run-open' ;;
     APPROVAL_RECORD_SECRET) printf '%s' 'approval-record-secret' ;;
@@ -463,6 +463,7 @@ gstack_result_anchor() {
     EVAL_AA_INCONCLUSIVE) printf '%s' 'eval-aa-inconclusive' ;;
     EVAL_GRADER_TAMPERED) printf '%s' 'eval-grader-tampered' ;;
     EVAL_GRADER_LOCK_INVALID) printf '%s' 'eval-grader-lock-invalid' ;;
+    PLAN_DISCLOSURES_MISSING) printf '%s' 'plan-disclosures-missing' ;;
     OFFICE_HOURS_PROBE_REFUSED) printf '%s' 'office-hours-probe-refused' ;;
     TASKS_SUPERSEDE_REFUSED) printf '%s' 'tasks-supersede-refused' ;;
     REALITY_RECEIPT_UNRESOLVED) printf '%s' 'reality-receipt-unresolved' ;;
@@ -470,7 +471,6 @@ gstack_result_anchor() {
     CHOICE_PAGE_LEAK) printf '%s' 'choice-page-leak' ;;
     ARTIFACT_NOT_AUTOPLAN_RUN) printf '%s' 'artifact-not-autoplan-run' ;;
     ARTIFACT_JOURNAL_MISMATCH) printf '%s' 'artifact-journal-mismatch' ;;
-    GUARD_ENFORCED) printf '%s' 'guard-enforced' ;;
     CEO_ONLY_CONFLICT) printf '%s' 'ceo-only-conflict' ;;
     CEO_ONLY_AFTER_INIT) printf '%s' 'ceo-only-after-init' ;;
     CEO_ONLY_NO_GATE) printf '%s' 'ceo-only-no-gate' ;;
@@ -478,6 +478,7 @@ gstack_result_anchor() {
     ARTIFACT_OWNER_WORDS) printf '%s' 'artifact-owner-words' ;;
     CROSSFIRE_FLAG_INVALID) printf '%s' 'crossfire-flag-invalid' ;;
     CROSSFIRE_COVERAGE_DEGRADED) printf '%s' 'crossfire-coverage-degraded' ;;
+    PRIOR_ART_CHECK_FAILED) printf '%s' 'prior-art-check-failed' ;;
     AUTOPLAN_INTERNAL) printf '%s' 'autoplan-internal' ;;
     BROWSE_TAB_UNRECOVERABLE) printf '%s' 'browse-tab-unrecoverable' ;;
     BROWSE_SESSION_INVALID) printf '%s' 'browse-session-invalid' ;;
@@ -635,8 +636,6 @@ gstack_result_doc() {
     ARTIFACT_COUNT_MISMATCH) printf '%s' 'crew/docs/troubleshooting.md' ;;
     ARTIFACT_RUN_INTERRUPTED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     ARTIFACT_REVIEWER_MISSING) printf '%s' 'crew/docs/troubleshooting.md' ;;
-    ARTIFACT_GUARD_LINE_MISSING) printf '%s' 'crew/docs/troubleshooting.md' ;;
-    GUARD_NOT_INSTALLED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     REVIEW_STATUS_MISMATCH) printf '%s' 'crew/docs/troubleshooting.md' ;;
     GATE_REV_STALE) printf '%s' 'crew/docs/troubleshooting.md' ;;
     GATE_REPLY_UNPARSED) printf '%s' 'crew/docs/troubleshooting.md' ;;
@@ -910,9 +909,11 @@ gstack_result_doc() {
     PUSH_REJECTED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     PUSH_GIT_FAILED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     SPAWN_OUTPUT_INCOMPLETE) printf '%s' 'docs/troubleshooting.md' ;;
+    REVIEW_RECORDS_MISSING) printf '%s' 'crew/docs/troubleshooting.md' ;;
     RECEIPT_REVIEW_INCOMPLETE) printf '%s' 'crew/docs/troubleshooting.md' ;;
     STAGE_RESUME_STALE_TREE) printf '%s' 'crew/docs/troubleshooting.md' ;;
     REVIEW_FINISH_TOKEN_MISSING) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    REVIEW_HYBRID_FINDINGS_REFUSED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     APPROVAL_RECORD_INVALID) printf '%s' 'crew/docs/troubleshooting.md' ;;
     APPROVAL_RULING_RUN_OPEN) printf '%s' 'crew/docs/troubleshooting.md' ;;
     APPROVAL_RECORD_SECRET) printf '%s' 'crew/docs/troubleshooting.md' ;;
@@ -975,6 +976,7 @@ gstack_result_doc() {
     EVAL_AA_INCONCLUSIVE) printf '%s' 'crew/docs/troubleshooting.md' ;;
     EVAL_GRADER_TAMPERED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     EVAL_GRADER_LOCK_INVALID) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    PLAN_DISCLOSURES_MISSING) printf '%s' 'crew/docs/troubleshooting.md' ;;
     OFFICE_HOURS_PROBE_REFUSED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     TASKS_SUPERSEDE_REFUSED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     REALITY_RECEIPT_UNRESOLVED) printf '%s' 'crew/docs/troubleshooting.md' ;;
@@ -982,7 +984,6 @@ gstack_result_doc() {
     CHOICE_PAGE_LEAK) printf '%s' 'crew/docs/troubleshooting.md' ;;
     ARTIFACT_NOT_AUTOPLAN_RUN) printf '%s' 'crew/docs/troubleshooting.md' ;;
     ARTIFACT_JOURNAL_MISMATCH) printf '%s' 'crew/docs/troubleshooting.md' ;;
-    GUARD_ENFORCED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     CEO_ONLY_CONFLICT) printf '%s' 'crew/docs/troubleshooting.md' ;;
     CEO_ONLY_AFTER_INIT) printf '%s' 'crew/docs/troubleshooting.md' ;;
     CEO_ONLY_NO_GATE) printf '%s' 'crew/docs/troubleshooting.md' ;;
@@ -990,6 +991,7 @@ gstack_result_doc() {
     ARTIFACT_OWNER_WORDS) printf '%s' 'crew/docs/troubleshooting.md' ;;
     CROSSFIRE_FLAG_INVALID) printf '%s' 'crew/docs/troubleshooting.md' ;;
     CROSSFIRE_COVERAGE_DEGRADED) printf '%s' 'crew/docs/troubleshooting.md' ;;
+    PRIOR_ART_CHECK_FAILED) printf '%s' 'crew/docs/troubleshooting.md' ;;
     AUTOPLAN_INTERNAL) printf '%s' 'crew/docs/troubleshooting.md' ;;
     BROWSE_TAB_UNRECOVERABLE) printf '%s' 'docs/troubleshooting.md' ;;
     BROWSE_SESSION_INVALID) printf '%s' 'docs/troubleshooting.md' ;;

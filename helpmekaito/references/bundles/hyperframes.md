@@ -1,5 +1,5 @@
 # hyperframes
-Source: heygen-com/hyperframes v0.10.58 (refreshed core skills and pinned CLI), HeyGen, Inc
+Source: heygen-com/hyperframes v0.10.70 (refreshed core skills and pinned CLI), HeyGen, Inc
 
 ## frontend
 | Use when the user wants to | Skill |

@@ -1,33 +1,20 @@
 // Edits to a deck, as pure project → project functions. The editor
 // passes them to useProject's setState, which records undo history.
-import { isDuoDevice } from "./devices";
+import { deckOrientation, isDuoDevice } from "./devices";
 import { elementRects, getElementTransform } from "./layouts";
 import { nid } from "./defaults";
 import { imageElementKey, isBuiltInElementId, isImageElementId, isTextElementId, textElementKey } from "./elements";
 import { pickText } from "./locale";
 import type { Device, ElementId, ElementTransform, ImageElement, LocalizedText, Orientation, ProjectState, Slide } from "./types";
 
-/**
- * Local edits share the untouched slides between snapshots. Follow one edit or
- * one contiguous insertion/removal (including a bulk import). Reordering,
- * replacing a whole deck and project settings should keep the user's place.
- */
-export function historyScreen(before: Slide[], after: Slide[]): { id: string | null } | null {
-  if (before === after) return null;
-  const common = Math.min(before.length, after.length);
-  let index = 0;
-  while (index < common && before[index] === after[index]) index++;
-  if (before.length === after.length) {
-    if (index === common || before[index].id !== after[index].id) return null;
-    for (let i = index + 1; i < common; i++) if (before[i] !== after[i]) return null;
-    return { id: after[index].id };
-  }
-
-  // The rest must be the same screens shifted by the size of the batch.
-  for (let i = 1; i <= common - index; i++) {
-    if (before.at(-i) !== after.at(-i)) return null;
-  }
-  return { id: (after[index] ?? after.at(-1))?.id ?? null };
+/** The project opened on `device`, remembering how the tablets were turned. */
+export function openDevice(state: ProjectState, device: Device): ProjectState {
+  return {
+    ...state,
+    device,
+    orientation: deckOrientation(state, device),
+    tabletOrientation: deckOrientation(state, "android-7"),
+  };
 }
 
 /** Replace one deck's screens. */

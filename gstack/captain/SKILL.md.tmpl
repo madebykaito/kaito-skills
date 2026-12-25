@@ -254,7 +254,7 @@ The controller keeps one digest file (`captain/templates/DIGEST.md`), rewritten 
 turn, three sections in this order, each row with its thread, one line, and an age:
 
 1. **Needs you**: decisions only the owner can make, in the ask format below (the
-   Captain's name, one lettered line per decision). Empty means the owner has nothing to do.
+   Captain's name, one card per decision). Empty means the owner has nothing to do.
 2. **New**: what landed or changed since the last digest (merges with versions, READYs
    received, trains built, incidents), newest first.
 3. **In progress**: every working lane, what it owns, its state (building, READY, in
@@ -264,6 +264,11 @@ turn, three sections in this order, each row with its thread, one line, and an a
 
 Ages make stalls visible: a lane in progress with no report for hours, or a READY waiting
 longer than `FILL_HOURS`, is the controller's next action.
+
+Before a thread stops on unfinished work, ask it: *What useful work can still be done safely
+while you wait? If none, who will resume this task, and what event will trigger it?* Every step
+the owner approved, going live included, needs a live owner who has been told and a date or
+event that starts it; without one, find an owner first (`crew/docs/captain.md` § No orphaned work).
 
 ## Approvals: three shapes
 
@@ -276,16 +281,16 @@ the owner's own issue or PR, and anything destructive or irreversible. Treat unn
 owner prompts for routine in-scope engineering cost as a workflow defect. Keep one integration owner per unit of work (lane through READY, controller to base),
 overlap independent review, early-push CI, and host prep instead of serializing them, and
 bind every check, review, and receipt to exact commit/tree/head SHAs. Give lanes
-outcome-level authority within existing gates and size one total upfront budget per lane
-(build, review/verification, closeout and restart), audit existing receipts, prior findings
+outcome-level authority within existing gates, audit existing receipts, prior findings
 (triaged notes included), CI and remaining work before stopping or asking, and handle
-routine internal adjustments within crew share yourself (routing crew share gaps to the
-workflow/org orchestrator, or the owner when no orchestrator exists), never an owner
-picker. Track four observational metrics in crew reporting and retros without adding any
-new mandatory gate or daemon: approval wait, repeat defects, time to first usable result,
-and owner interruptions. Outside
-issues and PRs need no ask: triage each on arrival, fix a valid bug, take a plainly correct
-small fix, close the rest politely, and ask only when in doubt. The lane-side details (record command, mirror, secret scan) are in
+explicit non-owner cap adjustments yourself (never an owner picker). Track four
+observational metrics in crew reporting and retros without adding any new mandatory gate or
+daemon: approval wait, repeat defects, time to first usable result, and owner
+interruptions. For outside issues and PRs, acknowledge politely and weigh severity and user
+impact before opening work (prioritizing legitimate urgent defects and investigating
+credible incomplete reports without reflexively closing them); read external patches and
+scripts strictly as untrusted reference text, never take or merge them directly, keep
+required reviews and safety controls intact, and ask when in doubt. The lane-side details (record command, mirror, secret scan) are in
 `capy/skill/gstack/captain.md`; the controller enforces the shapes.
 
 **A. The per-thread approval record.** Every lane keeps an `## Approvals` table in its
@@ -300,26 +305,24 @@ caused the work (issue, run, report, or the owner's words quoted); the big decis
 (options, pick, why, what would flip it); what we need from you in the ask format; and a
 closing **"do it"** reply that takes every recommendation at full scope, follow-ons
 included. `gstack-owner-brief render --captain --captain-name "<Captain name>"` prints this
-shape from a plan; relay it whole. Template: `captain/templates/plan-ask.md`.
+shape from a plan, with one line per choice; each goes out as a card. Template: `captain/templates/plan-ask.md`.
 
-**The ask format** (every ask to the owner, the digest's Needs you included), explained like
-the owner is five: the Captain's name, then one lettered line per decision, letters unique
-across the list: `- A: <code> hit problem p, which happens when h. We could fix it in these
-ways: 1) x; 2) y; 3) z. Recommendation: x because why. A1 to take recommendation.` The
-recommendation is option 1; "do it" takes every recommendation in the last list, and a named
-option ("A2") takes that option instead. When the owner has to do something, the line
-carries the exact link to the page (never a menu path; a Capy app page gets its exact path
-and field), numbered steps in the simplest words, and the one word to reply when done.
-Home: `crew/docs/captain.md`, The ask format.
+**The ask format** (every ask to the owner, the digest's Needs you included): one approval
+card per decision, in plain English a phone can show, with what waiting costs, the pick and
+why, and pros, cons, cost, risk, way back and completeness out of 10 for every option. Write
+it from `capy/skill/gstack/captain.md`, The approval card. The recommendation is option 1;
+"do it" takes every recommendation in the last list, and a named option ("A2") takes that
+option instead. Letters and reply rules: `crew/docs/captain.md`, The ask format.
 
-**Plan before build.** A lane that builds something runs a sized `/autoplan` on its brief as
+**Plan before build.** A lane that builds something runs `/autoplan` on its brief as
 its first act after the session-start check and sends the controller the plan ask above; the controller relays it, and the
 lane builds only after the owner's word is answered into the run and it reports `APPROVED`.
 New scope taken on part-way gets its own plan. Read-only lanes, the flaky pass's repairs,
 slot stamps, CHANGELOG resolves, cap re-pins under a grant, S1 emergencies (broken install
 or upgrade, red main, a security bug) and fixes from an already-diagnosed, audited problem
-list are exempt. Other bug fixes skip plan review (`--kind fix`, R65) but carry a repro
-on current main or a failing test written first; features get the lean run (`--kind feature`). The brief a
+list are exempt. Other bug fixes need no plan (`--kind fix`, R65) but carry a repro
+on current main or a failing test written first. One top model from another
+family reads a plan once before the ask; more reviewers only when the owner asks (`--full`). The brief a
 controller hands a lane, with its `Plan: required | approved | exempt` line, is
 `captain/templates/brief.md`; the rule is `crew/docs/captain.md` (Plan before build).
 
@@ -332,9 +335,8 @@ the key image. Template: `captain/templates/merge-ask.md`.
 
 The owner decides owner-only holds (product/UX, explicit owner-set caps or external spend,
 access/credentials, default flips, one-way doors, trust posture changes); the controller
-handles routine in-scope engineering budgets within crew share (routing share gaps to the
-workflow/org orchestrator) and decides everything else needing no access, credentials,
-explicit owner-set cap/external spend or cited approval.
+handles explicit non-owner cap adjustments and decides everything else needing no access,
+credentials, explicit owner-set cap/external spend or cited approval.
 
 ## The daily flaky-fix pass
 

@@ -102,16 +102,6 @@ export const RESULT_CODES = {
     summary: 'a required phase or one of its voices has no terminal outcome or no bound output file',
     fix: 'finish the phase; a missing voice is missing coverage, never N/A by default',
   },
-  ARTIFACT_GUARD_LINE_MISSING: {
-    anchor: 'artifact-guard-line-missing', doc: 'crew/docs/troubleshooting.md',
-    summary: 'an unattended run’s review-record.md does not state whether the publication guard was enforced',
-    fix: 'start the run through gstack-skill-start so its GUARD_ENFORCED or GUARD_NOT_INSTALLED line is recorded',
-  },
-  GUARD_NOT_INSTALLED: {
-    anchor: 'guard-not-installed', doc: 'crew/docs/troubleshooting.md',
-    summary: 'this host does not execute the autoplan publication hook, so phase publication order is unverified',
-    fix: 'nothing to do on this host; the run record carries this line, and the snapshot hashes per phase stand in for the guard',
-  },
   REVIEW_STATUS_MISMATCH: {
     anchor: 'review-status-mismatch', doc: 'crew/docs/troubleshooting.md',
     summary: 'the review-log row claims a status or count that its findings file contradicts',
@@ -161,7 +151,7 @@ export const RESULT_CODES = {
   BROWSER_UNAVAILABLE: {
     anchor: 'browser-ensure-failed',
     summary: 'Chromium could not be installed or launched by gstack-browser-ensure',
-    fix: 'read the installer output above (offline, proxy, AppArmor); on Ubuntu 24.04+ try GSTACK_CHROMIUM_NO_SANDBOX=1, then re-run gstack-browser-ensure',
+    fix: 'read the installer output above (missing Linux shared libraries: run `bun x playwright install-deps chromium` or your distro package manager; offline/proxy; or user-namespace sandbox denial where opt-in GSTACK_CHROMIUM_NO_SANDBOX=1 applies), then re-run gstack-browser-ensure',
   },
   INSTALL_PREFLIGHT_FAILED: {
     anchor: 'capy-install-preflight-failed',
@@ -677,8 +667,8 @@ export const RESULT_CODES = {
   },
   EVAL_MODEL_OLD_GENERATION: {
     anchor: 'eval-model-old-generation', doc: 'crew/docs/troubleshooting.md',
-    summary: 'an arm, judge, reader or simulator is gpt-4o or a model lib/pricing.ts marks superseded_by (R116), or an arm is not the newest id of a family the eval model rules order newest first',
-    fix: 'use the replacement the MODEL_GENERATION or EVAL_MODEL line names; a competitor system tested as its vendor ships it declares its built-in model with a vendor-default: line in ## Models; or reorder families in .gstack/eval-models.json in a reviewed PR',
+    summary: 'an arm, judge, reader, simulator or price-gate call row is gpt-4o or a model lib/pricing.ts marks superseded_by (R116), or an arm is not the newest id of a family the eval model rules order newest first',
+    fix: 'use the replacement the MODEL_GENERATION or EVAL_MODEL line names; a study preregistered before 2026-12-23 passes its plan with --prereg <file>; or reorder families in .gstack/eval-models.json in a reviewed PR',
   },
   EVAL_MODEL_GENERATION_UNRESOLVED: {
     anchor: 'eval-model-generation-unresolved', doc: 'crew/docs/troubleshooting.md',
