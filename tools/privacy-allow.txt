@@ -90,6 +90,7 @@ pw@api.example.com
 pw@example.test
 pw@proxy.corp
 restamp@gstack.local
+sandbox@example.test
 ride@northbound.example
 ride@waldweg.example
 runner@example.invalid
