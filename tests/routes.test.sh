@@ -528,6 +528,15 @@ test_route_eval_json_min_and_limits() {
   echo "$out" | grep -qx 'accuracy: 2/2 (100.0%)' || { echo "$out"; exit 1; }
 }
 
+test_route_eval_command_that_ignores_stdin() {
+  # A prompt larger than the pipe buffer makes the EPIPE certain when the command exits without reading.
+  mk_home; root=$(routes_root) || exit 1
+  node -e 'process.stdout.write(JSON.stringify([{ prompt: "p".repeat(1 << 20), domain: "pages", skill: "landing-page" }]))' > "$HOME/f.json"
+  out=$(node "$root/tools/route-eval.mjs" --cmd 'echo no idea' --fixtures "$HOME/f.json" --root "$root" --json 2> /dev/null); assert_eq "$?" 0 rc
+  echo "$out" | grep -q '"errors": 0' || { echo "$out" | cut -c1-300; exit 1; }
+  out=$(node "$root/tools/route-eval.mjs" --cmd 'exit 3' --fixtures "$HOME/f.json" --root "$root" --json 2> /dev/null)
+  echo "$out" | grep -q '"errors": 1' || { echo "$out" | cut -c1-300; exit 1; }
+}
 test_route_eval_misses_that_name_nothing_valid() {
   mk_home; root=$(routes_root) || exit 1
   printf '[{"prompt": "p", "domain": "pages", "skill": "landing-page"}]\n' > "$HOME/f.json"
