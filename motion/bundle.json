@@ -1,6 +1,6 @@
 {
   "name": "motion",
-  "source": "[emilkowalski/skills](https://github.com/emilkowalski/skills) commit `8191efe18fc813cc77854c0b7dc10960d18130fa`, Emil Kowalski",
+  "source": "[emilkowalski/skills](https://github.com/emilkowalski/skills) commit `82d613b20ae1ef6e8c1951232d8f8edabf784f95`, Emil Kowalski",
   "license": "MIT",
   "skills": [
     {"name": "animate", "domain": "motion", "use": "build one animation from scratch, deciding first whether it should move and with which tool"},
@@ -20,6 +20,7 @@
     {"name": "pick-ui-library", "domain": "frontend", "use": "pick a UI library for a frontend task, such as toasts, drawers, command menus, charts or drag and drop"},
     {"name": "prototype", "domain": "frontend", "use": "compare several different versions of a UI piece in a visual picker you can flip through live"},
     {"name": "remove-animations", "domain": "motion", "use": "find animations an interface does not need, such as motion on keyboard actions, and remove them"},
-    {"name": "review-animations", "domain": "motion", "use": "review animation code against a high craft bar, flagging problems rather than approving by default"}
+    {"name": "review-animations", "domain": "motion", "use": "review animation code against a high craft bar, flagging problems rather than approving by default"},
+    {"name": "ui-research", "domain": "frontend", "use": "research how the best products solve a UI question before building"}
   ]
 }
