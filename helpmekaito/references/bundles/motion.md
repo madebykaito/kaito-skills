@@ -9,6 +9,7 @@ Source: emilkowalski/skills, Emil Kowalski
 | make a web app feel native on a phone with sticky hover, 100vh, input zoom and safe-area fixes | `mobile-native` |
 | pick a UI library for a frontend task, such as toasts, drawers, command menus, charts or drag and drop | `pick-ui-library` |
 | compare several different versions of a UI piece in a visual picker you can flip through live | `prototype` |
+| research how the best products solve a UI question before building | `ui-research` |
 
 ## motion
 | Use when the user wants to | Skill |
