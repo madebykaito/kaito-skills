@@ -111,6 +111,11 @@ catches the plausible-but-wrong findings that confirmation bias keeps. For findi
 can fail in more than one way, verify along distinct lenses (does-it-reproduce /
 security / does-the-guard-hold) rather than re-checking the same way N times.
 
+**A run beats an argument** (Kaito addition, from pstack `interrogate`). Where the code can run, prove each finding: a failing test,
+a repro script, or a command whose output shows the wrong behavior. Rerun a delegate's command yourself before you accept its
+finding. Report the command and its output with the finding, and mark a finding you could only reason about as *not
+reproduced*. Keep repro scripts in a scratch folder or a separate worktree, out of the reviewed diff.
+
 Only findings that *survive* refutation go in the report. Track refuted ones too — "I
 checked X and it's actually guarded at line N" is useful signal.
 
