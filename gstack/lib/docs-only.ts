@@ -45,7 +45,7 @@ const builtIn = (p: string) => ALLOW.some(r => r.test(p));
 export const DOCS_READER_TESTS: readonly { tree: RegExp; tests: readonly string[] }[] = [
   { tree: /^docs\//, tests: ['test/docs-config-keys.test.ts', 'test/docs-index.test.ts'] },
   { tree: /^(?:docs\/|README\.md$)/, tests: ['test/no-stale-gstack-brain-refs.test.ts'] },
-  { tree: /./, tests: ['test/bun-entry-isolation.test.ts', 'test/model-generation-guard.test.ts', 'test/gitattributes-eol.test.ts', 'test/ci-paid-coordination.test.ts', 'test/review-packets-removed.test.ts', 'test/state-root-ratchet.test.ts', 'test/codex-web-search-flag.test.ts', 'test/mkdir-lock-guard.test.ts'] },
+  { tree: /./, tests: ['test/bun-entry-isolation.test.ts', 'test/python-isolation.test.ts', 'test/model-generation-guard.test.ts', 'test/gitattributes-eol.test.ts', 'test/ci-paid-coordination.test.ts', 'test/review-packets-removed.test.ts', 'test/state-root-ratchet.test.ts', 'test/codex-web-search-flag.test.ts', 'test/mkdir-lock-guard.test.ts'] },
   { tree: /^docs\/weekly\//, tests: ['test/retro-weekly-changelog.test.ts'] },
 ];
 /** Repo-wide listers that never read an allowlisted doc, with the reason. */
@@ -56,6 +56,7 @@ export const DOCS_READER_EXEMPT: Readonly<Record<string, string>> = {
   'test/free-fixtures.test.ts': 'reads test/fixtures only',
   'test/helpers/docsync-repo.ts': 'lists a fixture repository',
   'test/regression-issue4981-bsd-mv-publish.test.ts': 'scans shipped shell scripts only; skips .md files',
+  'test/telemetry.test.ts': 'scans non-doc hooks, scripts, templates, and generated skill docs only; skips docs/ and README.md',
 };
 
 export class DocsOnlyError extends Error {

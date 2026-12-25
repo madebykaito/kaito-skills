@@ -27,7 +27,6 @@ Install gstack, run skills, configure hosts, test browsers and iOS apps, connect
 | [Opt-in experimental lab mode (`gstack-lab`)](lab.md) | how-to | Create push-locked standalone lab clones, run isolated experiments with zero `eval`, roll back without losing work, and package upstream patches manually. |
 | [Weekly "Three things that changed" digest](weekly/README.md) | reference | Plain-English weekly highlights of user-visible gstack changes and format rules for `docs/weekly/`. |
 | [Troubleshooting gstack messages](troubleshooting.md) | reference | Quick answers, doctor checks, setup, browser, Windows, and everyday skill messages (crew, pre-gate, ship-queue, and field-wave codes live in [`crew/docs/troubleshooting.md`](../crew/docs/troubleshooting.md)). |
-| [/autoplan publication guard troubleshooting](autoplan-guard-troubleshooting.md) | how-to | Diagnose and recover from `/autoplan` publication-guard warnings, denials, and fallback paths. |
 | [Proactive skill suggestions](proactive.md) | explanation | How gstack detects workflow stages and suggests matching skills, and how the `proactive` setting controls it. |
 | [Voice input aliases](voice-input.md) | reference | Speech-to-text aliases (`voice-triggers:`) across skills and how Claude Code vs other hosts match them. |
 | [Skill gates](skill-gates.md) | how-to | Enable opt-in Claude Code enforcement hooks for `/plan-ceo-review` and `/autoplan`, and inspect their markers. |
@@ -78,6 +77,7 @@ Operate multi-agent workflows, ship policies, review convergence, pre-gates, rel
 | [Installing gstack on a Capy cloud machine](capy-install.md) | reference | Three-layer bootstrapper, wrapper, and installer architecture for cloud worker machines. |
 | [Repo ship policy (`.gstack/ship-policy.json`)](ship-policy.md) | reference | Schema and operations for merge queues, merge trains, changelog fragments, and release stamps. |
 | [Review policy](review-policy.md) | reference | Canonical blocking floor, review depth by diff class, convergence rules, and ship receipts. |
+| [The small review path](simple-review.md) | reference | `gstack-simple-review`: one independent review of the final diff, one record per branch, and what may ship. Off by default. |
 | [The pre-gate (`.gstack/pregate.json`)](pregate.md) | reference | Free pre-gate checks: generated-file freshness, docs-only lanes, CI carry, and credential scanning. |
 | [Crew troubleshooting](../crew/docs/troubleshooting.md) | reference | Lookup table for Capy crew, pre-gate, ship-queue, receipt, token-budget, unattended-artifact, and field-wave result codes. |
 | [Release-cut runbook](../crew/docs/release-cut.md) | reference | Maintainer runbook for direct merges, `changelog.d/` fragments, release PRs, the daily check, security/regression cuts, weekly benchmark holds, and rollbacks. |

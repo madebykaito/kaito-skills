@@ -200,7 +200,7 @@ If the fix involved JS behavior and no test command is known yet (none in CLAUDE
 
 {{SECTION:test-bootstrap}}
 
-Then follow /qa Phase 8e.5: study the existing test patterns, encode the exact bug condition, run it, commit on a pass (`test(design): regression test for FINDING-NNN`) or defer on a failure.
+Then study the existing test patterns, encode the exact bug condition, run it, commit on a pass (`test(design): regression test for FINDING-NNN`) or defer on a failure.
 
 ### 8f. Self-Regulation (STOP AND EVALUATE)
 
@@ -209,16 +209,13 @@ Every 5 fixes (or after any revert), compute the design-fix risk level:
 ```
 DESIGN-FIX RISK:
   Start at 0%
-  Each revert:                        +15%
-  Each CSS-only file change:          +0%   (safe — styling only)
-  Each JSX/TSX/component file change: +5%   per file
-  After fix 10:                       +1%   per additional fix
-  Touching unrelated files:           +20%
+  Each revert:              +15%
+  Touching unrelated files: +20%
 ```
 
 **If risk > 20%:** STOP immediately. Show the user what you've done so far. Ask whether to continue.
 
-**Hard cap: 30 fixes.** After 30 fixes, stop regardless of remaining findings.
+Otherwise go on until no fixable finding is left or a fix changes nothing. With a high-impact finding still open, list it and never report DONE.
 
 ---
 
