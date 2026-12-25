@@ -10,6 +10,8 @@ Marketing copy and prose. Interface text (buttons, errors, empty states) belongs
 | `stop-slop` | Any prose reads as AI-written and needs the tells removed. Its Kaito addition `kaito-media.md` covers on-screen text and spoken scripts for Reels, and the tells of generated media. | The problem is the argument, not the phrasing. A Reel script lint is `video-script`; judging stills and clips is `shot-judge`. |
 | `internal-comms` | Writing for people inside a company: 3P updates (progress, plans, problems), leadership or status reports, newsletters, FAQs, incident reports, project updates. | Copy for customers or the public: `copywriting`. Brand posts and emails for an owner: `business`. |
 | `taste-copywriting` | Plain words written in place on a site or app being built: hero, buttons, forms, errors, dashboard labels, in English or German. Or the user asks for taste copy by name. | A full marketing page draft from a brief: `copywriting`. Selling copy: `ogilvy`. |
+| `technical-writing` | A README, guide, RFC, PR description or commit message. | |
+| `sharpen`, `reframe` | Rewrite a prompt to go deeper; learn the expert words for an idea. | Testing a prompt: engineering. |
 | [mkt-content](../bundles/mkt-content.md) | A new article, a translation, or a podcast, video or visual content plan. | Page copy: `copywriting`. |
 
 Pairs:

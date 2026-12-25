@@ -633,5 +633,180 @@
     "prompt": "Turn this brief into a short video on a rendering engine, no AI video model",
     "domain": "video",
     "skill": "render-flow"
+  },
+  {
+    "prompt": "How does the session hook work in this repo? Walk me through it",
+    "domain": "engineering",
+    "skill": "how"
+  },
+  {
+    "prompt": "Which package should own this new date helper?",
+    "domain": "engineering",
+    "skill": "how"
+  },
+  {
+    "prompt": "Why did we pick a 30 second timeout here? Check the history",
+    "domain": "engineering",
+    "skill": "why"
+  },
+  {
+    "prompt": "Teach me this payment module properly, I need to really understand it",
+    "domain": "engineering",
+    "skill": "teach"
+  },
+  {
+    "prompt": "Sketch the types and module boundaries before we write the importer",
+    "domain": "engineering",
+    "skill": "architect"
+  },
+  {
+    "prompt": "Clean up this module without changing what it does",
+    "domain": "engineering",
+    "skill": "refactoring"
+  },
+  {
+    "prompt": "These TypeScript types are full of any and casts, fix them",
+    "domain": "engineering",
+    "skill": "typescript-best-practices"
+  },
+  {
+    "prompt": "Which engineering principle applies to this trade-off?",
+    "domain": "engineering",
+    "skill": "principles"
+  },
+  {
+    "prompt": "Move the whole codebase to the new API while I am away, I will review it tomorrow",
+    "domain": "engineering",
+    "skill": "figure-it-out"
+  },
+  {
+    "prompt": "Keep a log of every decision you make during this long run",
+    "domain": "engineering",
+    "skill": "show-me-your-work"
+  },
+  {
+    "prompt": "Build three versions of this parser and keep the best one",
+    "domain": "engineering",
+    "skill": "arena"
+  },
+  {
+    "prompt": "Split this check across ten agents and give me one report",
+    "domain": "engineering",
+    "skill": "swarm"
+  },
+  {
+    "prompt": "Catch me up on this chat, what is waiting on me?",
+    "domain": "engineering",
+    "skill": "ketchup"
+  },
+  {
+    "prompt": "It is a two line diff, but what could it break somewhere else?",
+    "domain": "engineering",
+    "skill": "blast-radius"
+  },
+  {
+    "prompt": "I measured a 40% speedup, is that number real?",
+    "domain": "engineering",
+    "skill": "benchmark-checklist"
+  },
+  {
+    "prompt": "Keep going until the build takes less than 30 seconds",
+    "domain": "engineering",
+    "skill": "hillclimb"
+  },
+  {
+    "prompt": "The server process is stuck at 100% CPU, find out what it is doing",
+    "domain": "engineering",
+    "skill": "forensics"
+  },
+  {
+    "prompt": "Read this heap snapshot and tell me what is leaking",
+    "domain": "engineering",
+    "skill": "forensics"
+  },
+  {
+    "prompt": "Port this component to the new CSS, it must look identical pixel for pixel",
+    "domain": "engineering",
+    "skill": "visual-parity"
+  },
+  {
+    "prompt": "Is the new version of this system prompt better than the old one?",
+    "domain": "engineering",
+    "skill": "prompt-eval"
+  },
+  {
+    "prompt": "Agents keep making the same mistake in this repo, make it impossible",
+    "domain": "engineering",
+    "skill": "correct"
+  },
+  {
+    "prompt": "Our CLAUDE.md is too long, cut the rules that do not earn their place",
+    "domain": "engineering",
+    "skill": "no-prose"
+  },
+  {
+    "prompt": "Strip the needless comments from this diff",
+    "domain": "engineering",
+    "skill": "no-comments"
+  },
+  {
+    "prompt": "Give agents a scripted way to start our app and prove a feature works",
+    "domain": "engineering",
+    "skill": "create-verification-skill"
+  },
+  {
+    "prompt": "The app changed, bring our verify skill back in line with it",
+    "domain": "engineering",
+    "skill": "maintain-verification-skill"
+  },
+  {
+    "prompt": "Prove this race condition can never happen",
+    "domain": "engineering",
+    "skill": "create-formal-verification-skill"
+  },
+  {
+    "prompt": "We changed the locking code, is the TLA+ model still true to it?",
+    "domain": "engineering",
+    "skill": "maintain-formal-verification-skill"
+  },
+  {
+    "prompt": "Draw this TLA+ model as a state diagram",
+    "domain": "engineering",
+    "skill": "statechart"
+  },
+  {
+    "prompt": "Write the README for this library",
+    "domain": "writing",
+    "skill": "technical-writing"
+  },
+  {
+    "prompt": "Write a clear pull request description for this branch",
+    "domain": "writing",
+    "skill": "technical-writing"
+  },
+  {
+    "prompt": "Rewrite my prompt so the task goes deeper",
+    "domain": "writing",
+    "skill": "sharpen"
+  },
+  {
+    "prompt": "What do experts call the thing I am trying to build?",
+    "domain": "writing",
+    "skill": "reframe"
+  },
+  {
+    "prompt": "Give me the smallest change that makes this work",
+    "domain": "engineering",
+    "skill": "ponytail"
+  },
+  {
+    "prompt": "Checkout sometimes charges twice and nobody knows the cause",
+    "domain": "engineering",
+    "skill": "systematic-debugging"
+  },
+  {
+    "prompt": "Look over my pull request before I merge it",
+    "domain": "engineering",
+    "skill": "review"
   }
 ]

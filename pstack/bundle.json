@@ -1,0 +1,22 @@
+{
+  "name": "pstack",
+  "source": "[cursor/plugins](https://github.com/cursor/plugins) `pstack` commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, Lauren Tan. Adapted from Cursor to Claude Code and Codex. `principles` joins 23 upstream principle skills and `refactoring` is rewritten from an upstream playbook",
+  "license": "MIT",
+  "skills": [
+    {"name": "how", "domain": "engineering", "use": "explain how code works, or where new code should live"},
+    {"name": "why", "domain": "engineering", "use": "find why code is this way from commits and PRs"},
+    {"name": "teach", "domain": "engineering", "use": "learn unfamiliar code from zero, step by step"},
+    {"name": "architect", "domain": "engineering", "use": "settle types and module shape before coding"},
+    {"name": "refactoring", "domain": "engineering", "use": "restructure code without changing behavior"},
+    {"name": "typescript-best-practices", "domain": "engineering", "use": "write or fix TypeScript types"},
+    {"name": "principles", "domain": "engineering", "use": "apply a named engineering principle"},
+    {"name": "figure-it-out", "domain": "engineering", "use": "run a big migration or change while they are away"},
+    {"name": "show-me-your-work", "domain": "engineering", "use": "log each choice and its reason during a run"},
+    {"name": "arena", "domain": "engineering", "use": "build several versions and keep the best"},
+    {"name": "swarm", "domain": "engineering", "use": "split a check or search across many agents"},
+    {"name": "ketchup", "domain": "engineering", "use": "catch up on this chat and what waits on them"},
+    {"name": "technical-writing", "domain": "writing", "use": "write docs, a README, an RFC or a PR description"},
+    {"name": "sharpen", "domain": "writing", "use": "rewrite a prompt so the task goes deeper"},
+    {"name": "reframe", "domain": "writing", "use": "learn the expert words for their idea"}
+  ]
+}

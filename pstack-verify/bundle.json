@@ -1,0 +1,21 @@
+{
+  "name": "pstack-verify",
+  "source": "[cursor/plugins](https://github.com/cursor/plugins) `pstack` commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, Lauren Tan. Adapted from Cursor to Claude Code and Codex. `hillclimb`, `forensics`, `visual-parity` and `prompt-eval` are rewritten from upstream playbooks",
+  "license": "MIT",
+  "skills": [
+    {"name": "blast-radius", "domain": "engineering", "use": "find what a change could break elsewhere"},
+    {"name": "benchmark-checklist", "domain": "engineering", "use": "check a speed number before trusting it"},
+    {"name": "hillclimb", "domain": "engineering", "use": "push one metric to a target, step by step"},
+    {"name": "forensics", "domain": "engineering", "use": "diagnose a stuck process, profile or heap dump"},
+    {"name": "visual-parity", "domain": "engineering", "use": "match a screen to a baseline pixel for pixel"},
+    {"name": "prompt-eval", "domain": "engineering", "use": "test if a prompt or skill change is better"},
+    {"name": "correct", "domain": "engineering", "use": "stop agents repeating the same mistakes in a repo"},
+    {"name": "no-prose", "domain": "engineering", "use": "trim CLAUDE.md, rules and other agent docs"},
+    {"name": "no-comments", "domain": "engineering", "use": "strip needless code comments"},
+    {"name": "create-verification-skill", "domain": "engineering", "use": "give agents a way to run and test the app"},
+    {"name": "maintain-verification-skill", "domain": "engineering", "use": "update that app test skill after changes"},
+    {"name": "create-formal-verification-skill", "domain": "engineering", "use": "prove a race or invariant that tests miss"},
+    {"name": "maintain-formal-verification-skill", "domain": "engineering", "use": "recheck that proof after the code changed"},
+    {"name": "statechart", "domain": "engineering", "use": "check or draw a TLA+ model or a Lean proof"}
+  ]
+}

@@ -395,6 +395,21 @@ Wh- openers become a crutch. "What makes this hard is..." becomes "The constrain
 
 ---
 
+## Kaito addition: more tells
+
+This section is not part of the upstream stop-slop skill. The rules are adapted from the pstack `unslop` skill (Lauren Tan, MIT).
+
+- Say "is" or "has", not "serves as", "stands as" or "boasts".
+- Cut a trailing "-ing" phrase that adds no fact ("highlighting...", "ensuring...").
+- Name the source or delete the claim. No "experts believe".
+- Give each thing one name and repeat it. Do not rotate synonyms.
+- Use "from X to Y" only when X and Y sit on a real scale.
+- Skip abstract metaphor nouns: substrate, nexus, surface, scaffolding, paradigm, north star, flywheel. Use the concrete word.
+- No bold label that repeats its own line ("**Performance:** Performance improved").
+- One hedge at most in a claim.
+- Say what it does, with the mechanism or the number. Cut a sentence that would fit unchanged in another product's docs.
+- Sentence case headings, straight quotes, no decorative emojis.
+
 ## Kaito addition: spoken scripts and media
 
 This section is not part of the upstream stop-slop skill. It was added in Kaito Skills.

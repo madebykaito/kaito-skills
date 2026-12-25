@@ -1,11 +1,9 @@
 ---
 name: helpmekaito
-description: Router and loader for the kaito-skills collection: picks and loads the right skill or chain of skills, and the model tier for delegated work. Also keeps the user's tasks in sync with Trello, Plane, Linear or Obsidian (Asana, Jira through their MCP) and helps do them, and learns each repo and its local skills. Upgrades and uninstalls kaito-skills ("upgrade kaito", "update kaito skills", "what version of kaito", "uninstall kaito"). Reports token usage and estimated cost per day and model ("how much have I used", "what did I spend", "show my token usage"). Use whenever the user tags helpmekaito or /helpmekaito, says "kaito, help me with", asks "what are my tasks", "do this task", "add a task", asks "which skill should I use", "what skill is there for" or "route this", or hands over a design, UI, motion, copy, SEO, video, media, research, code review, QA, debugging, security, planning or shipping task without naming a skill. Also use for "/helpmekaito <skill> <task>" and when the user asks which model to use or wants work split across models (haiku, sonnet, opus, fable, luna, terra, sol, astra, Gemini, Grok, OpenRouter, opencode).
+description: Router and loader for the kaito-skills collection: picks and loads the right skill or chain of skills, and the model tier for delegated work. Also keeps the user's tasks in sync with Trello, Plane, Linear or Obsidian (Asana, Jira through their MCP) and helps do them, and learns each repo and its local skills. Upgrades and uninstalls kaito-skills ("upgrade kaito", "update kaito skills", "what version of kaito", "uninstall kaito"). Reports token usage and estimated cost per day and model ("how much have I used", "what did I spend"). Use whenever the user tags helpmekaito or /helpmekaito, says "kaito, help me with", asks "what are my tasks", "do this task", "add a task", asks "which skill should I use" or "route this", asks how or why code works or to be caught up, or hands over a design, UI, motion, copy, SEO, video, media, research, code review, refactoring, docs, QA, debugging, security, planning or shipping task without naming a skill. Also use for "/helpmekaito <skill> <task>" and when the user asks which model to use or wants work split across models (haiku, opus, luna, Gemini, Grok, OpenRouter, opencode).
 ---
 
 # helpmekaito
-
-Pick the fitting skills, run them in order, each part on the cheapest model that does it well.
 
 `K=~/.kaito/store/helpmekaito/scripts` (`KAITO_HOME` replaces `~/.kaito`); `M=$K/kaito-mem.sh`. `<sid>` is the `--session` id the hook printed.
 
@@ -25,13 +23,13 @@ Trivial requests and subagents skip 0 and 6.
 
 ## 1. Size
 
-Trivial: answer directly. Else one skill or a chain. A skill the user names wins.
+Trivial: answer directly. Else a skill or a chain. A skill the user names wins.
 
 ## 2. Domain
 
 Read one `references/domains/<name>.md`, a second only if the request spans two. A chain: [recipes.md](references/recipes.md) first. A row linking `../bundles/<b>.md` is a bundle index: pick the member, never a second per part.
 
-- `writing`: marketing copy, headlines, prose edits, AI tone
+- `writing`: copy, headlines, edits, AI tone, docs, PR text, prompt rewrites, terms for an idea
 - `frontend`: building or polishing UI, React, Tailwind
 - `motion`: animation, gestures, transitions, jank
 - `interface-rules`: exact type, color, layout, a11y, UI text, screen review
@@ -41,7 +39,7 @@ Read one `references/domains/<name>.md`, a second only if the request spans two.
 - `go-to-market`: launches, campaigns, PMF, strategy, platforms
 - `video`: video from HTML, captions, voiceover
 - `media`: generated images and video, brand kits, local Reels
-- `engineering`: plans, QA, debugging, review, shipping, security, speed
+- `engineering`: how or why code works, plans, refactoring, QA, debugging, review, shipping, speed, pixel parity, prompt tests, agent rules, catching up
 - `research`: literature, sources, wiki, manuscripts
 - `business`: a brand the user runs: sales, posting, invoices, support
 
