@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { copySlide, historyScreen, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
-import { DEFAULT_PROJECT } from "../../src/lib/defaults";
+import { copySlide, openDevice, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
+import { historyStep, sameGroup } from "../../src/lib/history";
+import { pickText } from "../../src/lib/locale";
+import { DEFAULT_PROJECT, newSlide, starterSlides } from "../../src/lib/defaults";
 import type { ProjectState, Slide } from "../../src/lib/types";
 
 const slide = (id: string, extra: Partial<Slide> = {}): Slide => ({
@@ -18,29 +20,91 @@ const project = (slides: Slide[]): ProjectState => ({
   slidesByDevice: { ...DEFAULT_PROJECT.slidesByDevice, iphone: slides },
 });
 
-describe("historyScreen", () => {
-  const a = slide("a"), b = slide("b"), c = slide("c");
-
-  it("reveals the changed screen in either direction", () => {
-    const edit = { ...c, inverted: true };
-    expect(historyScreen([a, b, c], [a, b, edit])).toEqual({ id: "c" });
-    expect(historyScreen([a, b, edit], [a, b, c])).toEqual({ id: "c" });
+describe("explicit history targets", () => {
+  const state = project([slide("a"), slide("b")]);
+  it("keeps both targets through navigation and repeated undo/redo", () => {
+    const current = { ...project([slide("a"), slide("b"), slide("c"), slide("d")]), device: "android" as const };
+    const back = historyStep({ state, screen: { undo: "a", redo: "c" } }, current, "undo");
+    expect(back.id).toBe("a");
+    const forward = historyStep(back.reverse, back.next, "redo");
+    expect(forward.next.device).toBe("iphone");
+    expect(forward.id).toBe("c");
+    expect(historyStep(forward.reverse, forward.next, "undo").id).toBe("a");
   });
 
-  it("selects a restored or imported screen, or the closest survivor on removal", () => {
-    expect(historyScreen([a, c], [a, b, c])).toEqual({ id: "b" });
-    expect(historyScreen([a], [a, b, c])).toEqual({ id: "b" });
-    expect(historyScreen([a, b, c], [a, c])).toEqual({ id: "c" });
-    expect(historyScreen([a, b, c], [a])).toEqual({ id: "a" });
-    expect(historyScreen([a], [])).toEqual({ id: null });
-    expect(historyScreen([], [a])).toEqual({ id: "a" });
+  it("distinguishes no navigation from returning to an empty deck", () => {
+    expect(historyStep({ state }, state, "undo").id).toBeUndefined();
+    expect(historyStep({ state: project([]), screen: { undo: null, redo: "a" } }, state, "undo").id).toBeNull();
   });
 
-  it("keeps selection on reorders, global edits, replacements and no-ops", () => {
-    expect(historyScreen([a, b], [b, a])).toBeNull();
-    expect(historyScreen([a, b], [{ ...a }, { ...b }])).toBeNull();
-    expect(historyScreen([a, b], [c])).toBeNull();
-    expect(historyScreen([a, b], [a, b])).toBeNull();
+  it("groups only matching fields on the same screen", () => {
+    const entry = { state, screen: "a", editKey: "image" };
+    expect(sameGroup(entry, "a", "image")).toBe(true);
+    expect(sameGroup(entry, "b", "image")).toBe(false);
+    expect(sameGroup(entry, "a", "headline")).toBe(false);
+    expect(sameGroup({ state })).toBe(false);
+  });
+
+  it("keeps saved looks outside deck undo but restores them on disk rollback", () => {
+    const current = { ...state, savedLooks: [] };
+    expect(historyStep({ state }, current, "undo").next.savedLooks).toBe(current.savedLooks);
+    expect(historyStep({ state, diskLoad: true }, current, "undo").next.savedLooks).toBe(state.savedLooks);
+  });
+});
+
+describe("openDevice", () => {
+  const tablet = (orientation: ProjectState["orientation"]): ProjectState => ({ ...project([slide("a")]), device: "android-7", orientation });
+
+  it("returns to a tablet in the orientation chosen for it", () => {
+    const phone = openDevice(tablet("landscape"), "iphone");
+    expect(phone.device).toBe("iphone");
+    expect(phone.orientation).toBe("portrait");
+    // Both tablets share one orientation.
+    expect(openDevice(phone, "android-7").orientation).toBe("landscape");
+    expect(openDevice(phone, "android-10").orientation).toBe("landscape");
+    expect(openDevice(tablet("landscape"), "android-10").orientation).toBe("landscape");
+    // Any number of other devices in between makes no difference.
+    expect(openDevice(openDevice(phone, "mac"), "android-10").orientation).toBe("landscape");
+  });
+
+  it("does not turn a portrait tablet when a landscape Duo deck is opened", () => {
+    const duo = openDevice(tablet("portrait"), "duo-inner-landscape");
+    expect(duo.orientation).toBe("landscape");
+    expect(openDevice(duo, "android-7").orientation).toBe("portrait");
+    // A file from before the tablet orientation was stored opens its tablets in portrait.
+    const older: ProjectState = { ...project([slide("a")]), device: "duo-outer-landscape", orientation: "landscape" };
+    expect(openDevice(older, "android-10").orientation).toBe("portrait");
+  });
+
+  it("follows the latest choice made on a tablet", () => {
+    const back = openDevice(openDevice(tablet("landscape"), "iphone"), "android-7");
+    const turned: ProjectState = { ...back, orientation: "portrait" };
+    expect(openDevice(openDevice(turned, "iphone"), "android-7").orientation).toBe("portrait");
+  });
+
+  it("undoing and redoing an edit on another device keeps the tablet's orientation", () => {
+    const before = openDevice(tablet("portrait"), "iphone");
+    const edited = updateSlide(before, "a", () => ({ inverted: true }));
+    const turned: ProjectState = { ...openDevice(edited, "android-7"), orientation: "landscape" };
+    const back = historyStep({ state: before, screen: "a" }, turned, "undo");
+    expect([back.next.device, back.next.orientation]).toEqual(["iphone", "portrait"]);
+    expect(openDevice(back.next, "android-7").orientation).toBe("landscape");
+    const forward = historyStep(back.reverse, back.next, "redo");
+    expect([forward.next.device, forward.next.orientation]).toEqual(["iphone", "portrait"]);
+    expect(openDevice(forward.next, "android-7").orientation).toBe("landscape");
+  });
+
+  it("undoing a tablet edit returns to the orientation it was made in", () => {
+    const phone = openDevice({ ...tablet("landscape"), orientation: "portrait" }, "iphone");
+    const { next } = historyStep({ state: tablet("landscape"), screen: "a" }, phone, "undo");
+    expect([next.device, next.orientation]).toEqual(["android-7", "landscape"]);
+    expect(openDevice(openDevice(next, "iphone"), "android-7").orientation).toBe("landscape");
+  });
+
+  it("undoing a load from disk restores that project's tablet orientation", () => {
+    const loaded = openDevice(tablet("portrait"), "iphone");
+    const { next } = historyStep({ state: openDevice(tablet("landscape"), "iphone"), diskLoad: true }, loaded, "undo");
+    expect(openDevice(next, "android-7").orientation).toBe("landscape");
   });
 });
 
@@ -184,5 +248,16 @@ describe("languages", () => {
     expect(withoutLocale(one, "en")).toBe(one);
     const state = base();
     expect(withoutLocale(state, "fr")).toBe(state);
+  });
+});
+
+describe("placeholder copy", () => {
+  it("is written in English when the project has it, else in its first language", () => {
+    expect(newSlide("hero", ["de", "en"]).headline).toEqual({ en: "Edit this\nheadline." });
+    expect(newSlide("hero", ["de", "fr"]).headline).toEqual({ de: "Edit this\nheadline." });
+    expect(starterSlides("mac", ["en", "de"])).toBe(DEFAULT_PROJECT.slidesByDevice.mac);
+    const [first] = starterSlides("mac", ["de"]);
+    expect(Object.keys(first.label)).toEqual(["de"]);
+    expect(pickText(first.headline, "de")).toBe(DEFAULT_PROJECT.slidesByDevice.mac[0].headline.en);
   });
 });

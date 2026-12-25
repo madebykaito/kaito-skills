@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PROJECT } from "@/lib/defaults";
+import { DEFAULT_PROJECT, starterDecks } from "@/lib/defaults";
+import { withLocale, withoutLocale } from "@/lib/deck";
 import { getExportSizes } from "@/lib/devices";
 import { bundleName, exportCount, exportFolder, exportPlan, screenFileName } from "@/lib/export-plan";
 import { normalizeProject } from "@/lib/project-schema";
@@ -67,6 +68,19 @@ describe("exportPlan", () => {
     expect(exportPlan(twin("t-one"), { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone", "mac"]);
   });
 
+  it("starter decks stay untouched when English is swapped for another language", () => {
+    const german = withoutLocale(withLocale(project({ slidesByDevice: DEFAULT_PROJECT.slidesByDevice }), "de"), "en");
+    expect(exportPlan(german, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone"]);
+    // So do decks written in that language from the start, blank fields included.
+    const reset = { ...german, slidesByDevice: starterDecks(["de"]) };
+    expect(exportPlan(reset, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone"]);
+    // Translating one of them puts it in use.
+    const [first, ...rest] = german.slidesByDevice.mac;
+    const mac = [{ ...first, headline: { de: "Hallo" } }, ...rest];
+    const edited = { ...german, slidesByDevice: { ...german.slidesByDevice, mac } };
+    expect(exportPlan(edited, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone", "mac"]);
+  });
+
   it("a deck is exported in an orientation its device has", () => {
     const turned = exportPlan(project({ device: "android-10", orientation: "landscape" }), { kind: "all" });
     const byDevice = Object.fromEntries(turned.map((deck) => [deck.project.device, deck]));
@@ -79,6 +93,30 @@ describe("exportPlan", () => {
     const upright = exportPlan(project(), { kind: "all" });
     expect(upright.find((deck) => deck.project.device === "android-10")!.project.orientation).toBe("portrait");
     expect(upright.find((deck) => deck.project.device === "duo-outer-landscape")!.project.orientation).toBe("landscape");
+  });
+
+  it("all devices exports tablets in the orientation chosen for them, whichever deck is open", () => {
+    const tablets = (extra: Partial<ProjectState>) => {
+      const state = project(extra);
+      state.slidesByDevice = { ...state.slidesByDevice, "android-7": [slide("s")] };
+      return exportPlan(state, { kind: "all" })
+        .filter((deck) => deck.project.device === "android-7" || deck.project.device === "android-10")
+        .map((deck) => [deck.project.device, deck.project.orientation, deck.sizes]);
+    };
+    const landscape = [
+      ["android-7", "landscape", getExportSizes("android-7", "landscape")],
+      ["android-10", "landscape", getExportSizes("android-10", "landscape")],
+    ];
+    const portrait = [
+      ["android-7", "portrait", getExportSizes("android-7", "portrait")],
+      ["android-10", "portrait", getExportSizes("android-10", "portrait")],
+    ];
+    expect(tablets({ device: "iphone", orientation: "portrait", tabletOrientation: "landscape" })).toEqual(landscape);
+    expect(tablets({ device: "duo-outer-landscape", orientation: "landscape", tabletOrientation: "portrait" })).toEqual(portrait);
+    // Never chosen: portrait, even beside an open landscape deck.
+    expect(tablets({ device: "duo-outer-landscape", orientation: "landscape" })).toEqual(portrait);
+    // While a tablet is open, what it shows is what exports.
+    expect(tablets({ device: "android-7", orientation: "landscape", tabletOrientation: "portrait" })).toEqual(landscape);
   });
 
   it("an empty deck has nothing to export", () => {
