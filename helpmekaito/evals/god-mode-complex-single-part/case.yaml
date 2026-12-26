@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: god-mode-complex-single-part
+expected_outcome: |
+  God Mode test. A complex task with one part starts the workflow without the phrase.

@@ -46,7 +46,9 @@ Never pick a model listed "NO ZDR" or a free tier that trains on inputs unless t
 
 ## Briefs
 
-Every brief stands alone: goal, files, what done looks like, what not to touch, and the skill to load. Pass on the pillar lines and lessons that matter. Check the result yourself; a summary is a claim, not proof. Long runs go in the background.
+Every brief stands alone: goal, files, what done looks like, what not to touch, the skill to load, and "delegated part: do not start God Mode". Pass on the pillar lines and lessons that matter. Check the result yourself; a summary is a claim, not proof. Long runs go in the background.
+
+[God Mode](god-mode.md) reviewers never get the author's reasoning. The stranger gets only the work, who it is for and the rules (change nothing, no God Mode, ask first). Attacker, fact-checker and judge are hard tier; the stranger is standard.
 
 ## Runners
 

@@ -54,6 +54,22 @@ Some goals need several skills in order. `helpmekaito` knows these chains, calle
 
 Ask for the goal and the router runs the chain one step at a time. You can stop it after any step.
 
+## God Mode
+
+For work that has to be right. Ask for God Mode and it always runs. It also starts by itself on a complex task, even one with a single part: an open method, a mistake that is costly or hard to spot, facts you will act on, or parts that depend on each other. Simple tasks stay direct.
+
+```text
+/helpmekaito God Mode: design the retry rule for our payment webhook so nobody is charged twice
+```
+
+1. Frames the task: goal, 3 to 5 pass/fail checks, what is known, assumed and missing. Questions come once, together, with suggested answers.
+2. Compares three approaches and picks one.
+3. Builds it, then has it reviewed by a stranger, an attacker and a fact-checker, each in its own subagent when the host has them.
+4. Tests it, fixes what a judge accepts, up to three rounds, and compares the first version with the last.
+5. Delivers the work with what changed, what could not be checked, the assumptions, what to look at and how confident it is.
+
+It costs more than a direct answer: about four extra agents when the host has subagents, more when fixes need another review. Say "keep it simple" to skip it once, or "never start God Mode on its own" to have that remembered. It still asks before it sends, publishes, deletes, buys, signs, deploys, merges or changes live data, unless you already approved that exact action.
+
 ## The hot list
 
 Skills on the hot list are listed in full for Claude Code and linked for Codex too. Put the few you use most there. Edit `~/.kaito/config.json`:

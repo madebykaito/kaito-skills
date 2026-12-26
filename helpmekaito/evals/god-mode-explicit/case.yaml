@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: god-mode-explicit
+expected_outcome: |
+  God Mode test. The phrase always starts the workflow, even on a small task.
