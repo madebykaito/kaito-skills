@@ -57,4 +57,4 @@ Setup installs `@colbymchenry/codegraph` at the version in `codegraph.version` a
 
 ## The router
 
-`helpmekaito` reads a short domain map, picks at most three skills or one recipe, and says the route before it starts. It routes only to skills that are installed. When a task can be split, it can hand parts to other models your machine can reach.
+`helpmekaito` reads a short domain map, picks at most three skills or one recipe, and says the route before it starts. It routes only to skills that are installed. When a task can be split, it can hand parts to other models your machine can reach. A complex task, or asking for God Mode, adds the [God Mode](using-skills.md#god-mode) workflow around the chosen skill.

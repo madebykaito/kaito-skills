@@ -16,6 +16,7 @@ What it does on your machine:
 - **One memory.** Claude Code's own auto-memory is turned off and its notes are copied into kaito memory once. Set `"native_memory": true` in `~/.kaito/config.json` to keep both on. Facts, lessons and your seven [memory pillars](#memory-pillars) live in one folder you can sync or keep in Obsidian.
 - **Corrections win.** "Use the Q4 sheet, not Main, which is archived" retires the old fact. It stays in the archive and comes back with one command.
 - **States your intent first.** `helpmekaito` reads the request, writes one `Intent:` line, then picks the skills and the model for each part.
+- **God Mode for hard work.** Ask for God Mode, or hand over a complex task, and `helpmekaito` sets pass/fail checks, compares three approaches, has the result reviewed by a stranger, an attacker and a fact-checker, and fixes what holds up. It uses about four extra agents when the host has subagents. Simple tasks stay direct.
 - **The work is the proof.** 27 render kits were run end to end on an M5 Max; results are in [the 2.1.0 verification report](docs/verification-2.1.0.md). Run them yourself.
 
 Each skill is a folder with a `SKILL.md`. The agent reads the description and loads the skill when the task matches, or you call it by name: `/better-ui`.

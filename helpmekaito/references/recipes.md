@@ -2,6 +2,8 @@
 
 Ordered chains for goals that need more than one skill. Run the steps in order. Skip a step when its input does not exist or the user scoped it out, and say which you skipped.
 
+In [God Mode](god-mode.md) the recipe is the build step: frame before step 1; review, test and fix before the first step that sends, publishes, merges or ships, or before the last approval, else after the last step.
+
 Each step lists a tier for delegation. "Main" means keep it in the main session.
 
 ## Landing page from a brief
