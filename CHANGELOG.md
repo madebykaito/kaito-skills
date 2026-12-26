@@ -4,6 +4,19 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-27
+
+God Mode for hard tasks. Run `./setup` again after upgrading.
+
+### Added
+
+- God Mode in helpmekaito: a workflow for work that has to be right. It frames the task with 3 to 5 pass/fail checks, compares three approaches, builds, has a stranger, an attacker and a fact-checker review the result, fixes what a judge accepts in up to three rounds, and reports what was caught, what could not be checked and how confident it is. Ask for God Mode and it always runs. It also starts on a complex task, even one with a single part. Simple tasks stay direct.
+- It uses about four extra agents when the host has subagents, more when fixes need another review. Say "keep it simple" to skip it for a task.
+
+### Changed
+
+- The helpmekaito description fits the 1024 character limit of the Agent Skills specification.
+
 ## [2.2.0] - 2026-12-26
 
 New engineering skills, and questions now get routed too. Run `./setup` again after upgrading.
